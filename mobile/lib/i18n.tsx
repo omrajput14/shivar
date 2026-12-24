@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Crop, CROPS, Lang, LANGS } from './types';
+import { Crop, CROPS, Lang, LANGS, PlantHealth } from './types';
 
 export interface Translations {
   title: string;
@@ -9,6 +9,43 @@ export interface Translations {
   tabMarkets: string;
   tabMap: string;
   tabWeather: string;
+  tabScan: string;
+  scanTitle: string;
+  scanTip: string;
+  scanNoteLabel: string;
+  scanNotePlaceholder: string;
+  takePhoto: string;
+  uploadGallery: string;
+  retakePhoto: string;
+  analyzingTitle: string;
+  analyzingDesc: string;
+  healthLabels: Record<PlantHealth, string>;
+  readAloud: string;
+  stopReading: string;
+  problemTitle: string;
+  waterTitle: string;
+  fertilizerTitle: string;
+  treatmentTitle: string;
+  safetyTitle: string;
+  recentScans: string;
+  clearHistory: string;
+  offlineBadge: string;
+  noHistory: string;
+  permCameraDenied: string;
+  permGalleryDenied: string;
+  scanErrorDefault: string;
+  scanTimeout: string;
+  scanNetworkError: string;
+  scanSavedNote: string;
+  scanSpeechLabels: {
+    crop: string;
+    status: string;
+    problem: string;
+    water: string;
+    fertilizer: string;
+    steps: string;
+    safety: string;
+  };
   crops: Record<Crop, string>;
   searchPh: string;
   clearSearch: string;
@@ -66,6 +103,47 @@ export const I18N: Record<Lang, Translations> = {
     tabMarkets: 'बाजार',
     tabMap: 'नकाशा',
     tabWeather: 'हवामान',
+    tabScan: 'स्कॅन',
+    scanTitle: 'संपूर्ण पीक स्कॅनर',
+    scanTip: 'चांगल्या सल्ल्यासाठी दिवसाच्या उजेडात पूर्ण झाडाचा फोटो काढा — पाने, खोड आणि जवळची माती स्पष्ट दिसावी.',
+    scanNoteLabel: 'अतिरिक्त माहिती (ऐच्छिक)',
+    scanNotePlaceholder: 'उदा. ३ दिवसांपूर्वी पाणी दिले',
+    takePhoto: 'फोटो काढा',
+    uploadGallery: 'गॅलरीतून निवडा',
+    retakePhoto: 'नवीन फोटो',
+    analyzingTitle: 'झाडाची तपासणी सुरू आहे...',
+    analyzingDesc: 'पाने, खोड आणि माती पाहून सोपा सल्ला तयार करत आहे.',
+    healthLabels: {
+      Healthy: 'निरोगी',
+      'Mild Issue': 'सौम्य समस्या',
+      'Serious Issue': 'गंभीर समस्या',
+    },
+    readAloud: 'मोठ्याने ऐका',
+    stopReading: 'थांबवा',
+    problemTitle: 'काय समस्या आहे?',
+    waterTitle: 'पाण्याचा सल्ला',
+    fertilizerTitle: 'खत आणि पोषण सल्ला',
+    treatmentTitle: 'उपाय (टप्प्याटप्प्याने)',
+    safetyTitle: 'सुरक्षितता सूचना',
+    recentScans: 'मागील स्कॅन',
+    clearHistory: 'सर्व पुसा',
+    offlineBadge: 'ऑफलाइन सेव्ह',
+    noHistory: 'अजून कोणताही स्कॅन सेव्ह नाही. वरून झाडाचा फोटो काढा किंवा निवडा.',
+    permCameraDenied: 'फोटो काढण्यासाठी कॅमेरा परवानगी आवश्यक आहे. कृपया सेटिंग्जमध्ये कॅमेरा चालू करा.',
+    permGalleryDenied: 'फोटो निवडण्यासाठी गॅलरी परवानगी आवश्यक आहे. कृपया सेटिंग्जमध्ये परवानगी द्या.',
+    scanErrorDefault: 'फोटो तपासता आला नाही. कृपया पुन्हा प्रयत्न करा.',
+    scanTimeout: 'तपासणीस जास्त वेळ लागला. कृपया पुन्हा प्रयत्न करा.',
+    scanNetworkError: 'सर्व्हरशी संपर्क झाला नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.',
+    scanSavedNote: 'तुमची टीप',
+    scanSpeechLabels: {
+      crop: 'पीक',
+      status: 'स्थिती',
+      problem: 'समस्या',
+      water: 'पाण्याचा सल्ला',
+      fertilizer: 'खत सल्ला',
+      steps: 'उपाय',
+      safety: 'सुरक्षितता सूचना',
+    },
     crops: { banana: 'केळी', onion: 'कांदा', tomato: 'टोमॅटो' },
     searchPh: 'बाजार शोधा (उदा. लासलगाव, यावल)',
     clearSearch: 'शोध पुसा',
@@ -121,6 +199,47 @@ export const I18N: Record<Lang, Translations> = {
     tabMarkets: 'मंडी',
     tabMap: 'नक्शा',
     tabWeather: 'मौसम',
+    tabScan: 'स्कैन',
+    scanTitle: 'पूरे पौधे का स्कैनर',
+    scanTip: 'सही सलाह के लिए दिन की रोशनी में पूरे पौधे की फोटो लें — पत्ते, तना और पास की मिट्टी साफ दिखनी चाहिए।',
+    scanNoteLabel: 'अतिरिक्त जानकारी (वैकल्पिक)',
+    scanNotePlaceholder: 'जैसे 3 दिन पहले पानी दिया',
+    takePhoto: 'फोटो लें',
+    uploadGallery: 'गैलरी से चुनें',
+    retakePhoto: 'नई फोटो',
+    analyzingTitle: 'पौधे की जांच हो रही है...',
+    analyzingDesc: 'पत्ते, तना और मिट्टी देखकर आसान सलाह तैयार की जा रही है।',
+    healthLabels: {
+      Healthy: 'स्वस्थ',
+      'Mild Issue': 'हल्की समस्या',
+      'Serious Issue': 'गंभीर समस्या',
+    },
+    readAloud: 'सुनें',
+    stopReading: 'रोकें',
+    problemTitle: 'क्या समस्या है?',
+    waterTitle: 'पानी की सलाह',
+    fertilizerTitle: 'खाद और पोषण सलाह',
+    treatmentTitle: 'उपाय (क्रम से)',
+    safetyTitle: 'सुरक्षा सूचना',
+    recentScans: 'पिछले स्कैन',
+    clearHistory: 'सब हटाएं',
+    offlineBadge: 'ऑफ़लाइन सेव',
+    noHistory: 'अभी कोई स्कैन सेव नहीं है। ऊपर से पौधे की फोटो लें या चुनें।',
+    permCameraDenied: 'फोटो लेने के लिए कैमरा अनुमति जरूरी है। कृपया सेटिंग्स में कैमरा चालू करें।',
+    permGalleryDenied: 'फोटो चुनने के लिए गैलरी अनुमति जरूरी है। कृपया सेटिंग्स में अनुमति दें।',
+    scanErrorDefault: 'फोटो की जांच नहीं हो सकी। कृपया फिर कोशिश करें।',
+    scanTimeout: 'जांच में ज़्यादा समय लगा। कृपया फिर कोशिश करें।',
+    scanNetworkError: 'सर्वर से संपर्क नहीं हो सका। इंटरनेट जांचें और फिर कोशिश करें।',
+    scanSavedNote: 'आपका नोट',
+    scanSpeechLabels: {
+      crop: 'फसल',
+      status: 'स्थिति',
+      problem: 'समस्या',
+      water: 'पानी की सलाह',
+      fertilizer: 'खाद सलाह',
+      steps: 'उपाय',
+      safety: 'सुरक्षा सूचना',
+    },
     crops: { banana: 'केला', onion: 'प्याज', tomato: 'टमाटर' },
     searchPh: 'मंडी खोजें (जैसे लासलगांव, यावल)',
     clearSearch: 'खोज मिटाएं',
@@ -176,6 +295,47 @@ export const I18N: Record<Lang, Translations> = {
     tabMarkets: 'Markets',
     tabMap: 'Map',
     tabWeather: 'Weather',
+    tabScan: 'Scan',
+    scanTitle: 'Whole-Plant Scanner',
+    scanTip: 'Take a clear daylight photo of the whole plant — include leaves, stem, and nearby soil.',
+    scanNoteLabel: 'Farmer note (optional)',
+    scanNotePlaceholder: 'e.g. watered 3 days ago',
+    takePhoto: 'Take Photo',
+    uploadGallery: 'Upload from Gallery',
+    retakePhoto: 'New Photo',
+    analyzingTitle: 'Analyzing your plant...',
+    analyzingDesc: 'Checking leaves, stem, and soil to prepare simple advice.',
+    healthLabels: {
+      Healthy: 'Healthy',
+      'Mild Issue': 'Mild Issue',
+      'Serious Issue': 'Serious Issue',
+    },
+    readAloud: 'Read Aloud',
+    stopReading: 'Stop',
+    problemTitle: 'Problem Summary',
+    waterTitle: 'Water Advice',
+    fertilizerTitle: 'Fertilizer / Input Advice',
+    treatmentTitle: 'Treatment Steps',
+    safetyTitle: 'Safety Note',
+    recentScans: 'Recent Scans',
+    clearHistory: 'Clear',
+    offlineBadge: 'Saved offline',
+    noHistory: 'No saved scans yet. Take or upload a plant photo above.',
+    permCameraDenied: 'Camera permission is needed to take a photo. Please enable it in Settings.',
+    permGalleryDenied: 'Gallery permission is needed to choose a photo. Please enable it in Settings.',
+    scanErrorDefault: 'Could not analyze this photo. Please try again.',
+    scanTimeout: 'The scan took too long. Please try again.',
+    scanNetworkError: 'Could not reach the server. Check your connection and retry.',
+    scanSavedNote: 'Your note',
+    scanSpeechLabels: {
+      crop: 'Crop',
+      status: 'Health',
+      problem: 'Problem',
+      water: 'Water advice',
+      fertilizer: 'Fertilizer advice',
+      steps: 'Steps',
+      safety: 'Safety note',
+    },
     crops: { banana: 'Banana', onion: 'Onion', tomato: 'Tomato' },
     searchPh: 'Search market (e.g. Lasalgaon, Yawal)',
     clearSearch: 'Clear search',

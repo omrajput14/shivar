@@ -1,7 +1,16 @@
 import { Linking, Platform, Share } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
-import { Crop, Lang, MandiRecord, MandiResponse, WeatherResponse } from './types';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import {
+  Crop,
+  Lang,
+  MandiRecord,
+  MandiResponse,
+  PlantHealth,
+  PlantScanResult,
+  WeatherResponse,
+} from './types';
 import { LANG_LOCALE } from './i18n';
 
 /**
@@ -96,10 +105,116 @@ export async function shareToWhatsApp(message: string): Promise<void> {
   await Share.share({ message });
 }
 
-export function speakAloud(text: string, lang: Lang): void {
+export function speakAloud(
+  text: string,
+  lang: Lang,
+  callbacks?: { onDone?: () => void; onStopped?: () => void; onError?: () => void }
+): void {
   Speech.stop();
   Speech.speak(text, {
     language: LANG_LOCALE[lang] || 'mr-IN',
     rate: 0.92,
+    onDone: callbacks?.onDone,
+    onStopped: callbacks?.onStopped,
+    onError: callbacks?.onError,
   });
+}
+
+export class ScanApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(message: string, status = 0, code = 'scan_error') {
+    super(message);
+    this.name = 'ScanApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const VALID_HEALTH: PlantHealth[] = ['Healthy', 'Mild Issue', 'Serious Issue'];
+
+export async function compressPlantImage(uri: string): Promise<string> {
+  const initialRef = await ImageManipulator.manipulate(uri, { maxWidth: 960 }).renderAsync();
+  const finalRef =
+    initialRef.width > 960
+      ? await ImageManipulator.manipulate(initialRef).resize({ width: 960 }).renderAsync()
+      : initialRef;
+  const saved = await finalRef.saveAsync({
+    compress: 0.72,
+    format: SaveFormat.JPEG,
+  });
+  return saved.uri;
+}
+
+export async function scanPlant(
+  imageUri: string,
+  note: string,
+  lang: Lang
+): Promise<{ result: PlantScanResult; compressedUri: string }> {
+  const compressedUri = await compressPlantImage(imageUri);
+
+  const formData = new FormData();
+  formData.append('image', {
+    uri: compressedUri,
+    name: 'plant.jpg',
+    type: 'image/jpeg',
+  } as unknown as Blob);
+  const trimmedNote = note.trim().slice(0, 500);
+  if (trimmedNote) {
+    formData.append('note', trimmedNote);
+  }
+  formData.append('lang', lang);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 35000);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/scan`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new ScanApiError('', 0, 'timeout');
+    }
+    throw new ScanApiError('', 0, 'network');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let payload: Record<string, unknown> | null = null;
+  try {
+    payload = (await res.json()) as Record<string, unknown>;
+  } catch {
+    payload = null;
+  }
+
+  if (!res.ok) {
+    const serverMsg = typeof payload?.message === 'string' ? payload.message : '';
+    const serverCode = typeof payload?.error === 'string' ? payload.error : `http_${res.status}`;
+    throw new ScanApiError(serverMsg, res.status, serverCode);
+  }
+
+  const rawHealth = payload?.plant_health;
+  const plantHealth: PlantHealth =
+    typeof rawHealth === 'string' && VALID_HEALTH.includes(rawHealth as PlantHealth)
+      ? (rawHealth as PlantHealth)
+      : 'Mild Issue';
+
+  const result: PlantScanResult = {
+    crop_name: typeof payload?.crop_name === 'string' ? payload.crop_name : '',
+    plant_health: plantHealth,
+    problem: typeof payload?.problem === 'string' ? payload.problem : '',
+    water_advice: typeof payload?.water_advice === 'string' ? payload.water_advice : '',
+    fertilizer_advice:
+      typeof payload?.fertilizer_advice === 'string' ? payload.fertilizer_advice : '',
+    treatment_steps: Array.isArray(payload?.treatment_steps)
+      ? payload.treatment_steps.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+      : [],
+    safety_note: typeof payload?.safety_note === 'string' ? payload.safety_note : '',
+  };
+
+  return { result, compressedUri };
 }

@@ -70,3 +70,24 @@ export interface WeatherResponse {
   error?: boolean;
   days: WeatherDay[];
 }
+
+export type PlantHealth = 'Healthy' | 'Mild Issue' | 'Serious Issue';
+
+export interface PlantScanResult {
+  crop_name: string;
+  plant_health: PlantHealth;
+  problem: string;
+  water_advice: string;
+  fertilizer_advice: string;
+  treatment_steps: string[];
+  safety_note: string;
+}
+
+export interface SavedScan {
+  id: string;
+  createdAt: number;
+  imageUri: string;
+  note: string;
+  lang: Lang;
+  result: PlantScanResult;
+}

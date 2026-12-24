@@ -60,6 +60,15 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="scan"
+        options={{
+          title: t.tabScan,
+          tabBarIcon: ({ focused }) => (
+            <Ionicons name={focused ? 'scan' : 'scan-outline'} size={24} color={focused ? colors.accent : colors.textMuted} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

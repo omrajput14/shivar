@@ -4,10 +4,12 @@ Endpoints:
     GET /health
     GET /weather?lat=20.46&lon=75.01&lang=mr
     GET /mandi?crop=banana&lang=mr&search=...&state=...&sort=price|distance
+    POST /api/scan  (multipart/form-data: image, note?, lang?)
+    OPTIONS /api/scan
 
 Run:
-    python3 backend/server.py --port 8080
-    python3 backend/server.py --warm   # pre-populate cache without starting server
+    backend/.venv/bin/python backend/server.py --port 8080
+    backend/.venv/bin/python backend/server.py --warm   # pre-populate cache without starting server
 """
 import argparse
 import json
@@ -22,6 +24,7 @@ import compare  # noqa: E402
 import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
+import scanner  # noqa: E402
 import weather  # noqa: E402
 
 CACHE_DIR = Path(__file__).parent / ".cache"
@@ -117,14 +120,75 @@ def get_mandi_cached(crop: str, search=None, state=None, lat=places.WADE_LAT, lo
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _send_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
     def _send(self, code: int, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._send_cors_headers()
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._send_cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path != "/api/scan":
+            return self._send(404, {"error": "not_found", "message": "not found"})
+
+        content_type = self.headers.get("Content-Type", "")
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None:
+            return self._send(
+                400,
+                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
+            )
+        try:
+            content_length = int(raw_length)
+        except ValueError:
+            return self._send(
+                400,
+                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
+            )
+        if content_length <= 0:
+            return self._send(
+                400,
+                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
+            )
+        if content_length > scanner.MAX_MULTIPART_BYTES:
+            self.close_connection = True
+            return self._send(
+                413,
+                {"error": "image_too_large", "message": scanner.msg("image_too_large")},
+            )
+
+        body = self.rfile.read(content_length)
+        if len(body) != content_length:
+            return self._send(
+                400,
+                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
+            )
+
+        try:
+            image_bytes, note, lang = scanner.parse_multipart_form(content_type, body)
+            result = scanner.scan_plant(image_bytes, note=note, lang=lang)
+            self._send(200, result)
+        except scanner.ScanError as e:
+            self._send(e.status, {"error": e.code, "message": e.message})
+        except Exception:
+            self._send(
+                502,
+                {"error": "upstream_error", "message": scanner.msg("upstream_error")},
+            )
 
     def do_GET(self):
         u = urlparse(self.path)
