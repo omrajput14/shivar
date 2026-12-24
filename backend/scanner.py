@@ -28,6 +28,7 @@ ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 ALLOWED_LANGS = ("mr", "hi", "en")
 DEFAULT_LANG = "mr"
 DEFAULT_MODEL = "gemini-3.8-flash"
+FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
 REQUEST_TIMEOUT_MS = 30_000
 
 PlantHealth = Literal["Healthy", "Mild Issue", "Serious Issue"]
@@ -413,6 +414,7 @@ def scan_plant(
         client = _create_client(api_key)
 
     model = get_scan_model()
+    candidates = [model] + [m for m in FALLBACK_MODELS if m != model]
     prompt = _build_user_prompt(clean_note, lang)
     config = types.GenerateContentConfig(
         system_instruction=_SYSTEM_INSTRUCTION,
@@ -425,29 +427,42 @@ def scan_plant(
         prompt,
     ]
 
-    try:
-        response = client.models.generate_content(
-            model=model,
-            contents=contents,
-            config=config,
-        )
-    except genai_errors.ClientError as e:
-        code = getattr(e, "code", 0)
-        if code == 404:
-            raise ScanError(502, "model_not_found", msg("model_not_found", lang))
-        if code in (401, 403):
-            raise ScanError(503, "invalid_api_key", msg("invalid_api_key", lang))
-        if code == 429:
-            raise ScanError(503, "rate_limited", msg("rate_limited", lang))
-        raise ScanError(502, "upstream_error", msg("upstream_error", lang))
-    except genai_errors.ServerError:
-        raise ScanError(503, "upstream_unavailable", msg("upstream_unavailable", lang))
-    except genai_errors.APIError:
-        raise ScanError(502, "upstream_error", msg("upstream_error", lang))
-    except Exception as e:
-        if _is_timeout_error(e):
-            raise ScanError(503, "timeout", msg("timeout", lang))
-        raise ScanError(502, "upstream_error", msg("upstream_error", lang))
+    response = None
+    last_error: Optional[ScanError] = None
+    for candidate in candidates:
+        try:
+            response = client.models.generate_content(
+                model=candidate,
+                contents=contents,
+                config=config,
+            )
+            last_error = None
+            break
+        except genai_errors.ClientError as e:
+            code = getattr(e, "code", 0)
+            if code == 404:
+                last_error = ScanError(502, "model_not_found", msg("model_not_found", lang))
+                continue
+            if code in (401, 403):
+                raise ScanError(503, "invalid_api_key", msg("invalid_api_key", lang))
+            if code == 429:
+                raise ScanError(503, "rate_limited", msg("rate_limited", lang))
+            raise ScanError(502, "upstream_error", msg("upstream_error", lang))
+        except genai_errors.ServerError as e:
+            code = getattr(e, "code", 0)
+            last_error = ScanError(503, "upstream_unavailable", msg("upstream_unavailable", lang))
+            if code in (503, 504):
+                continue
+            raise last_error
+        except genai_errors.APIError:
+            raise ScanError(502, "upstream_error", msg("upstream_error", lang))
+        except Exception as e:
+            if _is_timeout_error(e):
+                raise ScanError(503, "timeout", msg("timeout", lang))
+            raise ScanError(502, "upstream_error", msg("upstream_error", lang))
+
+    if last_error is not None or response is None:
+        raise last_error or ScanError(502, "upstream_error", msg("upstream_error", lang))
 
     try:
         internal = _extract_structured_result(response, lang)
