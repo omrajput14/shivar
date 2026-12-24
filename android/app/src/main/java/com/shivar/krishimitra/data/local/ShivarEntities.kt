@@ -102,3 +102,17 @@ data class CustomTaskEntity(
     val isSpray: Boolean,
     val notificationId: String?,
 )
+
+@Entity(tableName = "price_alerts")
+data class PriceAlertEntity(
+    @PrimaryKey val id: String,
+    val crop: String,
+    val marketEn: String,
+    val marketDisplay: String,
+    val state: String,
+    val targetModalInr: Double,
+    val enabled: Boolean,
+    val createdAt: Long,
+    val lastTriggeredAt: Long?,
+    val lastTriggeredPrice: Double?,
+)

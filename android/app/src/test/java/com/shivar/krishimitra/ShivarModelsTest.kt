@@ -2,6 +2,7 @@ package com.shivar.krishimitra
 
 import com.shivar.krishimitra.data.model.FarmPlot
 import com.shivar.krishimitra.data.model.LogKind
+import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
 import com.shivar.krishimitra.data.model.PlannerCatalog
 import com.shivar.krishimitra.data.model.PlannerCrop
@@ -189,5 +190,44 @@ class ShivarModelsTest {
         assertEquals(180_000.0, realized.realizedRevenue, 0.01)
         assertNotNull(realized.netProfit)
         assertEquals(132_000.0, realized.netProfit ?: 0.0, 0.01)
+    }
+
+    @Test
+    fun parsesMandiHistoryAndSparkline() {
+        val raw = """
+            {
+              "crop": "banana",
+              "market": "Yawal",
+              "state": "Maharashtra",
+              "variety": "No. 1",
+              "days": 30,
+              "points": [
+                { "date": "2026-12-20", "label": "20/12", "min": 1000, "modal": 1080, "max": 1250, "arrival": 320.0 },
+                { "date": "2026-12-24", "label": "24/12", "min": 1075, "modal": 1150, "max": 1350, "arrival": 449.0 }
+              ],
+              "min_modal": 1080.0,
+              "max_modal": 1150.0,
+              "avg_modal": 1115.0,
+              "change_pct": 6.5
+            }
+        """.trimIndent()
+        val parsed = json.decodeFromString<MandiHistoryResponse>(raw)
+        assertEquals("Yawal", parsed.market)
+        assertEquals(2, parsed.points.size)
+        assertEquals("20/12", parsed.points[0].label)
+        assertEquals(1115.0, parsed.avgModal ?: 0.0, 0.01)
+        assertEquals(6.5, parsed.changePct ?: 0.0, 0.01)
+
+        val mandiRaw = """
+            {
+              "crop": "banana",
+              "count": 1,
+              "records": [
+                { "market": "Yawal", "market_en": "Yawal", "modal": 1150, "sparkline": [1080.0, 1100.0, 1150.0] }
+              ]
+            }
+        """.trimIndent()
+        val mandi = json.decodeFromString<MandiResponse>(mandiRaw)
+        assertEquals(listOf(1080.0, 1100.0, 1150.0), mandi.records.first().sparkline)
     }
 }

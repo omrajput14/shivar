@@ -4,6 +4,7 @@ Endpoints:
     GET /health
     GET /weather?lat=20.46&lon=75.01&lang=mr
     GET /mandi?crop=banana&lang=mr&search=...&state=...&sort=price|distance
+    GET /mandi/history?crop=banana&market=Yawal&state=Maharashtra&variety=...&days=30
     POST /api/scan  (application/json: image_base64, note?, lang? OR multipart/form-data: image, note?, lang?)
     OPTIONS /api/scan
 
@@ -24,6 +25,7 @@ import compare  # noqa: E402
 import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
+import price_history  # noqa: E402
 import scanner  # noqa: E402
 import weather  # noqa: E402
 
@@ -87,6 +89,14 @@ def get_mandi_cached(crop: str, search=None, state=None, lat=places.WADE_LAT, lo
             else:
                 raise
 
+    # Seed SQLite history when serving cached JSON and attach sparklines
+    try:
+        if not price_history.has_rows_for_crop(crop):
+            price_history.record_rows(crop, rows)
+        sparklines = price_history.get_sparklines(crop, max_points=7)
+    except Exception:
+        sparklines = {}
+
     # Apply query filters and distance/sort on the cached full list
     if state:
         rows = [r for r in rows if r["state"].lower() == state.lower()]
@@ -98,11 +108,17 @@ def get_mandi_cached(crop: str, search=None, state=None, lat=places.WADE_LAT, lo
     enriched = []
     for r in rows:
         coords = places.coords_for(r["market_en"], state=r["state"])
+        sp = sparklines.get((r["market_en"], r["state"], r.get("variety_key", "---"))) or r.get("sparkline") or [r["modal"]]
+        trend_pct = r.get("trend_pct")
+        if trend_pct is None and len(sp) >= 2 and sp[0] > 0:
+            trend_pct = round((sp[-1] - sp[0]) / sp[0] * 100)
         r = {
             **r,
             "lat": coords[0] if coords else None,
             "lon": coords[1] if coords else None,
             "distance_km": places.distance_km(r["market_en"], lat=lat, lon=lon, state=r["state"]),
+            "sparkline": sp,
+            "trend_pct": trend_pct,
         }
         enriched.append(r)
     rows = enriched
@@ -264,6 +280,39 @@ class Handler(BaseHTTPRequestHandler):
                     crop, search=q.get("search"), state=q.get("state"),
                     lat=lat, lon=lon, sort_by=sort_by,
                 ))
+            elif u.path == "/mandi/history":
+                crop = q.get("crop", "banana")
+                if crop not in msamb.COMMODITIES:
+                    return self._send(400, {"error": f"crop must be one of {list(msamb.COMMODITIES)}"})
+                market = (q.get("market") or "").strip()
+                if not market:
+                    return self._send(400, {"error": "market query parameter is required"})
+                try:
+                    days = max(7, min(90, int(q.get("days", "30"))))
+                except ValueError:
+                    days = 30
+                state = (q.get("state") or "").strip() or None
+                variety = (q.get("variety") or "").strip() or None
+                hist = price_history.get_history(
+                    crop=crop,
+                    market_en=market,
+                    state=state,
+                    variety_key=variety,
+                    days=days,
+                )
+                if not hist["points"]:
+                    try:
+                        get_mandi_cached(crop)
+                        hist = price_history.get_history(
+                            crop=crop,
+                            market_en=market,
+                            state=state,
+                            variety_key=variety,
+                            days=days,
+                        )
+                    except Exception:
+                        pass
+                self._send(200, hist)
             else:
                 self._send(404, {"error": "not found"})
         except Exception as e:

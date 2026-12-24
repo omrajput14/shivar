@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
@@ -81,14 +83,18 @@ import androidx.compose.ui.unit.sp
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.core.tts.LocalShivarTts
+import com.shivar.krishimitra.core.voice.VoiceMicButton
+import com.shivar.krishimitra.core.voice.rememberVoiceInputLauncher
 import com.shivar.krishimitra.data.model.CropType
 import com.shivar.krishimitra.data.model.MandiRecord
 import com.shivar.krishimitra.data.model.MandiResponse
+import com.shivar.krishimitra.data.model.PriceAlert
 import com.shivar.krishimitra.data.model.SortMode
 import com.shivar.krishimitra.data.model.formatInr
 import com.shivar.krishimitra.data.repository.ShivarRepository
 import com.shivar.krishimitra.ui.components.ActionChip
 import com.shivar.krishimitra.ui.components.AppHeader
+import com.shivar.krishimitra.ui.components.MiniSparkline
 import com.shivar.krishimitra.ui.components.PriceRangeBar
 import com.shivar.krishimitra.ui.components.ShivarCard
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
@@ -142,6 +148,21 @@ fun MarketsScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     var hasError by remember { mutableStateOf(false) }
     var selectedRecord by remember { mutableStateOf<MandiRecord?>(null) }
+    var showAlertsSheet by remember { mutableStateOf(false) }
+
+    val priceAlerts by repo.observePriceAlerts().collectAsState(initial = emptyList())
+    val activeAlertCount = priceAlerts.count { it.enabled }
+    val hasRecentTrigger = remember(priceAlerts) {
+        val cutoff = System.currentTimeMillis() - 24L * 3600_000L
+        priceAlerts.any { (it.lastTriggeredAt ?: 0L) >= cutoff }
+    }
+
+    val startVoiceSearch = rememberVoiceInputLauncher(
+        lang = lang,
+        prompt = strings.searchPh,
+    ) { spoken ->
+        searchQuery = spoken
+    }
 
     LaunchedEffect(initialCrop) {
         activeCrop = initialCrop
@@ -154,6 +175,9 @@ fun MarketsScreen(
         result.onSuccess { data ->
             response = data
             hasError = false
+            if (!data.offline) {
+                repo.checkAndNotifyPriceAlerts(crop, data.records, lang)
+            }
         }.onFailure {
             if (response?.crop != crop.wireName) {
                 response = null
@@ -259,6 +283,16 @@ fun MarketsScreen(
             lang = lang,
             onLangChange = onLangChange,
             title = strings.tabMarkets,
+            rightAction = {
+                AlertsBellPill(
+                    count = activeAlertCount,
+                    hasRecentTrigger = hasRecentTrigger,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showAlertsSheet = true
+                    },
+                )
+            },
             bottomContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     AnimatedCropSegmentedSwitcher(
@@ -284,6 +318,7 @@ fun MarketsScreen(
                             clearLabel = strings.clearSearch,
                             lang = lang,
                             onQueryChange = { searchQuery = it },
+                            onVoiceClick = startVoiceSearch,
                             onSearch = { focusManager.clearFocus() },
                             modifier = Modifier.weight(1f),
                         )
@@ -653,12 +688,119 @@ fun MarketsScreen(
     }
 
     selectedRecord?.let { rec ->
+        val recMarketKey = rec.marketEn.ifBlank { rec.market }
+        val matchingAlert = priceAlerts.firstOrNull { alert ->
+            alert.crop == activeCrop &&
+                alert.marketEn.equals(recMarketKey, ignoreCase = true)
+        }
         MarketDetailSheet(
             record = rec,
             crop = activeCrop,
+            repo = repo,
+            existingAlert = matchingAlert,
             lang = lang,
+            onSaveAlert = { target ->
+                scope.launch {
+                    repo.upsertPriceAlert(
+                        crop = activeCrop,
+                        marketEn = recMarketKey,
+                        marketDisplay = rec.localizedMarket(lang),
+                        state = rec.state,
+                        targetModalInr = target,
+                        existingId = matchingAlert?.id,
+                    )
+                    response?.records?.let { recs ->
+                        repo.checkAndNotifyPriceAlerts(activeCrop, recs, lang)
+                    }
+                }
+            },
+            onDeleteAlert = { id ->
+                scope.launch { repo.deletePriceAlert(id) }
+            },
             onDismiss = { selectedRecord = null },
         )
+    }
+
+    if (showAlertsSheet) {
+        PriceAlertsSheet(
+            alerts = priceAlerts,
+            defaultCrop = activeCrop,
+            lang = lang,
+            onCreateAlert = { crop, mktEn, mktDisp, state, target ->
+                scope.launch {
+                    repo.upsertPriceAlert(crop, mktEn, mktDisp, state, target)
+                    if (crop == activeCrop) {
+                        response?.records?.let { recs ->
+                            repo.checkAndNotifyPriceAlerts(crop, recs, lang)
+                        }
+                    }
+                }
+            },
+            onToggleAlert = { id, enabled ->
+                scope.launch { repo.togglePriceAlert(id, enabled) }
+            },
+            onDeleteAlert = { id ->
+                scope.launch { repo.deletePriceAlert(id) }
+            },
+            onDismiss = { showAlertsSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun AlertsBellPill(
+    count: Int,
+    hasRecentTrigger: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = LocalShivarColors.current
+    Surface(
+        modifier = Modifier
+            .heightIn(min = 38.dp)
+            .clip(RoundedCornerShape(ShivarRadius.pill))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(ShivarRadius.pill),
+        color = if (hasRecentTrigger) colors.accentTint else colors.surface,
+        border = BorderStroke(
+            1.dp,
+            if (hasRecentTrigger) colors.accent.copy(alpha = 0.4f) else colors.border,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box {
+                Icon(
+                    imageVector = if (count > 0) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsNone,
+                    contentDescription = "Price Alerts",
+                    tint = if (count > 0) colors.accent else colors.textMuted,
+                    modifier = Modifier.size(18.dp),
+                )
+                if (hasRecentTrigger) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(colors.positive),
+                    )
+                }
+            }
+            if (count > 0) {
+                Text(
+                    text = count.toString(),
+                    style = TextStyle(
+                        fontFamily = LexendFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = colors.accent,
+                )
+            }
+        }
     }
 }
 
@@ -738,6 +880,7 @@ private fun MarketSearchBar(
     clearLabel: String,
     lang: AppLanguage,
     onQueryChange: (String) -> Unit,
+    onVoiceClick: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -813,6 +956,15 @@ private fun MarketSearchBar(
                     )
                 }
             }
+            VoiceMicButton(
+                onClick = onVoiceClick,
+                contentDescription = when (lang) {
+                    AppLanguage.MR -> "बोलून शोधा"
+                    AppLanguage.HI -> "बोलकर खोजें"
+                    AppLanguage.EN -> "Voice search"
+                },
+                modifier = Modifier.size(36.dp),
+            )
         }
     }
 }
@@ -1178,7 +1330,7 @@ private fun MandiLedgerCard(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = formatInr(record.modal),
                         style = TextStyle(
@@ -1190,32 +1342,44 @@ private fun MandiLedgerCard(
                         ),
                         color = colors.text,
                     )
-                    if (tr != null) {
-                        Text(
-                            text = formatTrendBadge(tr),
-                            style = TextStyle(
-                                fontFamily = LexendFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = when {
-                                trNeg -> colors.neg
-                                trPos -> colors.positive
-                                else -> colors.textMuted
-                            },
-                        )
-                    } else {
-                        Text(
-                            text = formatPerKg(record.modal),
-                            style = TextStyle(
-                                fontFamily = LexendFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.5.sp,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = colors.textMuted,
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (record.sparkline.size >= 2) {
+                            MiniSparkline(
+                                points = record.sparkline,
+                                positive = record.sparkline.last() >= record.sparkline.first(),
+                                modifier = Modifier.size(width = 42.dp, height = 16.dp),
+                            )
+                        }
+                        if (tr != null) {
+                            Text(
+                                text = formatTrendBadge(tr),
+                                style = TextStyle(
+                                    fontFamily = LexendFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.5.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = when {
+                                    trNeg -> colors.neg
+                                    trPos -> colors.positive
+                                    else -> colors.textMuted
+                                },
+                            )
+                        } else {
+                            Text(
+                                text = formatPerKg(record.modal),
+                                style = TextStyle(
+                                    fontFamily = LexendFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = colors.textMuted,
+                            )
+                        }
                     }
                 }
             }

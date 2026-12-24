@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -14,8 +16,9 @@ import androidx.room.RoomDatabase
         PlotLogEntity::class,
         PlotSaleEntity::class,
         CustomTaskEntity::class,
+        PriceAlertEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class ShivarDatabase : RoomDatabase() {
@@ -26,8 +29,30 @@ abstract class ShivarDatabase : RoomDatabase() {
     abstract fun plotLogDao(): PlotLogDao
     abstract fun plotSaleDao(): PlotSaleDao
     abstract fun customTaskDao(): CustomTaskDao
+    abstract fun priceAlertDao(): PriceAlertDao
 
     companion object {
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS price_alerts (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        crop TEXT NOT NULL,
+                        marketEn TEXT NOT NULL,
+                        marketDisplay TEXT NOT NULL,
+                        state TEXT NOT NULL,
+                        targetModalInr REAL NOT NULL,
+                        enabled INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        lastTriggeredAt INTEGER,
+                        lastTriggeredPrice REAL
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ShivarDatabase? = null
 
@@ -38,6 +63,7 @@ abstract class ShivarDatabase : RoomDatabase() {
                     ShivarDatabase::class.java,
                     "shivar_krishimitra.db",
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

@@ -92,6 +92,7 @@ data class MandiRecord(
     @SerialName("distance_km") val distanceKm: Double? = null,
     val lat: Double? = null,
     val lon: Double? = null,
+    val sparkline: List<Double> = emptyList(),
 ) {
     fun localizedMarket(lang: AppLanguage): String = when (lang) {
         AppLanguage.MR -> marketMr.ifBlank { marketEn.ifBlank { market } }
@@ -123,6 +124,43 @@ data class MandiResponse(
     val error: Boolean = false,
     val notes: List<String> = emptyList(),
     val records: List<MandiRecord> = emptyList(),
+)
+
+@Serializable
+data class MandiHistoryPoint(
+    val date: String = "",
+    val label: String = "",
+    val min: Double = 0.0,
+    val modal: Double = 0.0,
+    val max: Double = 0.0,
+    val arrival: Double? = null,
+)
+
+@Serializable
+data class MandiHistoryResponse(
+    val crop: String = "banana",
+    val market: String = "",
+    val state: String = "",
+    val variety: String = "",
+    val days: Int = 30,
+    val points: List<MandiHistoryPoint> = emptyList(),
+    @SerialName("min_modal") val minModal: Double? = null,
+    @SerialName("max_modal") val maxModal: Double? = null,
+    @SerialName("avg_modal") val avgModal: Double? = null,
+    @SerialName("change_pct") val changePct: Double? = null,
+)
+
+data class PriceAlert(
+    val id: String,
+    val crop: CropType,
+    val marketEn: String,
+    val marketDisplay: String,
+    val state: String,
+    val targetModalInr: Double,
+    val enabled: Boolean,
+    val createdAt: Long,
+    val lastTriggeredAt: Long? = null,
+    val lastTriggeredPrice: Double? = null,
 )
 
 @Serializable

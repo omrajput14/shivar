@@ -7,6 +7,7 @@ import com.shivar.krishimitra.data.local.FarmPlotEntity
 import com.shivar.krishimitra.data.local.MandiCacheEntity
 import com.shivar.krishimitra.data.local.PlotLogEntity
 import com.shivar.krishimitra.data.local.PlotSaleEntity
+import com.shivar.krishimitra.data.local.PriceAlertEntity
 import com.shivar.krishimitra.data.local.ScanHistoryEntity
 import com.shivar.krishimitra.data.local.ShivarDatabase
 import com.shivar.krishimitra.data.local.WeatherCacheEntity
@@ -14,15 +15,20 @@ import com.shivar.krishimitra.data.model.CropType
 import com.shivar.krishimitra.data.model.CustomTask
 import com.shivar.krishimitra.data.model.FarmPlot
 import com.shivar.krishimitra.data.model.LogKind
+import com.shivar.krishimitra.data.model.MandiHistoryResponse
+import com.shivar.krishimitra.data.model.MandiRecord
 import com.shivar.krishimitra.data.model.MandiResponse
 import com.shivar.krishimitra.data.model.PlannerCrop
 import com.shivar.krishimitra.data.model.PlantScanResult
 import com.shivar.krishimitra.data.model.PlotLogEntry
 import com.shivar.krishimitra.data.model.PlotSaleEntry
+import com.shivar.krishimitra.data.model.PriceAlert
 import com.shivar.krishimitra.data.model.SavedScan
 import com.shivar.krishimitra.data.model.SortMode
 import com.shivar.krishimitra.data.model.WeatherResponse
 import com.shivar.krishimitra.data.remote.ShivarApiClient
+import com.shivar.krishimitra.data.sync.PriceAlertChecker
+import com.shivar.krishimitra.data.sync.PriceAlertHit
 import com.shivar.krishimitra.data.sync.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -101,6 +107,90 @@ class ShivarRepository(
             )
         }
         return response.copy(records = sortedRecords, count = sortedRecords.size)
+    }
+
+    suspend fun getMandiHistory(
+        crop: CropType,
+        marketEn: String,
+        state: String? = null,
+        varietyKey: String? = null,
+        days: Int = 30,
+    ): Result<MandiHistoryResponse> = withContext(Dispatchers.IO) {
+        runCatching {
+            api.fetchMandiHistory(
+                crop = crop,
+                marketEn = marketEn,
+                state = state,
+                varietyKey = varietyKey,
+                days = days,
+            )
+        }
+    }
+
+    fun observePriceAlerts(): Flow<List<PriceAlert>> =
+        db.priceAlertDao().observeAll().map { rows -> rows.map { it.toModel() } }
+
+    suspend fun upsertPriceAlert(
+        crop: CropType,
+        marketEn: String,
+        marketDisplay: String,
+        state: String,
+        targetModalInr: Double,
+        existingId: String? = null,
+    ): PriceAlert = withContext(Dispatchers.IO) {
+        val alert = PriceAlert(
+            id = existingId ?: "alert-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(6)}",
+            crop = crop,
+            marketEn = marketEn.trim().ifBlank { "*" },
+            marketDisplay = marketDisplay.trim().ifBlank { marketEn.trim().ifBlank { "*" } },
+            state = state.trim(),
+            targetModalInr = targetModalInr.coerceAtLeast(1.0),
+            enabled = true,
+            createdAt = System.currentTimeMillis(),
+            lastTriggeredAt = null,
+            lastTriggeredPrice = null,
+        )
+        db.priceAlertDao().upsert(
+            PriceAlertEntity(
+                id = alert.id,
+                crop = alert.crop.wireName,
+                marketEn = alert.marketEn,
+                marketDisplay = alert.marketDisplay,
+                state = alert.state,
+                targetModalInr = alert.targetModalInr,
+                enabled = alert.enabled,
+                createdAt = alert.createdAt,
+                lastTriggeredAt = alert.lastTriggeredAt,
+                lastTriggeredPrice = alert.lastTriggeredPrice,
+            ),
+        )
+        alert
+    }
+
+    suspend fun togglePriceAlert(id: String, enabled: Boolean) = withContext(Dispatchers.IO) {
+        db.priceAlertDao().setEnabled(id, enabled)
+    }
+
+    suspend fun deletePriceAlert(id: String) = withContext(Dispatchers.IO) {
+        db.priceAlertDao().deleteById(id)
+    }
+
+    suspend fun checkAndNotifyPriceAlerts(
+        crop: CropType,
+        records: List<MandiRecord>,
+        lang: AppLanguage,
+    ): List<PriceAlertHit> = withContext(Dispatchers.IO) {
+        val alerts = db.priceAlertDao().getEnabledForCrop(crop.wireName).map { it.toModel() }
+        if (alerts.isEmpty() || records.isEmpty()) return@withContext emptyList()
+        val now = System.currentTimeMillis()
+        val hits = PriceAlertChecker.evaluateMatches(alerts, crop, records, nowMs = now)
+        hits.forEach { hit ->
+            db.priceAlertDao().markTriggered(hit.alert.id, now, hit.record.modal)
+        }
+        if (hits.isNotEmpty()) {
+            PriceAlertChecker.notifyHits(appContext, hits, lang)
+        }
+        hits
     }
 
     suspend fun getWeather(
@@ -478,6 +568,19 @@ class ShivarRepository(
         done = done,
         isSpray = isSpray,
         notificationId = notificationId,
+    )
+
+    private fun PriceAlertEntity.toModel() = PriceAlert(
+        id = id,
+        crop = CropType.fromWire(crop),
+        marketEn = marketEn,
+        marketDisplay = marketDisplay,
+        state = state,
+        targetModalInr = targetModalInr,
+        enabled = enabled,
+        createdAt = createdAt,
+        lastTriggeredAt = lastTriggeredAt,
+        lastTriggeredPrice = lastTriggeredPrice,
     )
 
     companion object {

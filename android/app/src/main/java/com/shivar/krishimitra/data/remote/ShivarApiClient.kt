@@ -3,6 +3,7 @@ package com.shivar.krishimitra.data.remote
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.data.model.ApiErrorPayload
 import com.shivar.krishimitra.data.model.CropType
+import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
 import com.shivar.krishimitra.data.model.PlantScanResult
 import com.shivar.krishimitra.data.model.SortMode
@@ -18,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 class ShivarApiException(
@@ -62,6 +64,30 @@ class ShivarApiClient(
         }
         json.decodeFromString<MandiResponse>(body)
     }
+
+    suspend fun fetchMandiHistory(
+        crop: CropType,
+        marketEn: String,
+        state: String? = null,
+        varietyKey: String? = null,
+        days: Int = 30,
+    ): MandiHistoryResponse = withContext(Dispatchers.IO) {
+        val params = buildList {
+            add("crop=${encodeParam(crop.wireName)}")
+            add("market=${encodeParam(marketEn)}")
+            add("days=${days.coerceIn(7, 90)}")
+            if (!state.isNullOrBlank()) add("state=${encodeParam(state)}")
+            if (!varietyKey.isNullOrBlank()) add("variety=${encodeParam(varietyKey)}")
+        }.joinToString("&")
+        val path = "/mandi/history?$params"
+        val body = executeWithFallback(defaultClient) { base ->
+            Request.Builder().url("$base$path").get().build()
+        }
+        json.decodeFromString<MandiHistoryResponse>(body)
+    }
+
+    private fun encodeParam(value: String): String =
+        URLEncoder.encode(value.trim(), "UTF-8")
 
     suspend fun fetchWeather(lang: AppLanguage): WeatherResponse = withContext(Dispatchers.IO) {
         val path = "/weather?lang=${lang.code}"

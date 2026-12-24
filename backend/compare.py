@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
+import price_history  # noqa: E402
 
 AGMARKNET_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
 AGMARKNET_NAME = {"banana": "Banana", "onion": "Onion", "tomato": "Tomato"}
@@ -134,6 +135,15 @@ def build(crop, search=None, state=None, lat=places.WADE_LAT, lon=places.WADE_LO
             notes.append(f"Agmarknet unavailable: {e}")
     else:
         notes.append("NO_KEY")
+    # Persist all fetched daily snapshots before filtering/deduplicating
+    try:
+        price_history.record_rows(crop, rows)
+    except Exception:
+        pass
+    try:
+        sparklines = price_history.get_sparklines(crop, max_points=7)
+    except Exception:
+        sparklines = {}
     if state:
         rows = [r for r in rows if r["state"].lower() == state.lower()]
     if search:
@@ -151,6 +161,10 @@ def build(crop, search=None, state=None, lat=places.WADE_LAT, lon=places.WADE_LO
             r[f"variety_{l}"] = names.variety_name(r["variety"], l)
             r[f"state_{l}"] = names.state_name(r["state"], l)
         r["variety_key"] = names.variety_name(r["variety"], "en")
+        sp = sparklines.get((r["market_en"], r["state"], r["variety_key"])) or [r["modal"]]
+        r["sparkline"] = sp
+        if r["trend_pct"] is None and len(sp) >= 2 and sp[0] > 0:
+            r["trend_pct"] = round((sp[-1] - sp[0]) / sp[0] * 100)
         coords = places.coords_for(r["market_en"], state=r["state"])
         r["lat"] = coords[0] if coords else None
         r["lon"] = coords[1] if coords else None

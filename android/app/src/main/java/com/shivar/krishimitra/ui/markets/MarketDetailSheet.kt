@@ -17,33 +17,46 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,8 +64,12 @@ import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.core.tts.LocalShivarTts
 import com.shivar.krishimitra.data.model.CropType
+import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiRecord
+import com.shivar.krishimitra.data.model.PriceAlert
 import com.shivar.krishimitra.data.model.formatInr
+import com.shivar.krishimitra.data.repository.ShivarRepository
+import com.shivar.krishimitra.ui.components.PriceHistoryChartCard
 import com.shivar.krishimitra.ui.components.PriceRangeBar
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
@@ -67,7 +84,11 @@ import kotlin.math.roundToInt
 fun MarketDetailSheet(
     record: MandiRecord,
     crop: CropType,
+    repo: ShivarRepository,
+    existingAlert: PriceAlert?,
     lang: AppLanguage,
+    onSaveAlert: (Double) -> Unit,
+    onDeleteAlert: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = LocalShivarColors.current
@@ -77,6 +98,32 @@ fun MarketDetailSheet(
     val tts = LocalShivarTts.current
     val isSpeaking by (tts?.isSpeaking?.collectAsState() ?: remember { mutableStateOf(false) })
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var selectedDays by remember { mutableIntStateOf(30) }
+    var history by remember(record) { mutableStateOf<MandiHistoryResponse?>(null) }
+    var historyLoading by remember(record) { mutableStateOf(true) }
+
+    val defaultTarget = remember(record.modal, existingAlert?.targetModalInr) {
+        val raw = existingAlert?.targetModalInr ?: (record.modal + 100.0)
+        ((raw / 50.0).roundToInt() * 50).coerceAtLeast(50)
+    }
+    var alertTargetText by remember(record, existingAlert?.id) {
+        mutableStateOf(defaultTarget.toString())
+    }
+
+    LaunchedEffect(record.marketEn, record.state, record.varietyKey, crop, selectedDays) {
+        historyLoading = true
+        repo.getMandiHistory(
+            crop = crop,
+            marketEn = record.marketEn.ifBlank { record.market },
+            state = record.state.ifBlank { null },
+            varietyKey = record.varietyKey.ifBlank { null },
+            days = selectedDays,
+        ).onSuccess { data ->
+            history = data
+        }
+        historyLoading = false
+    }
 
     val marketName = record.localizedMarket(lang)
     val stateName = record.localizedState(lang)
@@ -279,6 +326,19 @@ fun MarketDetailSheet(
                 modifier = Modifier.padding(vertical = 2.dp),
             )
 
+            // Price History Chart (7D / 30D interactive)
+            PriceHistoryChartCard(
+                history = history,
+                fallbackSparkline = record.sparkline,
+                selectedDays = selectedDays,
+                onSelectDays = { days ->
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    selectedDays = days
+                },
+                isLoading = historyLoading,
+                lang = lang,
+            )
+
             // Detail breakdown rows
             Column(modifier = Modifier.fillMaxWidth()) {
                 HorizontalDivider(color = colors.border, thickness = 1.dp)
@@ -323,6 +383,194 @@ fun MarketDetailSheet(
                     lang = lang,
                     showDivider = false,
                 )
+            }
+
+            // Smart Price Alert Section
+            val alertSectionTitle = when (lang) {
+                AppLanguage.MR -> "भाव अलर्ट"
+                AppLanguage.HI -> "भाव अलर्ट"
+                AppLanguage.EN -> "Price Alert"
+            }
+            val alertBtnLabel = when (lang) {
+                AppLanguage.MR -> if (existingAlert != null) "अलर्ट अपडेट करा" else "भाव अलर्ट लावा"
+                AppLanguage.HI -> if (existingAlert != null) "अलर्ट अपडेट करें" else "भाव अलर्ट लगाएं"
+                AppLanguage.EN -> if (existingAlert != null) "Update Alert" else "Set Price Alert"
+            }
+            val activeAlertBadge = when (lang) {
+                AppLanguage.MR -> "सुरू: ≥ ${formatInr(existingAlert?.targetModalInr ?: 0.0)}/qtl"
+                AppLanguage.HI -> "चालू: ≥ ${formatInr(existingAlert?.targetModalInr ?: 0.0)}/qtl"
+                AppLanguage.EN -> "Active: ≥ ${formatInr(existingAlert?.targetModalInr ?: 0.0)}/qtl"
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(ShivarRadius.card),
+                color = colors.surfaceSubtle,
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsActive,
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = alertSectionTitle,
+                                color = colors.text,
+                                fontFamily = fontFamilyFor(lang),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                            )
+                        }
+                        if (existingAlert != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = activeAlertBadge,
+                                    color = colors.positive,
+                                    fontFamily = fontFamilyFor(lang),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.5.sp,
+                                    style = TextStyle(fontFeatureSettings = "tnum"),
+                                )
+                                IconButton(
+                                    onClick = { onDeleteAlert(existingAlert.id) },
+                                    modifier = Modifier.size(30.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = colors.neg,
+                                        modifier = Modifier.size(17.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 1-tap target pills relative to current modal rate
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(50, 100, 200).forEach { delta ->
+                            val targetVal = (((record.modal + delta) / 50.0).roundToInt() * 50).coerceAtLeast(50)
+                            val isSelected = alertTargetText == targetVal.toString()
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 38.dp)
+                                    .clip(RoundedCornerShape(ShivarRadius.pill))
+                                    .clickable {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        alertTargetText = targetVal.toString()
+                                    },
+                                shape = RoundedCornerShape(ShivarRadius.pill),
+                                color = if (isSelected) colors.obsidian else colors.surface,
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 5.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(
+                                        text = "+₹$delta",
+                                        style = TextStyle(
+                                            fontFamily = LexendFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.5.sp,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = if (isSelected) colors.dockActiveDot else colors.accent,
+                                    )
+                                    Text(
+                                        text = formatInr(targetVal.toDouble()),
+                                        style = TextStyle(
+                                            fontFamily = LexendFontFamily,
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 10.5.sp,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = if (isSelected) colors.obsidianText else colors.textMuted,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = alertTargetText,
+                            onValueChange = { alertTargetText = it.filter { ch -> ch.isDigit() } },
+                            singleLine = true,
+                            prefix = {
+                                Text(
+                                    text = "₹",
+                                    fontFamily = LexendFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textMuted,
+                                )
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            textStyle = TextStyle(
+                                color = colors.text,
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            shape = RoundedCornerShape(ShivarRadius.input),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = colors.surface,
+                                unfocusedContainerColor = colors.surface,
+                                focusedBorderColor = colors.accent,
+                                unfocusedBorderColor = colors.border,
+                            ),
+                            modifier = Modifier.weight(1f),
+                        )
+
+                        Button(
+                            onClick = {
+                                val target = alertTargetText.toDoubleOrNull() ?: return@Button
+                                if (target > 0.0) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSaveAlert(target)
+                                }
+                            },
+                            enabled = (alertTargetText.toDoubleOrNull() ?: 0.0) > 0.0,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.accent,
+                                contentColor = Color.White,
+                            ),
+                            shape = RoundedCornerShape(ShivarRadius.pill),
+                            modifier = Modifier.height(50.dp),
+                        ) {
+                            Text(
+                                text = alertBtnLabel,
+                                fontFamily = fontFamilyFor(lang),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
             }
 
             // Action Buttons (>= 48dp touch target)

@@ -101,3 +101,24 @@ interface CustomTaskDao {
     @Query("DELETE FROM custom_tasks WHERE id = :id")
     suspend fun deleteById(id: String)
 }
+
+@Dao
+interface PriceAlertDao {
+    @Query("SELECT * FROM price_alerts ORDER BY enabled DESC, createdAt DESC")
+    fun observeAll(): Flow<List<PriceAlertEntity>>
+
+    @Query("SELECT * FROM price_alerts WHERE crop = :crop AND enabled = 1")
+    suspend fun getEnabledForCrop(crop: String): List<PriceAlertEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: PriceAlertEntity)
+
+    @Query("UPDATE price_alerts SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: String, enabled: Boolean)
+
+    @Query("UPDATE price_alerts SET lastTriggeredAt = :ts, lastTriggeredPrice = :price WHERE id = :id")
+    suspend fun markTriggered(id: String, ts: Long, price: Double)
+
+    @Query("DELETE FROM price_alerts WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
