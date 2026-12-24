@@ -1,68 +1,37 @@
-# KrishiMitra Design System (Expo + React Native + TypeScript)
+# KrishiMitra Design System (Redesign v2)
 
-An offline-first **Android** mobile app built for farmers in Wade village (Chalisgaon, Jalgaon) using **Expo Router + React Native + TypeScript** — zero AI-slop gradients, zero emoji chrome, full light/dark parity, continuous corners, Reanimated UI-thread motion, and Marathi/Hindi/English support.
+Built with **`ux-researcher-designer`**, **`ui-design-system`**, and **`ui-ux-pro-max`** (Organic Biophilic — Earth Canopy + Sunlit Linen + Harvest Gold) for farmers in Wade village (Chalisgaon, Jalgaon).
 
-## 1. Color Tokens (1 Locked Accent + 1 Warm-Stone Grey Family)
+## 1. UX Persona & Key Fixes (`ux-researcher-designer`)
 
-| Role | Light | Dark | Notes |
-| --- | --- | --- | --- |
-| Background (`bg`) | `#F7F5F0` | `#12110F` | Warm paper / charcoal-stone |
-| Surface (`surface`) | `#FFFFFF` | `#1C1B18` | Cards, inputs, bottom sheet |
-| Subtle Surface (`surfaceSubtle`) | `#EFECE5` | `#262420` | Segmented tracks, tags, skeletons |
-| Border (`border`) | `#E2DDD3` | `#33302B` | Warm hairline dividers |
-| Text (`text`) | `#1A1916` | `#F4F1EA` | High-contrast primary copy |
-| Muted Text (`textMuted`) | `#5E5A52` | `#A8A298` | Secondary metadata |
-| **Locked Accent (`accent`)** | `#156A4E` | `#4CD4A4` | Deep forest-teal / mint-teal (`onAccent`: `#FFFFFF` / `#0A241B`) |
-| Caution / Avoid Spray (`warn`) | `#B45309` | `#FBBF24` | Functional status only |
-| Negative Trend / Alert (`neg`) | `#B91C1C` | `#F87171` | Functional status only |
+- **Primary Persona:** Village grower (Banana, Onion, Tomato, Cotton, Maize) on a budget `720×1600` Android phone, patchy 3G/4G, bright outdoor sunlight, Marathi/Hindi first.
+- **Jobs-to-be-done & v2 Fixes:**
+  1. **Compare nearby mandi rates fast** → Compact pinned Canopy header (Crop segmented tabs + Search + Sort toggle); regional pills (`सर्व / महाराष्ट्र / मध्य प्रदेश / गुजरात`); nearest-first sorting across all varieties so `Chalisgaon`, `Nandgaon`, `Jalgaon`, `Yawal`, and `Lasalgaon` appear immediately.
+  2. **Check spray timing in 2 seconds** → Full-color atmospheric weather hero (Deep Canopy when safe, Warm Amber when rain/wind risk) + unified single-card 7-day forecast with thermal bars and `योग्य / टाळा` badges.
+  3. **Scan a sick plant without jargon** → Camera-first Canopy hero (`Take Photo` / `Gallery`) + 3-step visual guide + 2-column Water/Fertilizer cards + health status ribbon + offline history + `expo-speech` readout.
+  4. **Track crop stages without typing** → Task-first Planner overview + 1-tap quick-start crop cards + modal bottom sheet + live weather spray warnings + crop progress bar.
 
-## 2. Shape Lock Scale (`borderCurve: 'continuous'`)
+## 2. Color Tokens (`ui-design-system`, WCAG AA >= 4.5:1)
 
-| Element | Radius |
-| --- | --- |
-| Cards & bottom sheet | `16` |
-| Search & filter inputs | `12` |
-| Buttons, pills, segmented controls | `9999` |
-| Small metadata tags | `8` |
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background (`bg`) | `#F3F1EB` | `#0E1210` |
+| Surface (`surface`) | `#FFFFFF` | `#161C19` |
+| Subtle Surface (`surfaceSubtle`) | `#EAE6DC` | `#1F2723` |
+| Tinted Surface (`surfaceTint`) | `#EBF5EE` | `#14291E` |
+| Border (`border`) | `#DFDBD0` | `#27312C` |
+| Text (`text`) | `#111814` | `#F3F6F4` |
+| Muted Text (`textMuted`) | `#4B5550` | `#9BA8A1` |
+| Deep Canopy Hero (`heroBg`) | `#14532D` | `#0D2B1B` |
+| Warning Hero (`heroWarnBg`) | `#92400E` | `#78350F` |
+| Primary Accent (`accent`) | `#15803D` | `#34D399` |
+| Harvest Gold (`gold` / `goldBright`) | `#B45309` / `#F59E0B` | `#FBBF24` |
+| Alert (`neg`) | `#DC2626` | `#F87171` |
 
-## 3. Offline Cartography CVD-Safe Palette (`react-native-svg`)
+## 3. Shape, Rhythm & Accessibility (`ui-ux-pro-max`)
 
-- **Origin:** Wade Village (`20.46°N, 75.01°E`) rendered with a diamond origin pin in `accent` and concentric `50 km`, `100 km`, `200 km` dashed range rings.
-- **Regional context:** Simplified Maharashtra / MP / Gujarat border reference lines + graticule + scale bar + north arrow.
-- **Sequential Price Quantiles (Blue → Gold, never red-green):**
-  - Light: Low `#6BAED6`, Mid `#2171B5`, High `#084594`
-  - Dark: Low `#38BDF8`, Mid `#60A5FA`, High `#FDE047`
-- **Interaction:** `Gesture.Simultaneous(Gesture.Pan(), Gesture.Pinch())` driven on the UI thread via Reanimated shared values, 1-tap Reset to Wade button, tap any marker for `MarketDetailSheet`.
-
-## 4. Typography & Native Craft
-
-- **System typeface** with comfortable line heights for Devanagari matras (`22pt` on `15pt` body).
-- **Display tracking:** `-0.4` on headings/prices.
-- **Numbers:** `fontVariant: ['tabular-nums']` on every price, distance, temperature, and date; `selectable` on prices.
-- **Icons:** `Ionicons` exclusively (filled active tab / outline inactive tab). Zero emoji in UI chrome.
-- **Touch targets:** Minimum `44–48dp` on interactive controls.
-- **Lists:** `@shopify/flash-list` with `RefreshControl` for smooth scrolling on budget Android devices.
-
-## 5. Motion Vocabulary & Gate Table (`find-animation-opportunities`)
-
-Shared vocabulary in `mobile/theme/motion.ts`:
-- `SNAP = { duration: 350, dampingRatio: 1 }` (critically damped, no overshoot)
-- `SHEET = { duration: 300, dampingRatio: 0.85 }` (momentum-aware sheet settle)
-- `PRESS_MS = 120`
-
-### Approved Motions (5)
-
-| # | Location | Purpose | Frequency | Recipe |
-| --- | --- | --- | --- | --- |
-| 1 | Buttons & filter chips (`PressScale`) | Feedback | Tens/day | Reanimated scale `0.97` on `onPressIn` (`120ms` ease-out) + `Haptics.impactAsync(Light)` |
-| 2 | `MarketDetailSheet` drag-to-dismiss | Spatial consistency | Occasional | `Gesture.Pan()` on UI thread, rubber-band upward, velocity handoff into `withSpring`, dismiss when `offset > H * 0.28 \|\| velocityY > 800`, cross-fade when `useReducedMotion()` is true |
-| 3 | Map pan & pinch zoom | Direct manipulation | Occasional | `Gesture.Simultaneous(Pan, Pinch)` via Reanimated shared values on UI thread |
-| 4 | Loading skeleton cards | State indication | Occasional | Gentle opacity pulse (disabled when `useReducedMotion()` is true) |
-| 5 | Language & sort segmented selection | Feedback + state indication | Tens/day | `Haptics.selectionAsync()` + crisp active fill transition |
-
-### Rejected Candidates (4)
-
-- **Tab bar view switching** — *Rejected: 100+/day core navigation. Instant swap, never slide.*
-- **Market list card staggered entrances** — *Rejected: delays reading live prices.*
-- **Market list row `:active` scale** — *Rejected: background highlight only, never scale on list rows.*
-- **Decorative map marker bounce / bar growth** — *Rejected: functional data the user is scanning.*
+- **Shape Scale (`borderCurve: 'continuous'`):** `xl: 22`, `card: 18`, `input: 14`, `pill: 9999`, `tag: 8`.
+- **Spacing:** 4/8dp rhythm (`xs: 4`, `sm: 8`, `md: 12`, `lg: 16`, `xl: 20`, `xxl: 24`).
+- **Touch targets:** Minimum `44–52dp` on primary buttons, generous `hitSlop` on compact header/icon controls.
+- **Navigation:** 4 peer tabs (`बाजार`, `हवामान`, `स्कॅन`, `नियोजन`) with Material 3 active pill indicator around crisp `Ionicons` (zero emoji in chrome).
+- **Numbers:** `fontVariant: ['tabular-nums']` everywhere, `selectable` on prices.

@@ -1,895 +1,822 @@
-import React, { useMemo, useRef, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import React, { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { AppHeader } from '../../components/AppHeader';
-import { MarketDetailSheet } from '../../components/MarketDetailSheet';
+import { FadeSlideIn } from '../../components/FadeSlideIn';
 import { PressScale } from '../../components/PressScale';
+import { PriceRangeBar } from '../../components/PriceRangeBar';
 import { SkeletonCard } from '../../components/SkeletonCard';
 import {
   fetchMandi,
+  fetchWeather,
   formatInr,
   localizedMarket,
-  localizedState,
-  localizedVariety,
-  normalizeQuery,
-  shareToWhatsApp,
+  speakAloud,
 } from '../../lib/api';
-import { useSettings } from '../../lib/i18n';
-import { CROPS, MandiRecord, SortMode } from '../../lib/types';
-import { radius, tabularNums, useTheme } from '../../theme/tokens';
+import { LANG_LOCALE, useSettings } from '../../lib/i18n';
+import { FarmPlot, formatCompactInr, loadPlots, SCHEDULES } from '../../lib/plannerData';
+import { Crop, CROPS, MandiRecord } from '../../lib/types';
+import {
+  cardShadow,
+  DOCK_CLEARANCE,
+  fontFor,
+  hitSlop,
+  numFont,
+  radius,
+  tabularNums,
+  useTheme,
+} from '../../theme/tokens';
 
-type ListRow =
-  | { kind: 'header'; id: string; title: string; count: number }
-  | { kind: 'item'; id: string; record: MandiRecord };
+const STORAGE_KEY_PLOTS = 'km_farm_plots_v1';
 
-export default function MarketsScreen() {
+interface SavedPlotSummary {
+  id: string;
+  crop: string;
+  name: string;
+  sowingTs: number;
+  doneKeys: string[];
+}
+
+const CROP_TOTAL_DAYS: Record<string, number> = {
+  banana: 270,
+  onion: 120,
+  tomato: 90,
+  cotton: 140,
+  maize: 105,
+};
+
+const CROP_STAGE_COUNT: Record<string, number> = {
+  banana: 4,
+  onion: 4,
+  tomato: 3,
+  cotton: 3,
+  maize: 3,
+};
+
+function weatherGlyph(code: number): React.ComponentProps<typeof Ionicons>['name'] {
+  if (code >= 95) return 'thunderstorm';
+  if (code >= 61) return 'rainy';
+  if (code >= 51) return 'rainy-outline';
+  if (code >= 2) return 'partly-sunny';
+  return 'sunny';
+}
+
+function nearestRecord(records: MandiRecord[] | undefined): MandiRecord | null {
+  if (!records || !records.length) return null;
+  const fresh = records.filter((r) => !r.stale && r.distance_km != null);
+  const pool = fresh.length ? fresh : records;
+  return pool
+    .slice()
+    .sort((a, b) => (a.distance_km ?? 9999) - (b.distance_km ?? 9999) || b.modal - a.modal)[0];
+}
+
+export default function HomeScreen() {
   const colors = useTheme();
-  const { lang, crop, setCrop, t } = useSettings();
+  const router = useRouter();
+  const { lang, setCrop, t } = useSettings();
+  const locale = LANG_LOCALE[lang];
+  const [plot, setPlot] = useState<FarmPlot | null>(null);
 
-  const [sortMode, setSortMode] = useState<SortMode>('distance');
-  const [stateFilter, setStateFilter] = useState<string>('');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selected, setSelected] = useState<MandiRecord | null>(null);
-  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-
-  const { data, isLoading, isRefetching, isError, refetch } = useQuery({
-    queryKey: ['mandi', crop],
-    queryFn: () => fetchMandi(crop),
+  const weatherQ = useQuery({
+    queryKey: ['weather', lang],
+    queryFn: () => fetchWeather(lang),
   });
+  const bananaQ = useQuery({ queryKey: ['mandi', 'banana'], queryFn: () => fetchMandi('banana') });
+  const onionQ = useQuery({ queryKey: ['mandi', 'onion'], queryFn: () => fetchMandi('onion') });
+  const tomatoQ = useQuery({ queryKey: ['mandi', 'tomato'], queryFn: () => fetchMandi('tomato') });
 
-  const allRecords = data?.records ?? [];
-
-  // Unique states for filter chips
-  const stateOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    allRecords.forEach((r) => {
-      if (r.state && !map.has(r.state)) {
-        map.set(r.state, localizedState(r, lang));
-      }
-    });
-    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [allRecords, lang]);
-
-  // Filtered + variety-grouped rows for FlashList
-  const { rows, filteredCount, bestNearby } = useMemo(() => {
-    const q = normalizeQuery(searchQuery);
-    const filtered = allRecords.filter((r) => {
-      if (stateFilter && r.state !== stateFilter) return false;
-      if (!q) return true;
-      const hay = [
-        r.market,
-        r.market_en,
-        r.market_hi,
-        r.market_mr,
-        r.district,
-        r.state,
-        r.state_hi,
-        r.state_mr,
-      ]
-        .map(normalizeQuery)
-        .join(' ');
-      return hay.includes(q);
-    });
-
-    const groups = new Map<string, MandiRecord[]>();
-    filtered.forEach((r) => {
-      const k = r.variety_key || 'Other';
-      const arr = groups.get(k);
-      if (arr) arr.push(r);
-      else groups.set(k, [r]);
-    });
-
-    const sortFn = (a: MandiRecord, b: MandiRecord) => {
-      if (sortMode === 'distance') {
-        const da = a.distance_km == null ? 99999 : a.distance_km;
-        const db = b.distance_km == null ? 99999 : b.distance_km;
-        if (da !== db) return da - db;
-      }
-      if (a.stale !== b.stale) return a.stale ? 1 : -1;
-      return b.modal - a.modal;
-    };
-
-    const flat: ListRow[] = [];
-    Array.from(groups.values())
-      .sort((a, b) => b.length - a.length)
-      .forEach((grp) => {
-        const sorted = grp.slice().sort(sortFn);
-        const first = sorted[0];
-        flat.push({
-          kind: 'header',
-          id: `hdr-${first.variety_key}`,
-          title: `${t.variety}: ${localizedVariety(first, lang)}`,
-          count: sorted.length,
-        });
-        sorted.forEach((r, idx) => {
-          flat.push({
-            kind: 'item',
-            id: `${r.state}-${r.market}-${r.variety}-${idx}`,
-            record: r,
-          });
-        });
-      });
-
-    // Best nearby high-volume fresh market
-    const nearCandidates = allRecords
-      .filter((r) => !r.stale && r.distance_km != null)
-      .sort((a, b) => {
-        const aBig = (a.arrival ?? 100) >= 50 ? 0 : 1;
-        const bBig = (b.arrival ?? 100) >= 50 ? 0 : 1;
-        if (aBig !== bBig) return aBig - bBig;
-        return (a.distance_km ?? 999) - (b.distance_km ?? 999) || b.modal - a.modal;
-      });
-
-    return {
-      rows: flat,
-      filteredCount: filtered.length,
-      bestNearby: nearCandidates[0] ?? allRecords[0] ?? null,
-    };
-  }, [allRecords, searchQuery, stateFilter, sortMode, lang, t.variety]);
-
-  const clearFilters = () => {
-    setSearchQuery('');
-    setStateFilter('');
-    inputRef.current?.clear();
-  };
-
-  const renderHeader = () => (
-    <View style={styles.listHeader}>
-      {/* Crop pills */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.pillRow}
-      >
-        {CROPS.map((c) => {
-          const active = c === crop;
-          return (
-            <PressScale
-              key={c}
-              haptic
-              onPress={() => {
-                if (c !== crop) {
-                  setStateFilter('');
-                  setCrop(c);
-                }
-              }}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? colors.accent : colors.surface,
-                  borderColor: active ? colors.accent : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipLabel,
-                  { color: active ? colors.onAccent : colors.text },
-                ]}
-              >
-                {t.crops[c]}
-              </Text>
-            </PressScale>
-          );
-        })}
-      </ScrollView>
-
-      {/* Uncontrolled search input */}
-      <View
-        style={[
-          styles.searchBox,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Ionicons name="search" size={18} color={colors.textMuted} />
-        <TextInput
-          ref={inputRef}
-          defaultValue={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder={t.searchPh}
-          placeholderTextColor={colors.textMuted}
-          returnKeyType="search"
-          autoCorrect={false}
-          style={[styles.searchInput, { color: colors.text }]}
-        />
-        {searchQuery.length > 0 ? (
-          <Pressable
-            onPress={() => {
-              setSearchQuery('');
-              inputRef.current?.clear();
-            }}
-            style={styles.clearIconBtn}
-            accessibilityLabel={t.clearSearch}
-          >
-            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {/* Sort segmented toggle */}
-      <View style={styles.sortRow}>
-        <View
-          style={[
-            styles.sortTrack,
-            { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
-          ]}
-        >
-          {(['distance', 'price'] as SortMode[]).map((mode) => {
-            const active = sortMode === mode;
-            return (
-              <Pressable
-                key={mode}
-                onPress={() => {
-                  if (mode !== sortMode) {
-                    Haptics.selectionAsync().catch(() => {});
-                    setSortMode(mode);
-                  }
-                }}
-                style={[
-                  styles.sortBtn,
-                  active && [
-                    styles.sortBtnActive,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ],
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.sortLabel,
-                    { color: active ? colors.text : colors.textMuted },
-                  ]}
-                >
-                  {mode === 'distance' ? t.sortDistance : t.sortPrice}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Text style={[styles.countBadge, tabularNums, { color: colors.textMuted }]}>
-          {filteredCount} {t.marketsCount}
-        </Text>
-      </View>
-
-      {/* State filter chips */}
-      {stateOptions.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.stateRow}
-        >
-          <Pressable
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              setStateFilter('');
-            }}
-            style={[
-              styles.stateChip,
-              {
-                backgroundColor: stateFilter === '' ? colors.accentTint : colors.surface,
-                borderColor: stateFilter === '' ? colors.accent : colors.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.stateChipLabel,
-                { color: stateFilter === '' ? colors.accent : colors.textMuted },
-              ]}
-            >
-              {t.allStates}
-            </Text>
-          </Pressable>
-          {stateOptions.map(([val, label]) => {
-            const active = stateFilter === val;
-            return (
-              <Pressable
-                key={val}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setStateFilter(active ? '' : val);
-                }}
-                style={[
-                  styles.stateChip,
-                  {
-                    backgroundColor: active ? colors.accentTint : colors.surface,
-                    borderColor: active ? colors.accent : colors.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.stateChipLabel,
-                    { color: active ? colors.accent : colors.textMuted },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      ) : null}
-
-      {/* Offline / error notice */}
-      {data?.offline || data?.stale_cache ? (
-        <View style={[styles.banner, { backgroundColor: colors.warnBg, borderColor: colors.warn }]}>
-          <Ionicons name="cloud-offline-outline" size={16} color={colors.warn} />
-          <Text style={[styles.bannerText, { color: colors.warn }]}>{t.offlineSaved}</Text>
-          <Pressable onPress={() => refetch()}>
-            <Text style={[styles.bannerAction, { color: colors.warn }]}>{t.retry}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {/* Best nearby market summary card */}
-      {bestNearby && !searchQuery && !stateFilter ? (
-        <View
-          style={[
-            styles.summaryCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.summaryTopRow}>
-            <Text style={[styles.summaryEyebrow, { color: colors.accent }]}>{t.bestNearby}</Text>
-            <Text style={[styles.summaryDate, tabularNums, { color: colors.textMuted }]}>
-              {bestNearby.date.slice(0, 5)}
-            </Text>
-          </View>
-          <View style={styles.summaryMainRow}>
-            <Text style={[styles.summaryMarket, { color: colors.text }]} numberOfLines={1}>
-              {localizedMarket(bestNearby, lang)}
-            </Text>
-            <Text selectable style={[styles.summaryPrice, tabularNums, { color: colors.accent }]}>
-              {formatInr(bestNearby.modal)}
-            </Text>
-          </View>
-          <View style={styles.summaryMetaRow}>
-            <Text style={[styles.summaryMeta, { color: colors.textMuted }]}>
-              {localizedVariety(bestNearby, lang)}
-            </Text>
-            {bestNearby.distance_km != null ? (
-              <View style={[styles.tag, { backgroundColor: colors.accentTint }]}>
-                <Text style={[styles.tagText, tabularNums, { color: colors.accent }]}>
-                  {t.approx} {bestNearby.distance_km} km
-                </Text>
-              </View>
-            ) : null}
-            {bestNearby.arrival != null ? (
-              <Text style={[styles.summaryMeta, tabularNums, { color: colors.textMuted }]}>
-                {t.arrival}: {Math.round(bestNearby.arrival).toLocaleString('en-IN')} {t.qtl}
-              </Text>
-            ) : null}
-          </View>
-          <PressScale
-            haptic
-            onPress={() => {
-              const msg = [
-                `${t.shareTitle} — ${t.crops[crop]}`,
-                `${localizedMarket(bestNearby, lang)} (${localizedVariety(bestNearby, lang)}): ${formatInr(bestNearby.modal)}/qtl`,
-                `${t.min}–${t.max}: ${formatInr(bestNearby.min)}–${formatInr(bestNearby.max)}`,
-                bestNearby.distance_km != null ? `${t.distance}: ${t.approx} ${bestNearby.distance_km} km` : '',
-                'KrishiMitra',
-              ]
-                .filter(Boolean)
-                .join('\n');
-              shareToWhatsApp(msg);
-            }}
-            style={[styles.summaryShareBtn, { backgroundColor: colors.accent }]}
-          >
-            <Ionicons name="share-social" size={16} color={colors.onAccent} />
-            <Text style={[styles.summaryShareText, { color: colors.onAccent }]}>
-              {t.shareWhatsApp}
-            </Text>
-          </PressScale>
-        </View>
-      ) : null}
-    </View>
+  useFocusEffect(
+    useCallback(() => {
+      loadPlots()
+        .then((list) => setPlot(list.length > 0 ? list[0] : null))
+        .catch(() => setPlot(null));
+    }, [])
   );
 
-  const renderItem = ({ item }: { item: ListRow }) => {
-    if (item.kind === 'header') {
-      return (
-        <View style={styles.groupHeader}>
-          <Text style={[styles.groupTitle, { color: colors.text }]}>{item.title}</Text>
-          <View style={[styles.groupBadge, { backgroundColor: colors.surfaceSubtle }]}>
-            <Text style={[styles.groupBadgeText, tabularNums, { color: colors.textMuted }]}>
-              {item.count}
-            </Text>
-          </View>
-        </View>
-      );
-    }
+  const isRefreshing =
+    weatherQ.isRefetching || bananaQ.isRefetching || onionQ.isRefetching || tomatoQ.isRefetching;
 
-    const r = item.record;
-    const isLowVol = r.arrival != null && r.arrival < 50;
-    const tr = r.trend_pct;
-    const trColor =
-      tr != null && tr < 0 ? colors.neg : tr != null && tr > 0 ? colors.accent : colors.textMuted;
-    const trBg =
-      tr != null && tr < 0
-        ? colors.negBg
-        : tr != null && tr > 0
-        ? colors.accentTint
-        : colors.surfaceSubtle;
-
-    return (
-      <Pressable
-        onPress={() => setSelected(r)}
-        style={({ pressed }) => [
-          styles.marketCard,
-          {
-            backgroundColor: pressed ? colors.surfaceSubtle : colors.surface,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        <View style={styles.mcTop}>
-          <View style={styles.mcNameWrap}>
-            <Text style={[styles.mcName, { color: colors.text }]} numberOfLines={1}>
-              {localizedMarket(r, lang)}
-            </Text>
-            <Text style={[styles.mcSub, tabularNums, { color: colors.textMuted }]} numberOfLines={1}>
-              {localizedState(r, lang)} · {r.date.slice(0, 5)}
-            </Text>
-          </View>
-          <View style={styles.mcPriceWrap}>
-            <Text selectable style={[styles.mcModal, tabularNums, { color: colors.text }]}>
-              {formatInr(r.modal)}
-            </Text>
-            <Text style={[styles.mcUnit, { color: colors.textMuted }]}>{t.perQtl}</Text>
-          </View>
-        </View>
-
-        <View style={[styles.mcBottom, { borderTopColor: colors.border }]}>
-          <View style={styles.tagsWrap}>
-            {r.distance_km != null ? (
-              <View style={[styles.tag, { backgroundColor: colors.accentTint }]}>
-                <Text style={[styles.tagText, tabularNums, { color: colors.accent }]}>
-                  {t.approx} {r.distance_km} km
-                </Text>
-              </View>
-            ) : null}
-            {r.arrival != null ? (
-              <View
-                style={[
-                  styles.tag,
-                  { backgroundColor: isLowVol ? colors.warnBg : colors.surfaceSubtle },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.tagText,
-                    tabularNums,
-                    { color: isLowVol ? colors.warn : colors.textMuted },
-                  ]}
-                >
-                  {t.arrival} {Math.round(r.arrival).toLocaleString('en-IN')}
-                  {isLowVol ? ` · ${t.lowVol}` : ''}
-                </Text>
-              </View>
-            ) : null}
-            {tr != null ? (
-              <View style={[styles.tag, { backgroundColor: trBg }]}>
-                <Text style={[styles.tagText, tabularNums, { color: trColor }]}>
-                  {tr > 0 ? `+${tr}%` : `${tr}%`}
-                </Text>
-              </View>
-            ) : null}
-            {r.stale ? (
-              <View style={[styles.tag, { backgroundColor: colors.warnBg }]}>
-                <Text style={[styles.tagText, { color: colors.warn }]}>{t.oldData}</Text>
-              </View>
-            ) : null}
-          </View>
-          <Text style={[styles.mcRange, tabularNums, { color: colors.textMuted }]}>
-            {formatInr(r.min)}–{formatInr(r.max)}
-          </Text>
-        </View>
-      </Pressable>
-    );
+  const refreshAll = () => {
+    void Promise.all([
+      weatherQ.refetch(),
+      bananaQ.refetch(),
+      onionQ.refetch(),
+      tomatoQ.refetch(),
+    ]);
   };
+
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? t.greetingMorning : hour < 17 ? t.greetingAfternoon : t.greetingEvening;
+  const dateLine = new Date().toLocaleDateString(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  const today = weatherQ.data?.days?.[0];
+  const sprayOk = today ? today.spray_status === 'ok' : true;
+  const conditionLabel = !today
+    ? t.weatherClear
+    : today.rain_prob_pct >= 50 || today.weather_code >= 51
+    ? t.weatherRain
+    : today.temp_max >= 37
+    ? t.weatherHot
+    : today.weather_code >= 2
+    ? t.weatherCloudy
+    : t.weatherClear;
+
+  const tickerQueries: Record<Crop, MandiRecord | null> = {
+    banana: nearestRecord(bananaQ.data?.records),
+    onion: nearestRecord(onionQ.data?.records),
+    tomato: nearestRecord(tomatoQ.data?.records),
+  };
+
+  const openCropMarkets = (c: Crop) => {
+    Haptics.selectionAsync().catch(() => {});
+    setCrop(c);
+    router.navigate('/markets');
+  };
+
+  const speakBriefing = () => {
+    if (!today) return;
+    const text = `${greeting}. ${t.weatherLoc}. ${Math.round(today.temp_max)} °C, ${conditionLabel}. ${
+      sprayOk ? t.sprayOkLong : t.sprayAvoidLong
+    }. ${today.advisory}`;
+    speakAloud(text, lang);
+  };
+
+  const plotAge = plot ? Math.max(0, Math.floor((Date.now() - plot.sowingTs) / 86400_000)) : 0;
+  const plotTotal = plot ? SCHEDULES[plot.crop][SCHEDULES[plot.crop].length - 1].toDay : 120;
+  const plotStages = plot ? SCHEDULES[plot.crop].length : 4;
+  const plotSpent = plot ? plot.logs.reduce((acc, l) => acc + (l.costInr || 0), 0) : 0;
+  const plotPending = plot ? plot.customTasks.filter((tk) => !tk.done).length : 0;
+  const plotPct = Math.min(1, Math.max(0.05, plotAge / plotTotal));
+  const filledNodes = Math.min(plotStages, Math.max(1, Math.round(plotPct * plotStages)));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <AppHeader />
+      <AppHeader title={greeting} subtitle={dateLine} />
 
-      {isLoading ? (
-        <ScrollView contentContainerStyle={styles.skeletonContainer}>
-          {renderHeader()}
-          <SkeletonCard height={140} />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </ScrollView>
-      ) : isError && !allRecords.length ? (
-        <ScrollView contentContainerStyle={styles.skeletonContainer}>
-          {renderHeader()}
-          <View
-            style={[
-              styles.emptyState,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons name="cloud-offline-outline" size={38} color={colors.textMuted} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>{t.networkError}</Text>
-            <PressScale
-              haptic
-              onPress={() => refetch()}
-              style={[styles.emptyBtn, { backgroundColor: colors.accent }]}
-            >
-              <Text style={[styles.emptyBtnText, { color: colors.onAccent }]}>{t.retry}</Text>
-            </PressScale>
-          </View>
-        </ScrollView>
-      ) : (
-        <FlashList
-          data={rows}
-          keyExtractor={(item) => item.id}
-          getItemType={(item) => item.kind}
-          renderItem={renderItem}
-          ListHeaderComponent={renderHeader}
-          contentContainerStyle={styles.listContent}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={() => {
-                void refetch();
-              }}
-              tintColor={colors.accent}
-              colors={[colors.accent]}
-            />
-          }
-          ListEmptyComponent={
-            <View
-              style={[
-                styles.emptyState,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: DOCK_CLEARANCE }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={refreshAll}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
+      >
+        {/* 1. Obsidian Atmospheric Field Briefing Card */}
+        <FadeSlideIn index={0}>
+          {weatherQ.isLoading && !today ? (
+            <SkeletonCard height={164} />
+          ) : (
+            <Pressable
+              onPress={() => router.navigate('/weather')}
+              style={({ pressed }) => [
+                styles.heroCard,
+                {
+                  backgroundColor: colors.obsidian,
+                  borderColor: colors.obsidianBorder,
+                  opacity: pressed ? 0.94 : 1,
+                },
               ]}
             >
-              <Ionicons name="search-outline" size={38} color={colors.textMuted} />
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>{t.emptyTitle}</Text>
-              <Text style={[styles.emptyDesc, { color: colors.textMuted }]}>{t.emptyDesc}</Text>
-              <PressScale
-                haptic
-                onPress={clearFilters}
-                style={[styles.emptyBtn, { backgroundColor: colors.accent }]}
-              >
-                <Text style={[styles.emptyBtnText, { color: colors.onAccent }]}>
-                  {t.clearFilter}
-                </Text>
-              </PressScale>
-            </View>
-          }
-        />
-      )}
+              <View style={styles.heroTop}>
+                <View style={styles.heroTempCol}>
+                  <Text selectable style={[styles.heroTemp, tabularNums, { fontFamily: numFont.bold }]}>
+                    {today ? `${Math.round(today.temp_max)}°` : '—'}
+                  </Text>
+                  <View style={styles.heroCondWrap}>
+                    <Text
+                      style={[styles.heroCond, { fontFamily: fontFor(lang, 'semibold') }]}
+                      numberOfLines={1}
+                    >
+                      {conditionLabel}
+                    </Text>
+                    {today ? (
+                      <Text style={[styles.heroRange, tabularNums, { fontFamily: numFont.medium }]}>
+                        {Math.round(today.temp_min)}° / {Math.round(today.temp_max)}°C
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
 
-      <MarketDetailSheet record={selected} onClose={() => setSelected(null)} />
+                <View style={styles.heroRightCol}>
+                  {today ? (
+                    <PressScale
+                      haptic
+                      onPress={speakBriefing}
+                      style={styles.heroAudioBtn}
+                    >
+                      <Ionicons name="volume-medium" size={18} color="#FFFFFF" />
+                    </PressScale>
+                  ) : null}
+                  <Ionicons
+                    name={today ? weatherGlyph(today.weather_code) : 'partly-sunny'}
+                    size={38}
+                    color={sprayOk ? '#FCD34D' : '#FBBF24'}
+                  />
+                </View>
+              </View>
+
+              <View style={[styles.heroDivider, { backgroundColor: colors.obsidianBorder }]} />
+
+              <View style={styles.heroBottom}>
+                <View style={styles.sprayStatusRow}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: sprayOk ? '#2DD4BF' : '#FBBF24' },
+                    ]}
+                  />
+                  <Text
+                    style={[styles.sprayVerdict, { fontFamily: fontFor(lang, 'semibold') }]}
+                    numberOfLines={1}
+                  >
+                    {sprayOk ? t.sprayOkLong : t.sprayAvoidLong}
+                  </Text>
+                </View>
+                {today ? (
+                  <View style={styles.heroMiniMetrics}>
+                    <Text style={[styles.heroMiniText, tabularNums, { fontFamily: numFont.semibold }]}>
+                      {today.rain_prob_pct}% · {Math.round(today.wind_max_kmh)} km/h
+                    </Text>
+                    <Ionicons name="chevron-forward" size={14} color={colors.obsidianMuted} />
+                  </View>
+                ) : null}
+              </View>
+            </Pressable>
+          )}
+        </FadeSlideIn>
+
+        {/* 2. Horizontal Swipeable Mandi Ticker Strip */}
+        <FadeSlideIn index={1} style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+              ]}
+            >
+              {t.homeMandiSection}
+            </Text>
+            <Pressable
+              hitSlop={hitSlop}
+              onPress={() => router.navigate('/markets')}
+              style={styles.seeAllBtn}
+            >
+              <Text
+                style={[
+                  styles.seeAllText,
+                  { fontFamily: fontFor(lang, 'semibold'), color: colors.accent },
+                ]}
+              >
+                {t.seeAll}
+              </Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.accent} />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tickerScroll}
+          >
+            {CROPS.map((c) => {
+              const rec = tickerQueries[c];
+              const tr = rec?.trend_pct;
+              const trPos = tr != null && tr > 0;
+              const trNeg = tr != null && tr < 0;
+              return (
+                <PressScale
+                  key={c}
+                  haptic
+                  onPress={() => openCropMarkets(c)}
+                  style={[
+                    styles.tickerCard,
+                    { backgroundColor: colors.surface },
+                    cardShadow(colors.isDark),
+                  ]}
+                >
+                  <View style={styles.tickerTop}>
+                    <View style={[styles.cropChip, { backgroundColor: colors.accentTint }]}>
+                      <Text
+                        style={[
+                          styles.cropChipText,
+                          { fontFamily: fontFor(lang, 'bold'), color: colors.accent },
+                        ]}
+                      >
+                        {t.crops[c]}
+                      </Text>
+                    </View>
+                    {rec?.distance_km != null ? (
+                      <Text
+                        style={[
+                          styles.tickerDist,
+                          tabularNums,
+                          { fontFamily: numFont.semibold, color: colors.textMuted },
+                        ]}
+                      >
+                        {rec.distance_km} km
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.tickerMarket,
+                      { fontFamily: fontFor(lang, 'semibold'), color: colors.textMuted },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {rec ? localizedMarket(rec, lang) : '—'}
+                  </Text>
+
+                  <View style={styles.tickerPriceRow}>
+                    <Text
+                      selectable
+                      style={[
+                        styles.tickerPrice,
+                        tabularNums,
+                        { fontFamily: numFont.extrabold, color: colors.text },
+                      ]}
+                    >
+                      {rec ? formatInr(rec.modal) : '—'}
+                    </Text>
+                    {tr != null ? (
+                      <View
+                        style={[
+                          styles.trendPill,
+                          {
+                            backgroundColor: trNeg
+                              ? colors.negBg
+                              : trPos
+                              ? colors.positiveBg
+                              : colors.surfaceSubtle,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.trendText,
+                            tabularNums,
+                            {
+                              fontFamily: numFont.bold,
+                              color: trNeg
+                                ? colors.neg
+                                : trPos
+                                ? colors.positive
+                                : colors.textMuted,
+                            },
+                          ]}
+                        >
+                          {tr > 0 ? `+${tr}%` : `${tr}%`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {rec ? (
+                    <View style={styles.tickerRangeWrap}>
+                      <PriceRangeBar
+                        min={rec.min}
+                        max={rec.max}
+                        modal={rec.modal}
+                        tintColor={colors.accent}
+                      />
+                      <View style={styles.tickerMinMax}>
+                        <Text
+                          style={[
+                            styles.tickerSubNum,
+                            tabularNums,
+                            { fontFamily: numFont.medium, color: colors.textMuted },
+                          ]}
+                        >
+                          {formatInr(rec.min)}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.tickerSubNum,
+                            tabularNums,
+                            { fontFamily: numFont.medium, color: colors.textMuted },
+                          ]}
+                        >
+                          ₹{(Number(rec.modal) / 100).toFixed(0)}/kg
+                        </Text>
+                        <Text
+                          style={[
+                            styles.tickerSubNum,
+                            tabularNums,
+                            { fontFamily: numFont.medium, color: colors.textMuted },
+                          ]}
+                        >
+                          {formatInr(rec.max)}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+                </PressScale>
+              );
+            })}
+          </ScrollView>
+        </FadeSlideIn>
+
+        {/* 3. Full-Bleed Tactile Terracotta Scan Action Card */}
+        <FadeSlideIn index={2}>
+          <PressScale
+            haptic
+            onPress={() => router.navigate('/scan')}
+            style={[
+              styles.scanCtaCard,
+              {
+                backgroundColor: colors.accent,
+                borderColor: 'rgba(255,255,255,0.16)',
+              },
+            ]}
+          >
+            <View style={styles.scanCtaIcon}>
+              <Ionicons name="scan" size={26} color="#FFFFFF" />
+            </View>
+            <View style={styles.scanCtaBody}>
+              <Text
+                style={[styles.scanCtaTitle, { fontFamily: fontFor(lang, 'extrabold') }]}
+                numberOfLines={1}
+              >
+                {t.homeScanTitle}
+              </Text>
+              <Text
+                style={[styles.scanCtaSub, { fontFamily: fontFor(lang, 'medium') }]}
+                numberOfLines={2}
+              >
+                {t.homeScanSub}
+              </Text>
+            </View>
+            <View style={styles.scanCtaArrow}>
+              <Ionicons name="arrow-forward" size={18} color={colors.accent} />
+            </View>
+          </PressScale>
+        </FadeSlideIn>
+
+        {/* 4. Active Plot Spotlight (or 1-Tap Planner Starter) */}
+        <FadeSlideIn index={3} style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+              ]}
+            >
+              {t.homePlannerSection}
+            </Text>
+            <Pressable
+              hitSlop={hitSlop}
+              onPress={() => router.navigate('/planner')}
+              style={styles.seeAllBtn}
+            >
+              <Text
+                style={[
+                  styles.seeAllText,
+                  { fontFamily: fontFor(lang, 'semibold'), color: colors.accent },
+                ]}
+              >
+                {t.seeAll}
+              </Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.accent} />
+            </Pressable>
+          </View>
+
+          <PressScale
+            haptic
+            onPress={() => router.navigate('/planner')}
+            style={[
+              styles.plotCard,
+              { backgroundColor: colors.surface },
+              cardShadow(colors.isDark),
+            ]}
+          >
+            {plot ? (
+              <>
+                <View style={styles.plotTop}>
+                  <View style={[styles.plotIconWrap, { backgroundColor: colors.positiveSoft }]}>
+                    <Ionicons name="leaf" size={20} color={colors.positive} />
+                  </View>
+                  <View style={styles.plotInfo}>
+                    <Text
+                      style={[
+                        styles.plotTitle,
+                        { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {plot.name}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.plotMeta,
+                        tabularNums,
+                        { fontFamily: fontFor(lang, 'medium'), color: colors.textMuted },
+                      ]}
+                    >
+                      {t.plannerCrops[plot.crop] ?? plot.crop} · {plot.acres} {t.acresUnit} · {plotAge}/{plotTotal}d
+                      {plotSpent > 0 ? ` · ${formatCompactInr(plotSpent)}` : ''}
+                      {plotPending > 0 ? ` · ${plotPending} ${t.pendingTasksShort}` : ''}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </View>
+
+                <View style={styles.stageDotsRow}>
+                  {Array.from({ length: plotStages }).map((_, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.stageSeg,
+                        {
+                          backgroundColor:
+                            i < filledNodes ? colors.positive : colors.surfaceSubtle,
+                        },
+                      ]}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : (
+              <View style={styles.plotTop}>
+                <View style={[styles.plotIconWrap, { backgroundColor: colors.accentTint }]}>
+                  <Ionicons name="calendar-outline" size={20} color={colors.accent} />
+                </View>
+                <View style={styles.plotInfo}>
+                  <Text
+                    style={[
+                      styles.plotTitle,
+                      { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+                    ]}
+                  >
+                    {t.plannerEmptyTitle}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.plotMeta,
+                      { fontFamily: fontFor(lang, 'medium'), color: colors.textMuted },
+                    ]}
+                  >
+                    {t.homeStartPlotSub}
+                  </Text>
+                </View>
+                <View style={[styles.plusCircle, { backgroundColor: colors.obsidian }]}>
+                  <Ionicons name="add" size={18} color="#FFFFFF" />
+                </View>
+              </View>
+            )}
+          </PressScale>
+        </FadeSlideIn>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 28,
-  },
-  skeletonContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 28,
-    gap: 10,
-  },
-  listHeader: {
-    paddingTop: 12,
-    gap: 10,
-    marginBottom: 8,
-  },
-  pillRow: {
-    gap: 8,
-    paddingBottom: 2,
-  },
-  chip: {
-    minHeight: 44,
+  screen: { flex: 1 },
+  content: {
     paddingHorizontal: 18,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: 10,
+    gap: 18,
   },
-  chipLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: radius.input,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    paddingVertical: 10,
-  },
-  clearIconBtn: {
-    padding: 4,
-  },
-  sortRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  sortTrack: {
-    flexDirection: 'row',
-    padding: 2,
-    borderRadius: radius.pill,
+  heroCard: {
+    borderRadius: radius.hero,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
+    padding: 20,
+    overflow: 'hidden',
+    gap: 14,
   },
-  sortBtn: {
-    minHeight: 36,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
-  },
-  sortBtnActive: {
-    boxShadow: '0 1px 2px rgba(26,25,22,0.10)',
-  },
-  sortLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  countBadge: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  stateRow: {
-    gap: 6,
-  },
-  stateChip: {
-    minHeight: 34,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stateChipLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  banner: {
+  heroTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: radius.input,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  bannerText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  bannerAction: {
-    fontSize: 12,
-    fontWeight: '700',
-    textDecorationLine: 'underline',
-  },
-  summaryCard: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 16,
-    gap: 8,
-    boxShadow: '0 2px 10px rgba(26,25,22,0.06)',
-  },
-  summaryTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  summaryEyebrow: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  summaryDate: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  summaryMainRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  summaryMarket: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  summaryPrice: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  summaryMetaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-  },
-  summaryMeta: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  summaryShareBtn: {
-    marginTop: 6,
-    minHeight: 44,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  summaryShareText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  groupHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-    marginBottom: 8,
-    paddingHorizontal: 2,
-  },
-  groupTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  groupBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.tag,
-    borderCurve: 'continuous',
-  },
-  groupBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  marketCard: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 10,
-    gap: 10,
-    boxShadow: '0 1px 3px rgba(26,25,22,0.04)',
-  },
-  mcTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 12,
   },
-  mcNameWrap: {
+  heroTempCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     flex: 1,
+  },
+  heroTemp: {
+    fontSize: 48,
+    lineHeight: 52,
+    color: '#FFFFFF',
+    letterSpacing: -1.5,
+  },
+  heroCondWrap: {
     gap: 2,
+    flexShrink: 1,
   },
-  mcName: {
+  heroCond: {
     fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    lineHeight: 22,
+    color: '#FFFFFF',
   },
-  mcSub: {
+  heroRange: {
     fontSize: 13,
+    color: '#A1A6AE',
   },
-  mcPriceWrap: {
-    alignItems: 'flex-end',
+  heroRightCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  mcModal: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    lineHeight: 24,
+  heroAudioBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  mcUnit: {
-    fontSize: 11,
-    fontWeight: '500',
+  heroDivider: {
+    height: StyleSheet.hairlineWidth,
   },
-  mcBottom: {
+  heroBottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  tagsWrap: {
+  sprayStatusRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+    alignItems: 'center',
+    gap: 7,
     flex: 1,
   },
-  tag: {
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: radius.tag,
-    borderCurve: 'continuous',
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
-  tagText: {
-    fontSize: 11,
-    fontWeight: '700',
+  sprayVerdict: {
+    fontSize: 13,
+    color: '#F8F8F6',
+    flexShrink: 1,
   },
-  mcRange: {
+  heroMiniMetrics: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  heroMiniText: {
     fontSize: 12,
-    fontWeight: '600',
+    color: '#A1A6AE',
   },
-  emptyState: {
-    marginTop: 18,
-    padding: 28,
+  section: { gap: 10 },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    fontSize: 17,
+    letterSpacing: -0.2,
+  },
+  seeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: 2,
+  },
+  seeAllText: { fontSize: 13 },
+  tickerScroll: {
+    gap: 12,
+    paddingRight: 8,
+    paddingLeft: 1,
+    paddingVertical: 6,
+  },
+  tickerCard: {
+    width: 204,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: 15,
+    gap: 8,
+  },
+  tickerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cropChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  cropChipText: { fontSize: 11.5 },
+  tickerDist: { fontSize: 11.5 },
+  tickerMarket: { fontSize: 13 },
+  tickerPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  tickerPrice: {
+    fontSize: 23,
+    letterSpacing: -0.6,
+  },
+  trendPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  trendText: { fontSize: 11 },
+  tickerRangeWrap: { gap: 5, marginTop: 2 },
+  tickerMinMax: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  tickerSubNum: { fontSize: 10.5 },
+  scanCtaCard: {
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    overflow: 'hidden',
+  },
+  scanCtaIcon: {
+    width: 50,
+    height: 50,
     borderRadius: radius.card,
     borderCurve: 'continuous',
-    borderWidth: 1,
-    borderStyle: 'dashed',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'center',
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'center',
+  scanCtaBody: {
+    flex: 1,
+    gap: 2,
   },
-  emptyDesc: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
+  scanCtaTitle: {
+    fontSize: 18,
+    color: '#FFFFFF',
+    letterSpacing: -0.3,
   },
-  emptyBtn: {
-    marginTop: 6,
-    minHeight: 46,
-    paddingHorizontal: 20,
-    borderRadius: radius.pill,
+  scanCtaSub: {
+    fontSize: 12.5,
+    color: 'rgba(255,255,255,0.88)',
+    lineHeight: 17,
+  },
+  scanCtaArrow: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  plotCard: {
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: 16,
+    gap: 12,
+  },
+  plotTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  plotIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.input,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
+  plotInfo: { flex: 1, gap: 2 },
+  plotTitle: { fontSize: 16 },
+  plotMeta: { fontSize: 12.5 },
+  stageDotsRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  stageSeg: {
+    flex: 1,
+    height: 6,
+    borderRadius: 3,
+  },
+  plusCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

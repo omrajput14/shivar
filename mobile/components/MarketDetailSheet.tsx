@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import {
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -31,8 +32,9 @@ import {
 } from '../lib/api';
 import { useSettings } from '../lib/i18n';
 import { DISMISS_FRACTION, DISMISS_VELOCITY_Y, SHEET, SNAP } from '../theme/motion';
-import { radius, tabularNums, useTheme } from '../theme/tokens';
+import { radius, tabularNums, hitSlop, useTheme } from '../theme/tokens';
 import { PressScale } from './PressScale';
+import { PriceRangeBar } from './PriceRangeBar';
 
 interface MarketDetailSheetProps {
   record: MandiRecord | null;
@@ -176,6 +178,7 @@ export function MarketDetailSheet({ record, onClose }: MarketDetailSheetProps) {
                   </Text>
                 </View>
                 <Pressable
+                  hitSlop={hitSlop}
                   onPress={() => animateOut()}
                   style={[styles.closeBtn, { backgroundColor: colors.surfaceSubtle }]}
                   accessibilityRole="button"
@@ -222,6 +225,9 @@ export function MarketDetailSheet({ record, onClose }: MarketDetailSheetProps) {
                   {formatInr(record.max)}
                 </Text>
               </View>
+            </View>
+            <View style={{ paddingVertical: 4 }}>
+              <PriceRangeBar min={record.min} max={record.max} modal={record.modal} tintColor={colors.accent} />
             </View>
 
             <View style={[styles.detailsList, { borderTopColor: colors.border }]}>
@@ -271,6 +277,23 @@ export function MarketDetailSheet({ record, onClose }: MarketDetailSheetProps) {
                 <Text style={[styles.actionText, { color: colors.onAccent }]}>{t.shareShort}</Text>
               </PressScale>
             </View>
+            {record.lat != null && record.lon != null ? (
+              <PressScale
+                haptic
+                style={[
+                  styles.mapsBtn,
+                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
+                ]}
+                onPress={() => {
+                  const q = encodeURIComponent(`${marketName}, ${stateName}`);
+                  const url = `https://www.google.com/maps/search/?api=1&query=${record.lat},${record.lon}(${q})`;
+                  Linking.openURL(url).catch(() => {});
+                }}
+              >
+                <Ionicons name="navigate-outline" size={18} color={colors.accent} />
+                <Text style={[styles.actionText, { color: colors.accent }]}>{t.openInMaps}</Text>
+              </PressScale>
+            ) : null}
           </ScrollView>
         </Animated.View>
       </GestureHandlerRootView>
@@ -318,8 +341,8 @@ const styles = StyleSheet.create({
     left: 0,
   },
   sheet: {
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: 0,
@@ -452,5 +475,16 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 15,
     fontWeight: '700',
+  },
+  mapsBtn: {
+    minHeight: 46,
+    borderRadius: radius.pill,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 8,
   },
 });

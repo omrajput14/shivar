@@ -76,6 +76,8 @@ export type PlantHealth = 'Healthy' | 'Mild Issue' | 'Serious Issue';
 export interface PlantScanResult {
   crop_name: string;
   plant_health: PlantHealth;
+  diagnosis?: string;
+  why_it_happened?: string;
   problem: string;
   water_advice: string;
   fertilizer_advice: string;

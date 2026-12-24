@@ -2,10 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
+import * as Haptics from 'expo-haptics';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { speakAloud } from '../lib/api';
 import { LANG_LOCALE, useSettings } from '../lib/i18n';
+import { appendScanTaskToPlanner } from '../lib/plannerData';
 import { Lang, PlantHealth, PlantScanResult } from '../lib/types';
-import { radius, tabularNums, useTheme } from '../theme/tokens';
+import { cardShadow, fontFor, numFont, radius, tabularNums, useTheme } from '../theme/tokens';
 import { PressScale } from './PressScale';
 
 interface ScanResultCardProps {
@@ -29,6 +32,11 @@ export function ScanResultCard({
   const { lang: activeLang, t } = useSettings();
   const speechLang = langOverride ?? activeLang;
   const [speaking, setSpeaking] = useState(false);
+  const [addedToPlanner, setAddedToPlanner] = useState(false);
+
+  useEffect(() => {
+    setAddedToPlanner(false);
+  }, [result, imageUri]);
 
   useEffect(() => {
     return () => {
@@ -41,73 +49,61 @@ export function ScanResultCard({
       Speech.stop().catch(() => {});
       setSpeaking(false);
     }
-    // Stop speech when a different scan result is opened
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [imageUri, result.crop_name, result.problem]);
+  }, [result, imageUri]);
 
-  const healthMeta = (health: PlantHealth) => {
-    switch (health) {
-      case 'Healthy':
-        return {
-          bg: colors.accentTint,
-          fg: colors.accent,
-          icon: 'checkmark-circle' as const,
-          label: t.healthLabels.Healthy,
-        };
-      case 'Mild Issue':
-        return {
-          bg: colors.warnBg,
-          fg: colors.warn,
-          icon: 'warning' as const,
-          label: t.healthLabels['Mild Issue'],
-        };
-      case 'Serious Issue':
-      default:
-        return {
-          bg: colors.negBg,
-          fg: colors.neg,
-          icon: 'alert-circle' as const,
-          label: t.healthLabels['Serious Issue'],
-        };
+  const statusMeta = (health: PlantHealth) => {
+    if (health === 'Healthy') {
+      return {
+        solid: colors.positive,
+        icon: 'checkmark-circle' as const,
+      };
     }
+    if (health === 'Serious Issue') {
+      return {
+        solid: colors.neg,
+        icon: 'alert-circle' as const,
+      };
+    }
+    return {
+      solid: colors.goldBright,
+      icon: 'warning' as const,
+    };
   };
 
-  const badge = healthMeta(result.plant_health);
-
-  const formattedDate = createdAt
-    ? new Date(createdAt).toLocaleString(LANG_LOCALE[activeLang], {
+  const sm = statusMeta(result.plant_health);
+  const dateLabel = createdAt
+    ? new Date(createdAt).toLocaleDateString(LANG_LOCALE[activeLang], {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
         minute: '2-digit',
       })
-    : null;
+    : '';
 
-  const handleToggleSpeech = () => {
+  const toggleSpeech = () => {
     if (speaking) {
       Speech.stop().catch(() => {});
       setSpeaking(false);
       return;
     }
-
-    const s = t.scanSpeechLabels;
-    const stepsText = result.treatment_steps
-      .map((step, i) => `${i + 1}. ${step}`)
-      .join('. ');
-    const fullText = [
-      `${s.crop}: ${result.crop_name}.`,
-      `${s.status}: ${badge.label}.`,
-      `${s.problem}: ${result.problem}`,
-      `${s.water}: ${result.water_advice}`,
-      `${s.fertilizer}: ${result.fertilizer_advice}`,
-      stepsText ? `${s.steps}: ${stepsText}` : '',
-      result.safety_note ? `${s.safety}: ${result.safety_note}` : '',
+    const lbl = t.scanSpeechLabels;
+    const text = [
+      `${lbl.crop}: ${result.crop_name}`,
+      `${lbl.status}: ${t.healthLabels[result.plant_health]}`,
+      result.diagnosis ? `${lbl.diagnosis}: ${result.diagnosis}` : '',
+      result.why_it_happened ? `${lbl.why}: ${result.why_it_happened}` : '',
+      `${lbl.problem}: ${result.problem}`,
+      `${lbl.water}: ${result.water_advice}`,
+      `${lbl.fertilizer}: ${result.fertilizer_advice}`,
+      `${lbl.steps}: ${result.treatment_steps.join('. ')}`,
+      `${lbl.safety}: ${result.safety_note}`,
     ]
       .filter(Boolean)
-      .join(' ');
+      .join('. ');
 
     setSpeaking(true);
-    speakAloud(fullText, speechLang, {
+    speakAloud(text, speechLang, {
       onDone: () => setSpeaking(false),
       onStopped: () => setSpeaking(false),
       onError: () => setSpeaking(false),
@@ -115,412 +111,544 @@ export function ScanResultCard({
   };
 
   return (
-    <View style={styles.container}>
-      {/* Summary Header Card */}
-      <View
-        style={[
-          styles.heroCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.heroTop}>
-          {imageUri ? (
-            <Image
-              source={{ uri: imageUri }}
-              style={[
-                styles.thumbnail,
-                { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
-              ]}
-              resizeMode="cover"
-            />
-          ) : (
-            <View
-              style={[
-                styles.thumbnail,
-                styles.thumbFallback,
-                { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons name="leaf-outline" size={28} color={colors.textMuted} />
-            </View>
-          )}
+    <View style={styles.stack}>
+      {/* 1. Full-Bleed Rounded Photo Hero */}
+      <View style={[styles.photoHero, { backgroundColor: colors.obsidian }, cardShadow(colors.isDark)]}>
+        <Image source={{ uri: imageUri }} style={styles.heroImg} />
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="heroScrim" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor="#141619" stopOpacity="0.28" />
+                <Stop offset="45%" stopColor="#141619" stopOpacity="0.06" />
+                <Stop offset="100%" stopColor="#141619" stopOpacity="0.86" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#heroScrim)" />
+          </Svg>
+        </View>
 
-          <View style={styles.heroInfo}>
-            <Text style={[styles.cropName, { color: colors.text }]} numberOfLines={2}>
+        <View style={styles.heroTopBar}>
+          <View style={[styles.statusPill, { backgroundColor: sm.solid }]}>
+            <Ionicons name={sm.icon} size={14} color="#FFFFFF" />
+            <Text style={[styles.statusPillText, { fontFamily: fontFor(activeLang, 'bold') }]}>
+              {t.healthLabels[result.plant_health]}
+            </Text>
+          </View>
+
+          <PressScale
+            haptic
+            onPress={toggleSpeech}
+            style={[
+              styles.audioCircle,
+              { backgroundColor: speaking ? colors.neg : 'rgba(255,255,255,0.92)' },
+            ]}
+            accessibilityLabel={speaking ? t.stopReading : t.readAloud}
+          >
+            <Ionicons
+              name={speaking ? 'stop' : 'volume-medium'}
+              size={18}
+              color={speaking ? '#FFFFFF' : '#141619'}
+            />
+          </PressScale>
+        </View>
+
+        <View style={styles.heroBottomBar}>
+          <View style={styles.heroTitleCol}>
+            <Text
+              style={[styles.heroCrop, { fontFamily: fontFor(activeLang, 'extrabold') }]}
+              numberOfLines={1}
+            >
               {result.crop_name}
             </Text>
-
-            <View style={styles.badgesRow}>
-              <View style={[styles.healthBadge, { backgroundColor: badge.bg }]}>
-                <Ionicons name={badge.icon} size={14} color={badge.fg} />
-                <Text style={[styles.healthBadgeText, { color: badge.fg }]}>
-                  {badge.label}
-                </Text>
-              </View>
-
-              {offlineSaved ? (
-                <View style={[styles.metaBadge, { backgroundColor: colors.surfaceSubtle }]}>
-                  <Ionicons name="cloud-done-outline" size={12} color={colors.textMuted} />
-                  <Text style={[styles.metaBadgeText, { color: colors.textMuted }]}>
-                    {t.offlineBadge}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            {formattedDate ? (
-              <Text style={[styles.dateText, tabularNums, { color: colors.textMuted }]}>
-                {formattedDate}
+            {dateLabel ? (
+              <Text style={[styles.heroDate, tabularNums, { fontFamily: numFont.medium }]}>
+                {dateLabel}
               </Text>
             ) : null}
           </View>
-        </View>
-
-        {note?.trim() ? (
-          <View
-            style={[
-              styles.noteBox,
-              { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons name="document-text-outline" size={15} color={colors.textMuted} />
-            <Text style={[styles.noteText, { color: colors.textMuted }]}>
-              <Text style={[styles.noteLabel, { color: colors.text }]}>
-                {t.scanSavedNote}:{' '}
+          {offlineSaved ? (
+            <View style={styles.offlinePill}>
+              <Text style={[styles.offlinePillText, { fontFamily: fontFor(activeLang, 'semibold') }]}>
+                {t.offlineBadge}
               </Text>
-              {note.trim()}
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      {/* 2. Editorial Diagnosis & Root Cause Dossier Card */}
+      <View
+        style={[
+          styles.dossierCard,
+          { backgroundColor: colors.surface },
+          cardShadow(colors.isDark),
+        ]}
+      >
+        {note ? (
+          <View style={[styles.noteChip, { backgroundColor: colors.surfaceSubtle }]}>
+            <Ionicons name="document-text-outline" size={13} color={colors.textMuted} />
+            <Text
+              style={[
+                styles.noteText,
+                { fontFamily: fontFor(activeLang, 'medium'), color: colors.textMuted },
+              ]}
+              numberOfLines={2}
+            >
+              {t.scanSavedNote}: {note}
             </Text>
           </View>
         ) : null}
 
+        {result.diagnosis ? (
+          <View style={styles.diagBlock}>
+            <Text
+              style={[
+                styles.microLabel,
+                { fontFamily: fontFor(activeLang, 'bold'), color: sm.solid },
+              ]}
+            >
+              {t.diagnosisTitle}
+            </Text>
+            <Text
+              selectable
+              style={[
+                styles.diagHeadline,
+                { fontFamily: fontFor(activeLang, 'extrabold'), color: colors.text },
+              ]}
+            >
+              {result.diagnosis}
+            </Text>
+          </View>
+        ) : null}
+
+        {result.why_it_happened ? (
+          <View
+            style={[
+              styles.whyBox,
+              {
+                backgroundColor: colors.surfaceSubtle,
+                borderLeftColor: colors.accent,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.microLabel,
+                { fontFamily: fontFor(activeLang, 'bold'), color: colors.accent },
+              ]}
+            >
+              {t.whyHappenedTitle}
+            </Text>
+            <Text
+              style={[
+                styles.bodyText,
+                { fontFamily: fontFor(activeLang, 'regular'), color: colors.text },
+              ]}
+            >
+              {result.why_it_happened}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.diagBlock}>
+          <Text
+            style={[
+              styles.microLabel,
+              { fontFamily: fontFor(activeLang, 'bold'), color: colors.textMuted },
+            ]}
+          >
+            {t.problemTitle}
+          </Text>
+          <Text
+            style={[
+              styles.bodyText,
+              { fontFamily: fontFor(activeLang, 'regular'), color: colors.text },
+            ]}
+          >
+            {result.problem}
+          </Text>
+        </View>
+      </View>
+
+      {/* 3. 2-Column Bento Water & Fertilizer Advice */}
+      <View style={styles.twoCol}>
+        <View
+          style={[
+            styles.bentoCard,
+            { backgroundColor: colors.infoSoft },
+            cardShadow(colors.isDark),
+          ]}
+        >
+          <View style={[styles.bentoIcon, { backgroundColor: colors.infoBg }]}>
+            <Ionicons name="water" size={17} color={colors.info} />
+          </View>
+          <Text
+            style={[
+              styles.bentoTitle,
+              { fontFamily: fontFor(activeLang, 'bold'), color: colors.text },
+            ]}
+          >
+            {t.waterTitle}
+          </Text>
+          <Text
+            style={[
+              styles.bentoBody,
+              { fontFamily: fontFor(activeLang, 'regular'), color: colors.textMuted },
+            ]}
+          >
+            {result.water_advice}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.bentoCard,
+            { backgroundColor: colors.positiveSoft },
+            cardShadow(colors.isDark),
+          ]}
+        >
+          <View style={[styles.bentoIcon, { backgroundColor: colors.positiveBg }]}>
+            <Ionicons name="leaf" size={17} color={colors.positive} />
+          </View>
+          <Text
+            style={[
+              styles.bentoTitle,
+              { fontFamily: fontFor(activeLang, 'bold'), color: colors.text },
+            ]}
+          >
+            {t.fertilizerTitle}
+          </Text>
+          <Text
+            style={[
+              styles.bentoBody,
+              { fontFamily: fontFor(activeLang, 'regular'), color: colors.textMuted },
+            ]}
+          >
+            {result.fertilizer_advice}
+          </Text>
+        </View>
+      </View>
+
+      {/* 4. Connected Vertical Treatment Protocol Timeline */}
+      <View
+        style={[
+          styles.dossierCard,
+          { backgroundColor: colors.surface },
+          cardShadow(colors.isDark),
+        ]}
+      >
+        <View style={styles.protocolHeader}>
+          <Text
+            style={[
+              styles.protocolTitle,
+              { fontFamily: fontFor(activeLang, 'extrabold'), color: colors.text },
+            ]}
+          >
+            {t.treatmentTitle}
+          </Text>
+          <Text
+            style={[
+              styles.protocolSub,
+              { fontFamily: fontFor(activeLang, 'medium'), color: colors.textMuted },
+            ]}
+          >
+            {t.protocolSubtitle}
+          </Text>
+        </View>
+
+        <View style={styles.timeline}>
+          {result.treatment_steps.map((step, i) => {
+            const isLast = i === result.treatment_steps.length - 1;
+            const nodeBg = i === 1 ? colors.accent : colors.obsidian;
+            return (
+              <View key={i} style={styles.timelineRow}>
+                <View style={styles.nodeCol}>
+                  <View style={[styles.stepNode, { backgroundColor: nodeBg }]}>
+                    <Text style={[styles.stepNodeText, tabularNums, { fontFamily: numFont.bold }]}>
+                      {i + 1}
+                    </Text>
+                  </View>
+                  {!isLast ? (
+                    <View style={[styles.spine, { backgroundColor: colors.border }]} />
+                  ) : null}
+                </View>
+                <View style={[styles.stepContent, !isLast && styles.stepGap]}>
+                  <Text
+                    selectable
+                    style={[
+                      styles.stepText,
+                      { fontFamily: fontFor(activeLang, 'medium'), color: colors.text },
+                    ]}
+                  >
+                    {step}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* 5. Compact Safety Advisory Strip */}
+      <View style={[styles.safetyCard, { backgroundColor: colors.warnBg }]}>
+        <Ionicons name="shield-checkmark" size={19} color={colors.warn} />
+        <View style={styles.safetyBody}>
+          <Text
+            style={[
+              styles.microLabel,
+              { fontFamily: fontFor(activeLang, 'bold'), color: colors.warn },
+            ]}
+          >
+            {t.safetyTitle}
+          </Text>
+          <Text
+            style={[
+              styles.safetyText,
+              { fontFamily: fontFor(activeLang, 'medium'), color: colors.text },
+            ]}
+          >
+            {result.safety_note}
+          </Text>
+        </View>
+      </View>
+
+      {/* 6. Connect Scan → Planner Reminder */}
+      {result.plant_health !== 'Healthy' ? (
         <PressScale
           haptic
-          onPress={handleToggleSpeech}
-          accessibilityRole="button"
-          accessibilityLabel={speaking ? t.stopReading : t.readAloud}
+          disabled={addedToPlanner}
+          onPress={() => {
+            appendScanTaskToPlanner(
+              result.crop_name,
+              result.diagnosis || result.problem,
+              result.treatment_steps[1] || result.treatment_steps[0] || '',
+              speechLang
+            ).then((ok) => {
+              if (ok) {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                setAddedToPlanner(true);
+              }
+            });
+          }}
           style={[
-            styles.listenBtn,
+            styles.plannerLinkBtn,
             {
-              backgroundColor: speaking ? colors.negBg : colors.accentTint,
-              borderColor: speaking ? colors.neg : colors.accent,
+              backgroundColor: addedToPlanner ? colors.positiveSoft : colors.surface,
+              borderColor: colors.positive,
             },
+            cardShadow(colors.isDark),
           ]}
         >
           <Ionicons
-            name={speaking ? 'stop-circle' : 'volume-medium'}
-            size={20}
-            color={speaking ? colors.neg : colors.accent}
+            name={addedToPlanner ? 'checkmark-circle' : 'calendar-outline'}
+            size={18}
+            color={colors.positive}
           />
           <Text
             style={[
-              styles.listenLabel,
-              { color: speaking ? colors.neg : colors.accent },
+              styles.plannerLinkText,
+              { fontFamily: fontFor(activeLang, 'bold'), color: colors.positive },
             ]}
           >
-            {speaking ? t.stopReading : t.readAloud}
+            {addedToPlanner ? t.addedToPlanner : t.addScanToPlanner}
           </Text>
         </PressScale>
-      </View>
-
-      {/* Problem Summary */}
-      <View
-        style={[
-          styles.infoCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <View style={[styles.iconCircle, { backgroundColor: badge.bg }]}>
-            <Ionicons name={badge.icon} size={18} color={badge.fg} />
-          </View>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {t.problemTitle}
-          </Text>
-        </View>
-        <Text selectable style={[styles.cardBody, { color: colors.text }]}>
-          {result.problem}
-        </Text>
-      </View>
-
-      {/* Water Advice */}
-      <View
-        style={[
-          styles.infoCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <View style={[styles.iconCircle, { backgroundColor: colors.accentTint }]}>
-            <Ionicons name="water-outline" size={18} color={colors.accent} />
-          </View>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {t.waterTitle}
-          </Text>
-        </View>
-        <Text selectable style={[styles.cardBody, { color: colors.text }]}>
-          {result.water_advice}
-        </Text>
-      </View>
-
-      {/* Fertilizer / Input Advice */}
-      <View
-        style={[
-          styles.infoCard,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <View style={[styles.iconCircle, { backgroundColor: colors.accentTint }]}>
-            <Ionicons name="leaf-outline" size={18} color={colors.accent} />
-          </View>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            {t.fertilizerTitle}
-          </Text>
-        </View>
-        <Text selectable style={[styles.cardBody, { color: colors.text }]}>
-          {result.fertilizer_advice}
-        </Text>
-      </View>
-
-      {/* Numbered Treatment Steps */}
-      {result.treatment_steps.length > 0 ? (
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <View style={[styles.iconCircle, { backgroundColor: colors.surfaceSubtle }]}>
-              <Ionicons name="list-outline" size={18} color={colors.text} />
-            </View>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {t.treatmentTitle}
-            </Text>
-          </View>
-
-          <View style={styles.stepsList}>
-            {result.treatment_steps.map((step, index) => (
-              <View key={`${index}-${step.slice(0, 12)}`} style={styles.stepRow}>
-                <View style={[styles.stepBadge, { backgroundColor: colors.accent }]}>
-                  <Text style={[styles.stepNumber, tabularNums, { color: colors.onAccent }]}>
-                    {index + 1}
-                  </Text>
-                </View>
-                <Text selectable style={[styles.stepText, { color: colors.text }]}>
-                  {step}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Safety Note Callout */}
-      {result.safety_note ? (
-        <View
-          style={[
-            styles.safetyCard,
-            { backgroundColor: colors.warnBg, borderColor: colors.warn },
-          ]}
-        >
-          <Ionicons name="shield-checkmark-outline" size={20} color={colors.warn} />
-          <View style={styles.safetyContent}>
-            <Text style={[styles.safetyTitle, { color: colors.warn }]}>
-              {t.safetyTitle}
-            </Text>
-            <Text selectable style={[styles.safetyBody, { color: colors.text }]}>
-              {result.safety_note}
-            </Text>
-          </View>
-        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: 10,
-  },
-  heroCard: {
-    borderRadius: radius.card,
+  stack: { gap: 12 },
+  photoHero: {
+    height: 204,
+    borderRadius: radius.hero,
     borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
-    boxShadow: '0 2px 10px rgba(26,25,22,0.06)',
+    overflow: 'hidden',
+    position: 'relative',
   },
-  heroTop: {
+  heroImg: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  heroTopBar: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+  },
+  statusPillText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+  },
+  audioCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBottomBar: {
+    position: 'absolute',
+    bottom: 12,
+    left: 14,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  heroTitleCol: { flex: 1, gap: 1 },
+  heroCrop: {
+    fontSize: 21,
+    color: '#FFFFFF',
+    letterSpacing: -0.3,
+  },
+  heroDate: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.78)',
+  },
+  offlinePill: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  offlinePillText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+  },
+  dossierCard: {
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    padding: 18,
     gap: 14,
   },
-  thumbnail: {
-    width: 80,
-    height: 80,
-    borderRadius: radius.input,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  thumbFallback: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroInfo: {
-    flex: 1,
-    gap: 6,
-  },
-  cropName: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    lineHeight: 24,
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
-  healthBadge: {
+  noteChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
+    paddingVertical: 7,
+    borderRadius: radius.input,
   },
-  healthBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  metaBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: radius.tag,
-    borderCurve: 'continuous',
-  },
-  metaBadgeText: {
+  noteText: { fontSize: 12, flex: 1 },
+  diagBlock: { gap: 4 },
+  microLabel: {
     fontSize: 11,
-    fontWeight: '600',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
   },
-  dateText: {
-    fontSize: 12,
-    fontWeight: '500',
+  diagHeadline: {
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.3,
   },
-  noteBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    padding: 10,
+  whyBox: {
     borderRadius: radius.input,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 3,
+    padding: 13,
+    gap: 4,
   },
-  noteText: {
+  bodyText: {
+    fontSize: 14.5,
+    lineHeight: 21,
+  },
+  twoCol: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  bentoCard: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  noteLabel: {
-    fontWeight: '700',
-  },
-  listenBtn: {
-    minHeight: 46,
-    borderRadius: radius.pill,
+    borderRadius: radius.xl,
     borderCurve: 'continuous',
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    padding: 14,
+    gap: 6,
   },
-  listenLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  infoCard: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 15,
-    gap: 10,
-    boxShadow: '0 1px 3px rgba(26,25,22,0.04)',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  iconCircle: {
+  bentoIcon: {
     width: 34,
     height: 34,
-    borderRadius: radius.pill,
+    borderRadius: radius.input,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  cardBody: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '400',
-  },
-  stepsList: {
-    gap: 10,
-  },
-  stepRow: {
+  bentoTitle: { fontSize: 13.5, lineHeight: 18 },
+  bentoBody: { fontSize: 12.5, lineHeight: 18 },
+  protocolHeader: { gap: 1 },
+  protocolTitle: { fontSize: 17, letterSpacing: -0.2 },
+  protocolSub: { fontSize: 12 },
+  timeline: { paddingTop: 2 },
+  timelineRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    gap: 12,
   },
-  stepBadge: {
+  nodeCol: {
+    width: 26,
+    alignItems: 'center',
+  },
+  stepNode: {
     width: 26,
     height: 26,
-    borderRadius: radius.pill,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
   },
-  stepNumber: {
-    fontSize: 13,
-    fontWeight: '800',
+  stepNodeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+  },
+  spine: {
+    width: 2,
+    flex: 1,
+    marginVertical: 3,
+    borderRadius: 1,
+  },
+  stepContent: {
+    flex: 1,
+    paddingTop: 2,
+  },
+  stepGap: {
+    paddingBottom: 16,
   },
   stepText: {
-    flex: 1,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 21,
   },
   safetyCard: {
+    borderRadius: radius.card,
+    borderCurve: 'continuous',
+    padding: 14,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    padding: 14,
-    borderRadius: radius.card,
+  },
+  safetyBody: { flex: 1, gap: 2 },
+  safetyText: { fontSize: 13, lineHeight: 18.5 },
+  plannerLinkBtn: {
+    minHeight: 48,
+    borderRadius: radius.pill,
     borderCurve: 'continuous',
     borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
   },
-  safetyContent: {
-    flex: 1,
-    gap: 3,
-  },
-  safetyTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  safetyBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '500',
-  },
+  plannerLinkText: { fontSize: 13.5 },
 });

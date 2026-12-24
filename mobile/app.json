@@ -32,7 +32,8 @@
           "cameraPermission": "Allow KrishiMitra to use the camera to take a photo of your plant for health scanning.",
           "photosPermission": "Allow KrishiMitra to access your photos to upload a plant image for health scanning."
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

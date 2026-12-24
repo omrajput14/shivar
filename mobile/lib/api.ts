@@ -1,7 +1,7 @@
 import { Linking, Platform, Share } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import {
   Crop,
   Lang,
@@ -134,48 +134,67 @@ export class ScanApiError extends Error {
 
 const VALID_HEALTH: PlantHealth[] = ['Healthy', 'Mild Issue', 'Serious Issue'];
 
-export async function compressPlantImage(uri: string): Promise<string> {
-  const initialRef = await ImageManipulator.manipulate(uri, { maxWidth: 960 }).renderAsync();
-  const finalRef =
-    initialRef.width > 960
-      ? await ImageManipulator.manipulate(initialRef).resize({ width: 960 }).renderAsync()
-      : initialRef;
-  const saved = await finalRef.saveAsync({
-    compress: 0.72,
-    format: SaveFormat.JPEG,
-  });
-  return saved.uri;
+export async function compressPlantImage(
+  uri: string,
+  fallbackBase64?: string | null
+): Promise<{ uri: string; base64: string | null }> {
+  try {
+    const result = await manipulateAsync(
+      uri,
+      [{ resize: { width: 960 } }],
+      { compress: 0.72, format: SaveFormat.JPEG, base64: true }
+    );
+    return { uri: result.uri, base64: result.base64 ?? fallbackBase64 ?? null };
+  } catch (err) {
+    console.warn('compressPlantImage fallback:', err);
+    // Fallback to original URI/base64 if client-side resize fails (backend also resizes <= 1024px)
+    return { uri, base64: fallbackBase64 ?? null };
+  }
 }
 
 export async function scanPlant(
   imageUri: string,
   note: string,
-  lang: Lang
+  lang: Lang,
+  fallbackBase64?: string | null
 ): Promise<{ result: PlantScanResult; compressedUri: string }> {
-  const compressedUri = await compressPlantImage(imageUri);
-
-  const formData = new FormData();
-  formData.append('image', {
-    uri: compressedUri,
-    name: 'plant.jpg',
-    type: 'image/jpeg',
-  } as unknown as Blob);
+  const { uri: compressedUri, base64 } = await compressPlantImage(imageUri, fallbackBase64);
   const trimmedNote = note.trim().slice(0, 500);
-  if (trimmedNote) {
-    formData.append('note', trimmedNote);
-  }
-  formData.append('lang', lang);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 35000);
+  const timer = setTimeout(() => controller.abort(), 45000);
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/scan`, {
-      method: 'POST',
-      body: formData,
-      signal: controller.signal,
-    });
+    if (base64 && base64.length > 0) {
+      res = await fetch(`${API_BASE}/api/scan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image_base64: base64,
+          note: trimmedNote,
+          lang,
+        }),
+        signal: controller.signal,
+      });
+    } else {
+      const formData = new FormData();
+      formData.append('image', {
+        uri: compressedUri,
+        name: 'plant.jpg',
+        type: 'image/jpeg',
+      } as unknown as Blob);
+      if (trimmedNote) {
+        formData.append('note', trimmedNote);
+      }
+      formData.append('lang', lang);
+      res = await fetch(`${API_BASE}/api/scan`, {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal,
+      });
+    }
   } catch (err: unknown) {
+    console.warn('scanPlant fetch error:', err);
     if (err instanceof Error && err.name === 'AbortError') {
       throw new ScanApiError('', 0, 'timeout');
     }
@@ -206,6 +225,9 @@ export async function scanPlant(
   const result: PlantScanResult = {
     crop_name: typeof payload?.crop_name === 'string' ? payload.crop_name : '',
     plant_health: plantHealth,
+    diagnosis: typeof payload?.diagnosis === 'string' ? payload.diagnosis.trim() : '',
+    why_it_happened:
+      typeof payload?.why_it_happened === 'string' ? payload.why_it_happened.trim() : '',
     problem: typeof payload?.problem === 'string' ? payload.problem : '',
     water_advice: typeof payload?.water_advice === 'string' ? payload.water_advice : '',
     fertilizer_advice:

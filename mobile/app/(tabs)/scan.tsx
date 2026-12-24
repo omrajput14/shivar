@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Keyboard,
@@ -17,11 +16,20 @@ import { AppHeader } from '../../components/AppHeader';
 import { PressScale } from '../../components/PressScale';
 import { ScanResultCard } from '../../components/ScanResultCard';
 import { SkeletonCard } from '../../components/SkeletonCard';
-import { ScanApiError, scanPlant } from '../../lib/api';
+import { scanPlant, ScanApiError } from '../../lib/api';
 import { LANG_LOCALE, useSettings } from '../../lib/i18n';
 import { clearScanHistory, loadScanHistory, saveScanResult } from '../../lib/scanHistory';
 import { PlantHealth, SavedScan } from '../../lib/types';
-import { radius, tabularNums, useTheme } from '../../theme/tokens';
+import {
+  cardShadow,
+  DOCK_CLEARANCE,
+  fontFor,
+  hitSlop,
+  numFont,
+  radius,
+  tabularNums,
+  useTheme,
+} from '../../theme/tokens';
 
 export default function ScanScreen() {
   const colors = useTheme();
@@ -32,6 +40,7 @@ export default function ScanScreen() {
 
   const [note, setNote] = useState('');
   const [selectedUri, setSelectedUri] = useState<string | null>(null);
+  const [selectedBase64, setSelectedBase64] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<'permission' | 'api' | null>(null);
@@ -44,9 +53,10 @@ export default function ScanScreen() {
   }, []);
 
   const runScan = useCallback(
-    async (imageUri: string, noteText: string) => {
+    async (imageUri: string, noteText: string, imageBase64?: string | null) => {
       Keyboard.dismiss();
       setSelectedUri(imageUri);
+      setSelectedBase64(imageBase64 ?? null);
       setErrorMessage(null);
       setErrorKind(null);
       setAnalyzing(true);
@@ -54,7 +64,7 @@ export default function ScanScreen() {
       setActiveIsFromHistory(false);
 
       try {
-        const { result, compressedUri } = await scanPlant(imageUri, noteText, lang);
+        const { result, compressedUri } = await scanPlant(imageUri, noteText, lang, imageBase64);
         const savedEntry: SavedScan = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           createdAt: Date.now(),
@@ -68,17 +78,13 @@ export default function ScanScreen() {
         const updated = await saveScanResult(savedEntry);
         setHistory(updated);
       } catch (err: unknown) {
+        console.warn('Scan failed:', err);
         setErrorKind('api');
         if (err instanceof ScanApiError) {
-          if (err.message) {
-            setErrorMessage(err.message);
-          } else if (err.code === 'timeout') {
-            setErrorMessage(t.scanTimeout);
-          } else if (err.code === 'network') {
-            setErrorMessage(t.scanNetworkError);
-          } else {
-            setErrorMessage(t.scanErrorDefault);
-          }
+          if (err.message) setErrorMessage(err.message);
+          else if (err.code === 'timeout') setErrorMessage(t.scanTimeout);
+          else if (err.code === 'network') setErrorMessage(t.scanNetworkError);
+          else setErrorMessage(t.scanErrorDefault);
         } else {
           setErrorMessage(t.scanErrorDefault);
         }
@@ -93,23 +99,21 @@ export default function ScanScreen() {
     if (analyzing) return;
     setErrorMessage(null);
     setErrorKind(null);
-
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
       setErrorKind('permission');
       setErrorMessage(t.permCameraDenied);
       return;
     }
-
     const picked = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       allowsEditing: false,
-      quality: 0.9,
+      quality: 0.85,
       exif: false,
+      base64: true,
     });
-
     if (!picked.canceled && picked.assets[0]?.uri) {
-      await runScan(picked.assets[0].uri, note);
+      await runScan(picked.assets[0].uri, note, picked.assets[0].base64 ?? null);
     }
   };
 
@@ -117,46 +121,27 @@ export default function ScanScreen() {
     if (analyzing) return;
     setErrorMessage(null);
     setErrorKind(null);
-
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.8,
+        exif: false,
+        base64: true,
+      });
+      if (!picked.canceled && picked.assets[0]?.uri) {
+        await runScan(picked.assets[0].uri, note, picked.assets[0].base64 ?? null);
+      }
+    } catch (err) {
+      console.warn('Gallery picker failed:', err);
       setErrorKind('permission');
       setErrorMessage(t.permGalleryDenied);
-      return;
     }
-
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.9,
-      exif: false,
-    });
-
-    if (!picked.canceled && picked.assets[0]?.uri) {
-      await runScan(picked.assets[0].uri, note);
-    }
-  };
-
-  const handleRetry = () => {
-    if (selectedUri) {
-      void runScan(selectedUri, note);
-    }
-  };
-
-  const handleReset = () => {
-    setActiveScan(null);
-    setActiveIsFromHistory(false);
-    setSelectedUri(null);
-    setErrorMessage(null);
-    setErrorKind(null);
-    setNote('');
-    noteInputRef.current?.clear();
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   const handleClearHistory = () => {
     Alert.alert(t.recentScans, `${t.clearHistory}?`, [
-      { text: t.close, style: 'cancel' },
+      { text: t.cancel, style: 'cancel' },
       {
         text: t.clearHistory,
         style: 'destructive',
@@ -175,601 +160,486 @@ export default function ScanScreen() {
     ]);
   };
 
-  const healthColors = (health: PlantHealth) => {
-    switch (health) {
-      case 'Healthy':
-        return { bg: colors.accentTint, fg: colors.accent };
-      case 'Mild Issue':
-        return { bg: colors.warnBg, fg: colors.warn };
-      case 'Serious Issue':
-      default:
-        return { bg: colors.negBg, fg: colors.neg };
-    }
-  };
+  const healthDot = (h: PlantHealth) =>
+    h === 'Healthy' ? colors.positive : h === 'Serious Issue' ? colors.neg : colors.goldBright;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
-      <AppHeader />
+      <AppHeader title={t.scanTitle} />
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: DOCK_CLEARANCE }]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        {/* Top Capture Card */}
-        <View
-          style={[
-            styles.captureCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.captureHeader}>
-            <View style={[styles.headerIconWrap, { backgroundColor: colors.accentTint }]}>
-              <Ionicons name="scan-outline" size={22} color={colors.accent} />
-            </View>
-            <View style={styles.headerTextWrap}>
-              <Text style={[styles.captureTitle, { color: colors.text }]}>{t.scanTitle}</Text>
-              <Text style={[styles.captureTip, { color: colors.textMuted }]}>{t.scanTip}</Text>
-            </View>
+        {/* Halide-Style Matte Obsidian Camera Instrument Stage */}
+        <View style={[styles.instrumentCard, { backgroundColor: colors.obsidian }]}>
+          <View style={styles.viewfinder}>
+            {selectedUri && analyzing ? (
+              <Image source={{ uri: selectedUri }} style={styles.previewImg} />
+            ) : (
+              <View style={styles.reticleCenter}>
+                <Ionicons name="leaf-outline" size={34} color="rgba(255,255,255,0.45)" />
+                <Text style={[styles.frameHint, { fontFamily: fontFor(lang, 'medium') }]}>
+                  {t.scanTip}
+                </Text>
+              </View>
+            )}
+
+            {/* 4 Precision Terracotta/Amber Viewfinder Corner Brackets */}
+            <View style={[styles.corner, styles.cornerTL]} />
+            <View style={[styles.corner, styles.cornerTR]} />
+            <View style={[styles.corner, styles.cornerBL]} />
+            <View style={[styles.corner, styles.cornerBR]} />
           </View>
 
-          <View style={styles.noteWrap}>
-            <Text style={[styles.noteLabel, { color: colors.textMuted }]}>{t.scanNoteLabel}</Text>
-            <View
-              style={[
-                styles.noteInputBox,
-                { backgroundColor: colors.bg, borderColor: colors.border },
-              ]}
-            >
-              <TextInput
-                ref={noteInputRef}
-                defaultValue={note}
-                onChangeText={setNote}
-                placeholder={t.scanNotePlaceholder}
-                placeholderTextColor={colors.textMuted}
-                maxLength={500}
-                returnKeyType="done"
-                editable={!analyzing}
-                style={[styles.noteInput, { color: colors.text }]}
-              />
-              {note.length > 0 && !analyzing ? (
-                <Pressable
-                  onPress={() => {
-                    setNote('');
-                    noteInputRef.current?.clear();
-                  }}
-                  style={styles.clearNoteBtn}
-                  accessibilityLabel={t.clearSearch}
-                >
-                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={styles.actionsCol}>
-            <PressScale
-              haptic
-              disabled={analyzing}
-              onPress={handleTakePhoto}
-              accessibilityRole="button"
-              accessibilityLabel={t.takePhoto}
-              style={[
-                styles.primaryActionBtn,
-                {
-                  backgroundColor: colors.accent,
-                  opacity: analyzing ? 0.6 : 1,
-                },
-              ]}
-            >
-              <Ionicons name="camera" size={22} color={colors.onAccent} />
-              <Text style={[styles.primaryActionText, { color: colors.onAccent }]}>
-                {t.takePhoto}
-              </Text>
-            </PressScale>
-
+          {/* Bottom Camera Control Deck */}
+          <View style={styles.controlDeck}>
             <PressScale
               haptic
               disabled={analyzing}
               onPress={handlePickGallery}
-              accessibilityRole="button"
+              style={[styles.sideControl, { opacity: analyzing ? 0.5 : 1 }]}
               accessibilityLabel={t.uploadGallery}
-              style={[
-                styles.secondaryActionBtn,
-                {
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.border,
-                  opacity: analyzing ? 0.6 : 1,
-                },
-              ]}
             >
-              <Ionicons name="images" size={20} color={colors.text} />
-              <Text style={[styles.secondaryActionText, { color: colors.text }]}>
-                {t.uploadGallery}
-              </Text>
+              <Ionicons name="images-outline" size={22} color="#FFFFFF" />
             </PressScale>
+
+            <PressScale
+              haptic
+              disabled={analyzing}
+              onPress={handleTakePhoto}
+              style={[styles.shutterRing, { opacity: analyzing ? 0.55 : 1 }]}
+              accessibilityLabel={t.takePhoto}
+            >
+              <View style={[styles.shutterInner, { backgroundColor: colors.accent }]}>
+                <Ionicons name="camera" size={24} color="#FFFFFF" />
+              </View>
+            </PressScale>
+
+            <PressScale
+              haptic
+              onPress={() => noteInputRef.current?.focus()}
+              style={styles.sideControl}
+              accessibilityLabel={t.scanNoteLabel}
+            >
+              <Ionicons name="create-outline" size={22} color={note ? '#F59E0B' : '#FFFFFF'} />
+            </PressScale>
+          </View>
+
+          <View style={styles.deckLabels}>
+            <Text style={[styles.deckLabel, { fontFamily: fontFor(lang, 'medium') }]}>
+              {t.uploadGallery}
+            </Text>
+            <Text style={[styles.deckLabelCenter, { fontFamily: fontFor(lang, 'bold') }]}>
+              {t.takePhoto}
+            </Text>
+            <Text style={[styles.deckLabel, { fontFamily: fontFor(lang, 'medium') }]}>
+              {lang === 'mr' ? 'टीप' : lang === 'hi' ? 'नोट' : 'Note'}
+            </Text>
           </View>
         </View>
 
-        {/* Inline Error / Permission Banner */}
+        {/* Clean White Optional Note Field */}
+        <View
+          style={[
+            styles.noteBox,
+            { backgroundColor: colors.surface },
+            cardShadow(colors.isDark),
+          ]}
+        >
+          <Ionicons name="document-text-outline" size={16} color={colors.textMuted} />
+          <TextInput
+            ref={noteInputRef}
+            defaultValue={note}
+            onChangeText={setNote}
+            maxLength={500}
+            placeholder={t.scanNotePlaceholder}
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="done"
+            style={[styles.noteInput, { fontFamily: fontFor(lang, 'medium'), color: colors.text }]}
+          />
+        </View>
+
+        {/* Inline Error Banner */}
         {errorMessage ? (
-          <View
-            style={[
-              styles.errorBanner,
-              {
-                backgroundColor: errorKind === 'permission' ? colors.warnBg : colors.negBg,
-                borderColor: errorKind === 'permission' ? colors.warn : colors.neg,
-              },
-            ]}
-          >
-            <View style={styles.errorTopRow}>
-              <Ionicons
-                name={errorKind === 'permission' ? 'lock-closed-outline' : 'alert-circle-outline'}
-                size={20}
-                color={errorKind === 'permission' ? colors.warn : colors.neg}
-              />
-              <Text
-                style={[
-                  styles.errorText,
-                  { color: errorKind === 'permission' ? colors.warn : colors.neg },
-                ]}
-              >
+          <View style={[styles.errorBanner, { backgroundColor: colors.negBg }]}>
+            <Ionicons name="alert-circle" size={20} color={colors.neg} />
+            <View style={styles.errorTextWrap}>
+              <Text style={[styles.errorText, { fontFamily: fontFor(lang, 'semibold'), color: colors.text }]}>
                 {errorMessage}
               </Text>
+              {errorKind === 'api' && selectedUri ? (
+                <View style={styles.errorActions}>
+                  <Pressable
+                    hitSlop={hitSlop}
+                    onPress={() => void runScan(selectedUri, note, selectedBase64)}
+                    style={[styles.errChip, { backgroundColor: colors.neg }]}
+                  >
+                    <Text style={[styles.errChipText, { fontFamily: fontFor(lang, 'bold') }]}>
+                      {t.retry}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    hitSlop={hitSlop}
+                    onPress={() => {
+                      setErrorMessage(null);
+                      setErrorKind(null);
+                      setSelectedUri(null);
+                      setSelectedBase64(null);
+                    }}
+                    style={[styles.errChip, { backgroundColor: colors.surface }]}
+                  >
+                    <Text
+                      style={[
+                        styles.errChipTextAlt,
+                        { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+                      ]}
+                    >
+                      {t.retakePhoto}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
-
-            {errorKind === 'api' && selectedUri ? (
-              <View style={styles.errorActionsRow}>
-                <PressScale
-                  haptic
-                  onPress={handleRetry}
-                  style={[styles.errorBtn, { backgroundColor: colors.accent }]}
-                >
-                  <Ionicons name="refresh" size={16} color={colors.onAccent} />
-                  <Text style={[styles.errorBtnText, { color: colors.onAccent }]}>{t.retry}</Text>
-                </PressScale>
-                <PressScale
-                  haptic
-                  onPress={handleReset}
-                  style={[
-                    styles.errorBtn,
-                    { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-                  ]}
-                >
-                  <Ionicons name="camera-outline" size={16} color={colors.text} />
-                  <Text style={[styles.errorBtnText, { color: colors.text }]}>
-                    {t.retakePhoto}
-                  </Text>
-                </PressScale>
-              </View>
-            ) : null}
           </View>
         ) : null}
 
-        {/* Analyzing State with Preview + Skeleton Cards */}
+        {/* Analyzing Progress */}
         {analyzing ? (
-          <View style={styles.analyzingWrap}>
-            <View
-              style={[
-                styles.analyzingCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              {selectedUri ? (
-                <Image
-                  source={{ uri: selectedUri }}
+          <View
+            style={[
+              styles.analyzingCard,
+              { backgroundColor: colors.surface },
+              cardShadow(colors.isDark),
+            ]}
+          >
+            <View style={styles.analyzingTop}>
+              <View style={[styles.pulseBadge, { backgroundColor: colors.accentTint }]}>
+                <Ionicons name="sparkles" size={18} color={colors.accent} />
+              </View>
+              <View style={styles.analyzingInfo}>
+                <Text
                   style={[
-                    styles.previewImage,
-                    { backgroundColor: colors.surfaceSubtle, borderColor: colors.border },
+                    styles.analyzingTitle,
+                    { fontFamily: fontFor(lang, 'bold'), color: colors.text },
                   ]}
-                  resizeMode="cover"
-                />
-              ) : null}
-              <View style={styles.analyzingTextWrap}>
-                <View style={styles.analyzingTitleRow}>
-                  <ActivityIndicator size="small" color={colors.accent} />
-                  <Text style={[styles.analyzingTitle, { color: colors.text }]}>
-                    {t.analyzingTitle}
-                  </Text>
-                </View>
-                <Text style={[styles.analyzingDesc, { color: colors.textMuted }]}>
+                >
+                  {t.analyzingTitle}
+                </Text>
+                <Text
+                  style={[
+                    styles.analyzingDesc,
+                    { fontFamily: fontFor(lang, 'regular'), color: colors.textMuted },
+                  ]}
+                >
                   {t.analyzingDesc}
                 </Text>
               </View>
             </View>
-            <SkeletonCard height={92} />
-            <SkeletonCard height={92} />
-            <SkeletonCard height={116} />
+            <SkeletonCard height={64} />
+            <SkeletonCard height={64} />
           </View>
         ) : null}
 
-        {/* Active Scan Result */}
-        {!analyzing && activeScan ? (
-          <View style={styles.resultSection}>
-            <ScanResultCard
-              result={activeScan.result}
-              imageUri={activeScan.imageUri}
-              note={activeScan.note}
-              createdAt={activeScan.createdAt}
-              offlineSaved={activeIsFromHistory}
-              langOverride={activeScan.lang}
-            />
-          </View>
+        {/* Active Editorial Diagnosis Dossier */}
+        {activeScan && !analyzing ? (
+          <ScanResultCard
+            result={activeScan.result}
+            imageUri={activeScan.imageUri}
+            note={activeScan.note}
+            createdAt={activeScan.createdAt}
+            offlineSaved={activeIsFromHistory}
+            langOverride={activeScan.lang}
+          />
         ) : null}
 
-        {/* Offline Recent Scans List */}
-        <View style={styles.historySection}>
-          <View style={styles.historyHeader}>
-            <View style={styles.historyTitleRow}>
-              <Text style={[styles.historyTitle, { color: colors.text }]}>{t.recentScans}</Text>
-              {history.length > 0 ? (
-                <View style={[styles.countPill, { backgroundColor: colors.surfaceSubtle }]}>
-                  <Text style={[styles.countPillText, tabularNums, { color: colors.textMuted }]}>
-                    {history.length}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            {history.length > 0 ? (
-              <Pressable onPress={handleClearHistory} style={styles.clearHistBtn}>
-                <Ionicons name="trash-outline" size={14} color={colors.textMuted} />
-                <Text style={[styles.clearHistText, { color: colors.textMuted }]}>
+        {/* Recent Scans Offline History */}
+        {history.length > 0 ? (
+          <View style={styles.historySection}>
+            <View style={styles.historyHeader}>
+              <Text
+                style={[
+                  styles.historyTitle,
+                  { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+                ]}
+              >
+                {t.recentScans}
+              </Text>
+              <Pressable hitSlop={hitSlop} onPress={handleClearHistory}>
+                <Text
+                  style={[
+                    styles.clearText,
+                    { fontFamily: fontFor(lang, 'semibold'), color: colors.neg },
+                  ]}
+                >
                   {t.clearHistory}
                 </Text>
               </Pressable>
-            ) : null}
-          </View>
-
-          {history.length === 0 ? (
-            <View
-              style={[
-                styles.emptyHistoryCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons name="time-outline" size={24} color={colors.textMuted} />
-              <Text style={[styles.emptyHistoryText, { color: colors.textMuted }]}>
-                {t.noHistory}
-              </Text>
             </View>
-          ) : (
-            <View style={styles.historyList}>
-              {history.map((item) => {
-                const hc = healthColors(item.result.plant_health);
-                const selected = activeScan?.id === item.id;
-                const dateLabel = new Date(item.createdAt).toLocaleString(LANG_LOCALE[lang], {
-                  day: 'numeric',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
-
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      setErrorMessage(null);
-                      setErrorKind(null);
-                      setActiveScan(item);
-                      setActiveIsFromHistory(true);
-                      scrollRef.current?.scrollTo({ y: 260, animated: true });
-                    }}
-                    style={({ pressed }) => [
-                      styles.historyRow,
-                      {
-                        backgroundColor: pressed ? colors.surfaceSubtle : colors.surface,
-                        borderColor: selected ? colors.accent : colors.border,
-                      },
+            {history.map((item) => {
+              const dt = new Date(item.createdAt).toLocaleDateString(LANG_LOCALE[lang], {
+                day: 'numeric',
+                month: 'short',
+              });
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => {
+                    setActiveScan(item);
+                    setActiveIsFromHistory(true);
+                    setErrorMessage(null);
+                    scrollRef.current?.scrollTo({ y: 260, animated: true });
+                  }}
+                  style={({ pressed }) => [
+                    styles.historyRow,
+                    { backgroundColor: pressed ? colors.surfaceSubtle : colors.surface },
+                    cardShadow(colors.isDark),
+                  ]}
+                >
+                  <Image source={{ uri: item.imageUri }} style={styles.historyThumb} />
+                  <View style={styles.historyInfo}>
+                    <Text
+                      style={[
+                        styles.historyCrop,
+                        { fontFamily: fontFor(lang, 'bold'), color: colors.text },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {item.result.diagnosis || item.result.crop_name}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.historySub,
+                        tabularNums,
+                        { fontFamily: numFont.medium, color: colors.textMuted },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {item.result.crop_name} · {dt}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: healthDot(item.result.plant_health) },
                     ]}
-                  >
-                    <Image
-                      source={{ uri: item.imageUri }}
-                      style={[styles.historyThumb, { backgroundColor: colors.surfaceSubtle }]}
-                      resizeMode="cover"
-                    />
-                    <View style={styles.historyRowBody}>
-                      <Text style={[styles.historyCrop, { color: colors.text }]} numberOfLines={1}>
-                        {item.result.crop_name}
-                      </Text>
-                      <View style={styles.historyMetaRow}>
-                        <View style={[styles.historyBadge, { backgroundColor: hc.bg }]}>
-                          <Text style={[styles.historyBadgeText, { color: hc.fg }]}>
-                            {t.healthLabels[item.result.plant_health]}
-                          </Text>
-                        </View>
-                        <Text
-                          style={[styles.historyDate, tabularNums, { color: colors.textMuted }]}
-                        >
-                          {dateLabel}
-                        </Text>
-                      </View>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
+                  />
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
 }
 
+const BRACKET = 22;
+
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
+  screen: { flex: 1 },
+  content: { paddingHorizontal: 18, paddingTop: 10, gap: 14 },
+  instrumentCard: {
+    borderRadius: radius.hero,
+    borderCurve: 'continuous',
     padding: 16,
     gap: 14,
-    paddingBottom: 32,
+    overflow: 'hidden',
   },
-  captureCard: {
+  viewfinder: {
+    height: 174,
     borderRadius: radius.card,
     borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 16,
-    gap: 14,
-    boxShadow: '0 2px 10px rgba(26,25,22,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    padding: 18,
   },
-  captureHeader: {
+  previewImg: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    resizeMode: 'cover',
+    opacity: 0.72,
+  },
+  reticleCenter: {
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 10,
+  },
+  frameHint: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.72)',
+    textAlign: 'center',
+  },
+  corner: {
+    position: 'absolute',
+    width: BRACKET,
+    height: BRACKET,
+    borderColor: '#F59E0B',
+  },
+  cornerTL: {
+    top: 12,
+    left: 12,
+    borderTopWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderTopLeftRadius: 8,
+  },
+  cornerTR: {
+    top: 12,
+    right: 12,
+    borderTopWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderTopRightRadius: 8,
+  },
+  cornerBL: {
+    bottom: 12,
+    left: 12,
+    borderBottomWidth: 2.5,
+    borderLeftWidth: 2.5,
+    borderBottomLeftRadius: 8,
+  },
+  cornerBR: {
+    bottom: 12,
+    right: 12,
+    borderBottomWidth: 2.5,
+    borderRightWidth: 2.5,
+    borderBottomRightRadius: 8,
+  },
+  controlDeck: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingTop: 2,
   },
-  headerIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.input,
-    borderCurve: 'continuous',
+  sideControl: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTextWrap: {
-    flex: 1,
-    gap: 4,
-  },
-  captureTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  captureTip: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '500',
-  },
-  noteWrap: {
-    gap: 6,
-  },
-  noteLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  noteInputBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 46,
-    paddingHorizontal: 12,
-    borderRadius: radius.input,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-  },
-  noteInput: {
-    flex: 1,
-    fontSize: 14,
-    paddingVertical: 10,
-  },
-  clearNoteBtn: {
-    padding: 4,
-  },
-  actionsCol: {
-    gap: 10,
-  },
-  primaryActionBtn: {
-    minHeight: 54,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
-  },
-  primaryActionText: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  secondaryActionBtn: {
-    minHeight: 52,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
-  },
-  secondaryActionText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  errorBanner: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-  },
-  errorTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '600',
-  },
-  errorActionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  errorBtn: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: radius.pill,
-    borderCurve: 'continuous',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-  },
-  errorBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  analyzingWrap: {
-    gap: 10,
-  },
-  analyzingCard: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  previewImage: {
+  shutterRing: {
     width: 68,
     height: 68,
-    borderRadius: radius.input,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 34,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  analyzingTextWrap: {
-    flex: 1,
-    gap: 4,
+  shutterInner: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  analyzingTitleRow: {
+  deckLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginTop: -6,
+  },
+  deckLabel: {
+    width: 90,
+    fontSize: 10.5,
+    color: 'rgba(255,255,255,0.68)',
+    textAlign: 'center',
+  },
+  deckLabelCenter: {
+    width: 96,
+    fontSize: 11,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  noteBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    borderRadius: radius.input,
+    borderCurve: 'continuous',
   },
-  analyzingTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+  noteInput: {
+    flex: 1,
+    fontSize: 13.5,
+    paddingVertical: 8,
   },
-  analyzingDesc: {
-    fontSize: 13,
-    lineHeight: 18,
+  errorBanner: {
+    borderRadius: radius.card,
+    padding: 14,
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
   },
-  resultSection: {
+  errorTextWrap: { flex: 1, gap: 8 },
+  errorText: { fontSize: 13.5, lineHeight: 19 },
+  errorActions: { flexDirection: 'row', gap: 8 },
+  errChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+  },
+  errChipText: { color: '#FFFFFF', fontSize: 12.5 },
+  errChipTextAlt: { fontSize: 12.5 },
+  analyzingCard: {
+    borderRadius: radius.xl,
+    padding: 16,
     gap: 10,
   },
-  historySection: {
-    marginTop: 4,
-    gap: 10,
+  analyzingTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
+  pulseBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.input,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  analyzingInfo: { flex: 1, gap: 1 },
+  analyzingTitle: { fontSize: 15 },
+  analyzingDesc: { fontSize: 12.5, lineHeight: 17 },
+  historySection: { gap: 8, marginTop: 4 },
   historyHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 2,
   },
-  historyTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  historyTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  countPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.tag,
-    borderCurve: 'continuous',
-  },
-  countPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  clearHistBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-  },
-  clearHistText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  emptyHistoryCard: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 20,
-    alignItems: 'center',
-    gap: 8,
-  },
-  emptyHistoryText: {
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: 'center',
-  },
-  historyList: {
-    gap: 8,
-  },
+  historyTitle: { fontSize: 15 },
+  clearText: { fontSize: 13 },
   historyRow: {
-    borderRadius: radius.card,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    padding: 10,
+    borderRadius: radius.card,
   },
   historyThumb: {
-    width: 52,
-    height: 52,
+    width: 48,
+    height: 48,
     borderRadius: radius.input,
-    borderCurve: 'continuous',
   },
-  historyRowBody: {
-    flex: 1,
-    gap: 5,
-  },
-  historyCrop: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  historyMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  historyBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radius.tag,
-    borderCurve: 'continuous',
-  },
-  historyBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  historyDate: {
-    fontSize: 12,
-    fontWeight: '500',
+  historyInfo: { flex: 1, gap: 2 },
+  historyCrop: { fontSize: 14.5 },
+  historySub: { fontSize: 12 },
+  statusDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
   },
 });
