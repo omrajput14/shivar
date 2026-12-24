@@ -4,6 +4,7 @@ import android.content.Context
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.data.local.CustomTaskEntity
 import com.shivar.krishimitra.data.local.FarmPlotEntity
+import com.shivar.krishimitra.data.local.KnowledgePackEntity
 import com.shivar.krishimitra.data.local.MandiCacheEntity
 import com.shivar.krishimitra.data.local.PlotLogEntity
 import com.shivar.krishimitra.data.local.PlotSaleEntity
@@ -11,9 +12,12 @@ import com.shivar.krishimitra.data.local.PriceAlertEntity
 import com.shivar.krishimitra.data.local.ScanHistoryEntity
 import com.shivar.krishimitra.data.local.ShivarDatabase
 import com.shivar.krishimitra.data.local.WeatherCacheEntity
+import com.shivar.krishimitra.data.model.AskAgronomistResponse
 import com.shivar.krishimitra.data.model.CropType
 import com.shivar.krishimitra.data.model.CustomTask
 import com.shivar.krishimitra.data.model.FarmPlot
+import com.shivar.krishimitra.data.model.KnowledgeArticle
+import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.LogKind
 import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiRecord
@@ -288,6 +292,62 @@ class ShivarRepository(
     suspend fun clearScanHistory() = withContext(Dispatchers.IO) {
         db.scanHistoryDao().clearAll()
     }
+
+    suspend fun askAgronomist(
+        question: String,
+        crop: String? = null,
+        lang: AppLanguage,
+    ): Result<AskAgronomistResponse> = withContext(Dispatchers.IO) {
+        runCatching {
+            api.askAgronomist(question = question, crop = crop, lang = lang)
+        }
+    }
+
+    suspend fun syncKnowledgePack(
+        lang: AppLanguage,
+        forceRefresh: Boolean = false,
+    ): Result<KnowledgePackResponse> = withContext(Dispatchers.IO) {
+        val dao = db.knowledgePackDao()
+        val cached = dao.get(lang.code)
+        val fresh = cached != null && (System.currentTimeMillis() - cached.fetchedAt) < KNOWLEDGE_TTL_MS
+        if (!forceRefresh && fresh) {
+            val decoded = runCatching {
+                json.decodeFromString<KnowledgePackResponse>(cached.jsonPayload)
+            }.getOrNull()
+            if (decoded != null) return@withContext Result.success(decoded)
+        }
+        try {
+            val remote = api.fetchKnowledgePack(lang)
+            dao.upsert(
+                KnowledgePackEntity(
+                    lang = lang.code,
+                    corpusHash = remote.corpusHash,
+                    jsonPayload = json.encodeToString(remote),
+                    fetchedAt = System.currentTimeMillis(),
+                ),
+            )
+            Result.success(remote)
+        } catch (e: Exception) {
+            if (cached != null) {
+                val decoded = runCatching {
+                    json.decodeFromString<KnowledgePackResponse>(cached.jsonPayload)
+                }.getOrNull()
+                if (decoded != null) return@withContext Result.success(decoded)
+            }
+            Result.failure(e)
+        }
+    }
+
+    fun observeKnowledgePack(lang: AppLanguage): Flow<List<KnowledgeArticle>> =
+        db.knowledgePackDao().observe(lang.code).map { entity ->
+            if (entity == null) {
+                emptyList()
+            } else {
+                runCatching {
+                    json.decodeFromString<KnowledgePackResponse>(entity.jsonPayload).articles
+                }.getOrDefault(emptyList())
+            }
+        }
 
     suspend fun ensureDefaultPlotSeeded(lang: AppLanguage = AppLanguage.MR) =
         withContext(Dispatchers.IO) {
@@ -586,6 +646,7 @@ class ShivarRepository(
     companion object {
         private const val MANDI_TTL_MS = 6L * 3600_000L
         private const val WEATHER_TTL_MS = 3L * 3600_000L
+        private const val KNOWLEDGE_TTL_MS = 24L * 3600_000L
         private const val DAY_MS = 86_400_000L
     }
 }

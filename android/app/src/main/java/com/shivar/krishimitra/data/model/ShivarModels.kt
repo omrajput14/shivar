@@ -197,6 +197,18 @@ data class WeatherResponse(
 )
 
 @Serializable
+data class SourceCitation(
+    @SerialName("doc_id") val docId: String = "",
+    @SerialName("source_org") val sourceOrg: String = "",
+    @SerialName("source_title") val sourceTitle: String = "",
+    val title: String = "",
+    val crop: String = "",
+    val topic: String = "",
+    val snippet: String = "",
+    val url: String = "",
+)
+
+@Serializable
 data class PlantScanResult(
     @SerialName("crop_name") val cropName: String = "",
     @SerialName("plant_health") val plantHealth: String = "Mild Issue",
@@ -210,6 +222,7 @@ data class PlantScanResult(
     @SerialName("fertilizer_advice") val fertilizerAdvice: String = "",
     @SerialName("treatment_steps") val treatmentSteps: List<String> = emptyList(),
     @SerialName("safety_note") val safetyNote: String = "",
+    val citations: List<SourceCitation> = emptyList(),
 ) {
     val isHealthy: Boolean get() = plantHealth.equals("Healthy", ignoreCase = true)
     val isSerious: Boolean get() = plantHealth.equals("Serious Issue", ignoreCase = true)
@@ -226,6 +239,41 @@ data class PlantScanResult(
 data class ApiErrorPayload(
     val error: String = "scan_error",
     val message: String = "",
+)
+
+@Serializable
+data class AskAgronomistResponse(
+    val question: String = "",
+    val crop: String? = null,
+    val lang: String = "mr",
+    val answer: String = "",
+    @SerialName("action_steps") val actionSteps: List<String> = emptyList(),
+    @SerialName("safety_note") val safetyNote: String = "",
+    val citations: List<SourceCitation> = emptyList(),
+    @SerialName("retrieval_mode") val retrievalMode: String = "hybrid",
+)
+
+@Serializable
+data class KnowledgeArticle(
+    val id: String = "",
+    val crop: String = "banana",
+    val topic: String = "",
+    @SerialName("source_org") val sourceOrg: String = "",
+    @SerialName("source_title") val sourceTitle: String = "",
+    val title: String = "",
+    val summary: String = "",
+    val actions: List<String> = emptyList(),
+    @SerialName("dosage_note") val dosageNote: String = "",
+    val tags: List<String> = emptyList(),
+    val url: String = "",
+)
+
+@Serializable
+data class KnowledgePackResponse(
+    val version: String = "1.0",
+    @SerialName("corpus_hash") val corpusHash: String = "",
+    val count: Int = 0,
+    val articles: List<KnowledgeArticle> = emptyList(),
 )
 
 @Serializable

@@ -116,3 +116,11 @@ data class PriceAlertEntity(
     val lastTriggeredAt: Long?,
     val lastTriggeredPrice: Double?,
 )
+
+@Entity(tableName = "knowledge_pack")
+data class KnowledgePackEntity(
+    @PrimaryKey val lang: String,
+    val corpusHash: String,
+    val jsonPayload: String,
+    val fetchedAt: Long,
+)

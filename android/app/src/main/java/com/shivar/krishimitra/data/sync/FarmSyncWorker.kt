@@ -24,6 +24,9 @@ class FarmSyncWorker(
         if (repo.getWeather(lang, forceRefresh = true).isSuccess) {
             anySuccess = true
         }
+        if (repo.syncKnowledgePack(lang, forceRefresh = false).isSuccess) {
+            anySuccess = true
+        }
         CropType.entries.forEach { crop ->
             val result = repo.getMandi(crop, SortMode.PRICE, forceRefresh = true)
             if (result.isSuccess) {

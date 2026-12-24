@@ -39,6 +39,7 @@ EXPECTED_KEYS = {
     "fertilizer_advice",
     "treatment_steps",
     "safety_note",
+    "citations",
 }
 
 

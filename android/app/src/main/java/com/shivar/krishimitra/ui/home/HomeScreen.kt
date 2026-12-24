@@ -42,6 +42,8 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -92,6 +94,7 @@ import com.shivar.krishimitra.ui.components.PriceRangeBar
 import com.shivar.krishimitra.ui.components.SectionHeader
 import com.shivar.krishimitra.ui.components.ShivarCard
 import com.shivar.krishimitra.ui.components.StatusPill
+import com.shivar.krishimitra.ui.knowledge.AskAgronomistSheet
 import com.shivar.krishimitra.ui.navigation.ShivarTab
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
@@ -135,6 +138,12 @@ fun HomeScreen(
     var mandiByCrop by remember { mutableStateOf<Map<CropType, MandiResponse>>(emptyMap()) }
     var mandiLoading by remember { mutableStateOf(true) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var showAskSheet by remember { mutableStateOf(false) }
+    var askSheetInitialTab by remember { mutableStateOf(0) }
+
+    val knowledgePack by remember(repo, lang) {
+        repo.observeKnowledgePack(lang)
+    }.collectAsState(initial = emptyList())
 
     val plots by remember(repo) { repo.observePlots() }.collectAsState(initial = emptyList())
     val activePlot = plots.firstOrNull()
@@ -157,6 +166,7 @@ fun HomeScreen(
         val mandiJobs = CropType.entries.map { crop ->
             async { crop to repo.getMandi(crop, SortMode.DISTANCE, forceRefresh = forceRefresh) }
         }
+        val knowledgeJob = async { repo.syncKnowledgePack(lang, forceRefresh = forceRefresh) }
 
         val wRes = weatherJob.await()
         wRes.getOrNull()?.let { weatherResponse = it }
@@ -166,6 +176,7 @@ fun HomeScreen(
         mandiJobs.awaitAll().forEach { (crop, res) ->
             res.getOrNull()?.let { nextMandi[crop] = it }
         }
+        knowledgeJob.await()
         mandiByCrop = nextMandi
         mandiLoading = false
         isRefreshing = false
@@ -305,6 +316,98 @@ fun HomeScreen(
                                 onNavigateTab(ShivarTab.PLANNER)
                             },
                         )
+
+                        // Ask KrishiMitra · Grounded ICAR / MPKV / KVK Quick Access
+                        ShivarCard(
+                            cornerRadius = ShivarRadius.xl,
+                            padding = 15.dp,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                askSheetInitialTab = 0
+                                showAskSheet = true
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(ShivarRadius.input))
+                                        .background(colors.accentTint),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MenuBook,
+                                        contentDescription = null,
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = when (lang) {
+                                            AppLanguage.MR -> "कृषी मित्र सल्लागार"
+                                            AppLanguage.HI -> "कृषि मित्र सलाहकार"
+                                            AppLanguage.EN -> "Ask KrishiMitra"
+                                        },
+                                        color = colors.text,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.5.sp,
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Verified,
+                                            contentDescription = null,
+                                            tint = colors.accent,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                        Text(
+                                            text = when (lang) {
+                                                AppLanguage.MR -> "ICAR · MPKV · KVK संदर्भित"
+                                                AppLanguage.HI -> "ICAR · MPKV · KVK संदर्भित"
+                                                AppLanguage.EN -> "ICAR · MPKV · KVK grounded"
+                                            },
+                                            color = colors.textMuted,
+                                            fontFamily = fontFamilyFor(lang),
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                if (knowledgePack.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(ShivarRadius.pill))
+                                            .background(colors.accentTint)
+                                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(
+                                            text = when (lang) {
+                                                AppLanguage.MR -> "${knowledgePack.size} ऑफलाइन"
+                                                AppLanguage.HI -> "${knowledgePack.size} ऑफ़लाइन"
+                                                AppLanguage.EN -> "${knowledgePack.size} offline"
+                                            },
+                                            color = colors.accent,
+                                            fontFamily = fontFamilyFor(lang),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            style = TextStyle(fontFeatureSettings = "tnum"),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -347,6 +450,15 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showAskSheet) {
+        AskAgronomistSheet(
+            repo = repo,
+            lang = lang,
+            initialTab = askSheetInitialTab,
+            onDismiss = { showAskSheet = false },
+        )
     }
 }
 

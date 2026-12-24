@@ -17,8 +17,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PlotSaleEntity::class,
         CustomTaskEntity::class,
         PriceAlertEntity::class,
+        KnowledgePackEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class ShivarDatabase : RoomDatabase() {
@@ -30,6 +31,7 @@ abstract class ShivarDatabase : RoomDatabase() {
     abstract fun plotSaleDao(): PlotSaleDao
     abstract fun customTaskDao(): CustomTaskDao
     abstract fun priceAlertDao(): PriceAlertDao
+    abstract fun knowledgePackDao(): KnowledgePackDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -53,6 +55,21 @@ abstract class ShivarDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS knowledge_pack (
+                        lang TEXT NOT NULL PRIMARY KEY,
+                        corpusHash TEXT NOT NULL,
+                        jsonPayload TEXT NOT NULL,
+                        fetchedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ShivarDatabase? = null
 
@@ -63,7 +80,7 @@ abstract class ShivarDatabase : RoomDatabase() {
                     ShivarDatabase::class.java,
                     "shivar_krishimitra.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

@@ -1,6 +1,8 @@
 package com.shivar.krishimitra
 
+import com.shivar.krishimitra.data.model.AskAgronomistResponse
 import com.shivar.krishimitra.data.model.FarmPlot
+import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.LogKind
 import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
@@ -229,5 +231,62 @@ class ShivarModelsTest {
         """.trimIndent()
         val mandi = json.decodeFromString<MandiResponse>(mandiRaw)
         assertEquals(listOf(1080.0, 1100.0, 1150.0), mandi.records.first().sparkline)
+    }
+
+    @Test
+    fun parsesRagAskCitationsAndKnowledgePack() {
+        val askRaw = """
+            {
+              "question": "केळी सिगाटोका उपाय",
+              "crop": "banana",
+              "lang": "mr",
+              "answer": "ICAR-NRCB नुसार प्रोपिकोनाझोल फवारावे.",
+              "action_steps": ["खालची पाने कापा.", "स्टिकरसह फवारा."],
+              "safety_note": "कृषी सेवा केंद्रात तपासा.",
+              "retrieval_mode": "hybrid",
+              "citations": [
+                {
+                  "doc_id": "banana-sigatoka",
+                  "source_org": "ICAR-NRCB",
+                  "source_title": "Sigatoka Bulletin",
+                  "title": "सिगाटोका करपा",
+                  "crop": "banana",
+                  "topic": "disease",
+                  "snippet": "बुरशीजन्य करपा रोग",
+                  "url": "https://nrcb.icar.gov.in/"
+                }
+              ]
+            }
+        """.trimIndent()
+        val ask = json.decodeFromString<AskAgronomistResponse>(askRaw)
+        assertEquals("hybrid", ask.retrievalMode)
+        assertEquals(1, ask.citations.size)
+        assertEquals("ICAR-NRCB", ask.citations.first().sourceOrg)
+
+        val packRaw = """
+            {
+              "version": "1.0",
+              "corpus_hash": "abc123",
+              "count": 1,
+              "articles": [
+                {
+                  "id": "banana-sigatoka",
+                  "crop": "banana",
+                  "topic": "disease",
+                  "source_org": "ICAR-NRCB",
+                  "title": "सिगाटोका करपा",
+                  "summary": "बुरशीजन्य करपा",
+                  "actions": ["पाने कापा"],
+                  "dosage_note": "प्रमाण तपासा",
+                  "tags": ["banana", "करपा"],
+                  "url": "https://nrcb.icar.gov.in/"
+                }
+              ]
+            }
+        """.trimIndent()
+        val pack = json.decodeFromString<KnowledgePackResponse>(packRaw)
+        assertEquals(1, pack.count)
+        assertEquals("abc123", pack.corpusHash)
+        assertEquals("banana-sigatoka", pack.articles.first().id)
     }
 }

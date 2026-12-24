@@ -2,7 +2,9 @@ package com.shivar.krishimitra.data.remote
 
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.data.model.ApiErrorPayload
+import com.shivar.krishimitra.data.model.AskAgronomistResponse
 import com.shivar.krishimitra.data.model.CropType
+import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
 import com.shivar.krishimitra.data.model.PlantScanResult
@@ -121,6 +123,35 @@ class ShivarApiClient(
             treatmentSteps = parsed.treatmentSteps.filter { it.isNotBlank() },
         )
     }
+
+    suspend fun askAgronomist(
+        question: String,
+        crop: String? = null,
+        lang: AppLanguage,
+    ): AskAgronomistResponse = withContext(Dispatchers.IO) {
+        val payloadObj = buildJsonObject {
+            put("question", question.trim().take(500))
+            if (!crop.isNullOrBlank()) put("crop", crop.trim().lowercase())
+            put("lang", lang.code)
+        }
+        val payloadStr = json.encodeToString(payloadObj)
+        val body = executeWithFallback(scanClient) { base ->
+            Request.Builder()
+                .url("$base/api/ask")
+                .post(payloadStr.toRequestBody(jsonMediaType))
+                .build()
+        }
+        json.decodeFromString<AskAgronomistResponse>(body)
+    }
+
+    suspend fun fetchKnowledgePack(lang: AppLanguage): KnowledgePackResponse =
+        withContext(Dispatchers.IO) {
+            val path = "/api/knowledge/pack?lang=${lang.code}"
+            val body = executeWithFallback(defaultClient) { base ->
+                Request.Builder().url("$base$path").get().build()
+            }
+            json.decodeFromString<KnowledgePackResponse>(body)
+        }
 
     private fun executeWithFallback(
         client: OkHttpClient,

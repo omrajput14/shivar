@@ -1,0 +1,668 @@
+[
+  {
+    "id": "banana-sigatoka",
+    "crop": "banana",
+    "topic": "disease",
+    "source_org": "ICAR-NRCB",
+    "source_title": "ICAR-NRCB Technical Bulletin: Management of Sigatoka Leaf Spot in Banana",
+    "url": "https://nrcb.icar.gov.in/",
+    "tags": ["banana", "sigatoka", "leaf spot", "karpa", "fungus", "yellow streaks", "black spots", "propiconazole", "mancozeb", "केळी", "सिगाटोका", "करपा", "बुरशी", "काळे डाग", "पिवळे डाग", "केला", "काला धब्बा", "फफूंदी"],
+    "title_en": "Sigatoka Leaf Spot Management in Banana",
+    "title_mr": "केळीवरील सिगाटोका करपा नियंत्रण",
+    "title_hi": "केले में सिगाटोका पत्ती धब्बा रोग नियंत्रण",
+    "summary_en": "Fungal leaf spot triggered by morning dew, high humidity, and crowded shade. Reduces green leaf area and shrinks banana bunch weight if untreated.",
+    "summary_mr": "सकाळचे दव, जास्त आर्द्रता आणि गर्दीमुळे होणारा बुरशीजन्य करपा रोग. वेळीच नियंत्रण न केल्यास घड लहान राहून वजन घटते.",
+    "summary_hi": "सुबह की ओस, अधिक नमी और घनी छांव से फैलने वाला फफूंदी रोग। समय पर रोकथाम न करने पर घौद का वजन घटता है।",
+    "actions_en": [
+      "Prune and destroy severely spotted lower leaves away from the field to lower spore load and improve airflow.",
+      "Spray Propiconazole 25% EC (1 ml/L) or Carbendazim + Mancozeb (2 g/L) with a non-ionic sticker on calm mornings; alternate molecules after 14 days.",
+      "Avoid overhead wetting and excessive Urea nitrogen during humid weather; supplement Potash (00:00:50) for leaf strength.",
+      "Apply mineral oil (10 ml/L) or Neem Oil 3000 PPM as a preventive bio-compatible cover before monsoon onset."
+    ],
+    "actions_mr": [
+      "जास्त डाग पडलेली खालची पाने कापून शेताबाहेर नेऊन नष्ट करा, त्यामुळे हवेची खेळती राहते आणि बुरशीचा प्रसार कमी होतो.",
+      "शांत सकाळी प्रोपिकोनाझोल २५% ईसी (Propiconazole 25% EC — १ मिली/लिटर) किंवा कार्बेन्डाझिम + मॅन्कोझेब (२ ग्रॅम/लिटर) स्टिकरसह फवारा; १४ दिवसांनी औषध बदलून पुन्हा फवारा.",
+      "आर्द्र हवामानात जास्तीचा युरिया देणे टाळा आणि पानांच्या ताकदीसाठी पालाश (00:00:50) द्या.",
+      "प्रतिबंधात्मक उपाय म्हणून कडुनिंबाचे तेल (Neem Oil 3000 PPM) किंवा बागायती खनिज तेल पानांवर आलटून पालटून फवारा."
+    ],
+    "actions_hi": [
+      "अधिक धब्बे वाली निचली पत्तियों को काटकर खेत से बाहर नष्ट करें ताकि हवा का बहाव बढ़े और फफूंदी कम फैले।",
+      "शांत सुबह प्रोपिकोनाजोल 25% ईसी (Propiconazole 25% EC — 1 मि.ली./लीटर) या कार्बेन्डाजिम + मैन्कोजेब (2 ग्राम/लीटर) स्टिकर मिलाकर छिड़कें; 14 दिन बाद दवा बदलकर दोहराएं।",
+      "नमी वाले मौसम में अधिक यूरिया देने से बचें और पत्तियों की मजबूती के लिए पोटाश (00:00:50) दें।",
+      "रोकथाम के लिए बारिश से पहले नीम तेल (Neem Oil 3000 PPM) या मिनरल ऑयल का छिड़काव करें।"
+    ],
+    "dosage_note_en": "Confirm exact per-liter dosage, sticker compatibility, and waiting period at your local Krishi Seva Kendra or KVK Jalgaon.",
+    "dosage_note_mr": "प्रति लिटर अचूक प्रमाण, स्टिकर वापर आणि काढणीपूर्वीचा कालावधी स्थानिक कृषी सेवा केंद्र किंवा KVK जळगाव येथे तपासून घ्या.",
+    "dosage_note_hi": "प्रति लीटर सही मात्रा, स्टिकर और तुड़ाई से पहले का समय नजदीकी कृषि सेवा केंद्र या KVK जलगांव से पुष्ट कर लें।",
+    "body": "Sigatoka leaf spot caused by Pseudocercospora musae (Yellow Sigatoka) and P. fijiensis (Black Sigatoka) starts as faint yellow-green streaks parallel to leaf veins that expand into dark brown to black necrotic spots with yellow halos. In Jalgaon banana orchards, high morning dew, cloudy skies, dense spacing, and poor drainage trigger rapid spore spread. Remove infected leaf tissue promptly and move it outside the orchard. Maintain drip irrigation so leaves remain dry and avoid applying excess nitrogen fertilizers during active outbreaks. Alternate systemic triazole fungicides such as Propiconazole 25% EC (1 ml/L) with protectant fungicides like Mancozeb 75% WP (2.5 g/L) or Carbendazim + Mancozeb (2 g/L), always adding a wetting agent or sticker because banana leaves are waxy. Spray in cool morning hours every 12 to 15 days during peak humidity. Integrating biological sprays like Pseudomonas fluorescens or Neem Oil 3000 PPM helps manage early infections and delay fungicide resistance."
+  },
+  {
+    "id": "banana-panama-wilt",
+    "crop": "banana",
+    "topic": "disease",
+    "source_org": "ICAR-NRCB",
+    "source_title": "ICAR-NRCB Advisory: Integrated Management of Fusarium (Panama) Wilt",
+    "url": "https://nrcb.icar.gov.in/",
+    "tags": ["banana", "panama", "wilt", "fusarium", "yellowing", "splitting stem", "mar rog", "trichoderma", "carbendazim", "केळी", "पनामा", "मर रोग", "पिवळी पाने", "खोड फाटणे", "ट्रायकोडर्मा", "केला", "पनामा विल्ट", "उकटा"],
+    "title_en": "Panama Wilt (Fusarium) Control in Banana",
+    "title_mr": "केळीवरील पनामा मर रोग नियंत्रण",
+    "title_hi": "केले में पनामा विल्ट (उकटा) प्रबंधन",
+    "summary_en": "Soil-borne fungal disease blocking water vessels inside the corm. Causes older leaves to yellow from margins and hang like a skirt around the pseudostem.",
+    "summary_mr": "मातीतून पसरणारा बुरशीजन्य रोग, जो कंदातील पाणी वाहून नेणाऱ्या नलिका बंद करतो. जुनी पाने कडेने पिवळी पडून खोडाभोवती लोंबकळतात.",
+    "summary_hi": "मिट्टी जनित फफूंदी रोग जो कंद की जल नलिकाओं को बंद कर देता है। पुरानी पत्तियां किनारे से पीली होकर तने के चारों ओर लटक जाती हैं।",
+    "actions_en": [
+      "Immediately isolate infected plants; stop flood water from moving from sick plots to healthy rows.",
+      "Drench soil around affected and neighboring plants with Carbendazim 50% WP (2 g/L) around the root zone (2–3 L per plant).",
+      "Enrich soil with Trichoderma viride (2.5 kg/acre) mixed in well-decomposed FYM or vermicompost near the drip zone.",
+      "Use only certified tissue-culture Grand Naine suckers and sanitize cutting knives with sodium hypochlorite between plants."
+    ],
+    "actions_mr": [
+      "रोगट झाडे तातडीने वेगळी करा; रोगट सरीचे पाणी निरोगी झाडांकडे जाऊ देऊ नका.",
+      "प्रभावित आणि शेजारच्या झाडांच्या मुळांजवळ कार्बेन्डाझिम ५०% डब्ल्यूपी (Carbendazim 50% WP — २ ग्रॅम/लिटर) द्रावण प्रति झाड २–३ लिटर आळवणी करा.",
+      "कुजलेल्या शेणखतात किंवा गांडूळ खतात ट्रायकोडर्मा व्हिरीडी (Trichoderma viride — २.५ किलो/एकर) मिसळून ठिबकच्या ओळीत द्या.",
+      "पुढील लागवडीसाठी केवळ प्रमाणित टिश्यू कल्चर रोपे वापरा आणि कापण्याचे कोयते प्रत्येक झाडानंतर निर्जंतुक करा."
+    ],
+    "actions_hi": [
+      "संक्रमित पौधों को तुरंत अलग करें; बीमार कतार का पानी स्वस्थ पौधों की ओर न बहने दें।",
+      "प्रभावित और आसपास के पौधों की जड़ों में कार्बेन्डाजिम 50% डब्ल्यूपी (Carbendazim 50% WP — 2 ग्राम/लीटर) का 2–3 लीटर प्रति पौधा ड्रेन्चिंग करें।",
+      "अच्छी सड़ी गोबर खाद में ट्राइकोडर्मा विरिडी (Trichoderma viride — 2.5 किग्रा/एकड़) मिलाकर ड्रिप क्षेत्र में डालें।",
+      "नई रोपाई में केवल प्रमाणित टिश्यू कल्चर पौधे उपयोग करें और चाकू-दरांती को हर पौधे के बाद साफ करें।"
+    ],
+    "dosage_note_en": "Confirm drenching interval and lime application rates based on soil pH with KVK Jalgaon.",
+    "dosage_note_mr": "मातीचा सामू (pH) पाहून आळवणीचे अंतर आणि चुना वापराबाबत KVK जळगावचा सल्ला घ्या.",
+    "dosage_note_hi": "मिट्टी के पीएच के अनुसार ड्रेन्चिंग अंतर और चूना मात्रा के लिए KVK जलगांव से परामर्श लें।",
+    "body": "Fusarium wilt (Panama disease) is caused by the soil-borne fungus Fusarium oxysporum f. sp. cubense. Infected banana plants show bright yellowing starting at the edges of older leaves, followed by collapse of the petiole so dead leaves form a skirt around the pseudostem. Splitting the lower stem longitudinally reveals reddish-brown to dark vascular discoloration inside. Poor drainage, acidic soil, contaminated tools, and flood irrigation rapidly spread spores. There is no chemical cure once vascular infection is severe; focus on containment. Avoid moving soil or water from affected patches. Drench root zones of surrounding healthy plants with Carbendazim 50% WP (2 g/L) and strengthen soil immunity by applying Trichoderma viride or Pseudomonas fluorescens enriched in well-rotted farmyard manure. Always establish new orchards with certified disease-free tissue-culture plants and maintain clean drainage channels."
+  },
+  {
+    "id": "banana-bbtv",
+    "crop": "banana",
+    "topic": "disease",
+    "source_org": "MPKV Rahuri",
+    "source_title": "MPKV Rahuri Crop Advisory: Banana Bunchy Top Virus (BBTV) Control",
+    "url": "https://mpkv.ac.in/",
+    "tags": ["banana", "bbtv", "bunchy top", "virus", "aphid", "stunted", "choked leaves", "imidacloprid", "केळी", "बंची टॉप", "विषाणू", "मावा", "खुरटलेली वाढ", "इमिडाक्लोप्रिड", "केला", "बंची टॉप", "वायरस", "माहू"],
+    "title_en": "Banana Bunchy Top Virus & Aphid Control",
+    "title_mr": "केळीवरील बंची टॉप विषाणू व मावा नियंत्रण",
+    "title_hi": "केले में बंची टॉप वायरस व माहू नियंत्रण",
+    "summary_en": "Viral disease spread by banana aphids causing narrow, erect, clustered leaves at the top. Affected plants fail to yield marketable bunches.",
+    "summary_mr": "केळीवरील मावा किडीमुळे पसरणारा विषाणूजन्य रोग. शेंड्याची पाने आखूड, ताठ आणि झुबक्यासारखी होतात व घड येत नाही.",
+    "summary_hi": "केला माहू (एफिड) से फैलने वाला वायरस रोग। ऊपर की पत्तियां छोटी, खड़ी और गुच्छेदार हो जाती हैं तथा घौद नहीं बनता।",
+    "actions_en": [
+      "Spray Imidacloprid 17.8% SL (0.3–0.5 ml/L) or Acetamiprid on infected clumps FIRST to kill aphids before uprooting.",
+      "Uproot and destroy the entire infected clump including corm and suckers so the virus cannot spread further.",
+      "Regularly inspect leaf funnels and base sheaths for dark shiny banana aphids and control weeds around bunds.",
+      "Plant only virus-indexed tissue-culture seedlings in new Jalgaon plots."
+    ],
+    "actions_mr": [
+      "रोगट झाड उपटण्यापूर्वी त्यावर इमिडाक्लोप्रिड १७.८% एसएल (Imidacloprid 17.8% SL — ०.३–०.५ मिली/लिटर) फवारून मावा किडींचा नायनाट करा.",
+      "संपूर्ण रोगट झाड कंद व पिलांसह उपटून शेताबाहेर नष्ट करा.",
+      "पानांच्या पोंग्यामध्ये आणि बुंध्याजवळ काळ्या माव्याची नियमित तपासणी करा व बांध स्वच्छ ठेवा.",
+      "नवीन लागवडीसाठी केवळ विषाणूमुक्त टिश्यू कल्चर रोपे निवडा."
+    ],
+    "actions_hi": [
+      "संक्रमित पौधे उखाड़ने से पहले इमिडाक्लोप्रिड 17.8% एसएल (Imidacloprid 17.8% SL — 0.3–0.5 मि.ली./लीटर) छिड़ककर माहू खत्म करें।",
+      "संक्रमित पौधे को कंद और पुत्तियों सहित जड़ से उखाड़कर खेत से बाहर नष्ट करें।",
+      "पत्तियों के गाभे और तने के पास काले माहू की नियमित जांच करें और मेड़ साफ रखें।",
+      "नई बुवाई के लिए केवल वायरस-मुक्त टिश्यू कल्चर पौधे ही लगाएं।"
+    ],
+    "dosage_note_en": "Do not spray synthetic insecticides near flowering stages when bees forage; verify label dose at Krishi Seva Kendra.",
+    "dosage_note_mr": "कीटकनाशकाचे अचूक प्रमाण व सुरक्षित फवारणी वेळेबाबत कृषी सेवा केंद्रात सल्ला घ्या.",
+    "dosage_note_hi": "कीटनाशक की सही मात्रा व सुरक्षित छिड़काव समय कृषि सेवा केंद्र से जांच लें।",
+    "body": "Banana Bunchy Top Virus (BBTV) is transmitted persistently by the dark banana aphid (Pentalonia nigronervosa) and through infected planting suckers. Characteristic symptoms include dark green discontinuous Morse-code streaks along leaf veins and petioles, followed by progressively shorter, narrower, upright leaves bunched at the top like a rosette. Because viruses cannot be cured by fungicides or antibiotics, eradication of infected clumps is essential. Always spray a systemic aphicide such as Imidacloprid 17.8% SL (0.3 to 0.5 ml/L) or Thiamethoxam on and around the affected plant before digging it out so aphids do not disperse onto healthy neighbors. Destroy the entire corm and suckers away from the orchard, keep bunds weed-free, and plant only virus-indexed tissue-culture Grand Naine plants."
+  },
+  {
+    "id": "banana-fertigation",
+    "crop": "banana",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri",
+    "source_title": "MPKV Rahuri Precision Fertigation Schedule for Grand Naine Banana",
+    "url": "https://mpkv.ac.in/",
+    "tags": ["banana", "fertigation", "fertilizer", "potash", "urea", "dap", "bunch weight", "npk", "grand naine", "drip", "केळी", "खत व्यवस्थापन", "ठिबक", "पालाश", "युरिया", "घड वजन", "केला", "उर्वरक", "पोटाश", "ड्रेप"],
+    "title_en": "Grand Naine Banana Fertigation & Bunch Weight",
+    "title_mr": "ग्रँड नैन केळी ठिबक खत व घड वजन व्यवस्थापन",
+    "title_hi": "ग्रैंड नैन केला फर्टिगेशन व घौद वजन प्रबंधन",
+    "summary_en": "Balanced NPK splits via drip — especially Potash (00:00:50) during flowering and bunch filling — directly maximize fruit length and Jalgaon mandi grade.",
+    "summary_mr": "ठिबकद्वारे संतुलित खत विभागून दिल्यास व घड भरताना पालाश (00:00:50) वापरल्यास केळीची लांबी व बाजारभाव उत्तम मिळतो.",
+    "summary_hi": "ड्रिप से संतुलित उर्वरक और घौद भराव पर पोटाश (00:00:50) देने से फलों की लंबाई और मंडी ग्रेड बेहतर मिलता है।",
+    "actions_en": [
+      "Weeks 1–12 (vegetative stage): apply balanced water-soluble 19:19:19 or Urea + Phosphoric Acid split weekly through drip.",
+      "Weeks 13–24 (shooting & flowering): shift emphasis to 12:61:00 and Calcium Nitrate plus Boron for uniform hand formation.",
+      "Weeks 25–34 (bunch filling): prioritize Sulphate of Potash (00:00:50) for finger girth, luster, and shelf life; cut excess nitrogen.",
+      "Give 2 foliar sprays of Micronutrient Grade II / 00:52:34 during active growth to prevent tip yellowing and bunch choking."
+    ],
+    "actions_mr": [
+      "आठवडा १–१२ (वाढीचा काळ): ठिबकद्वारे दर आठवड्याला १९:१९:१९ किंवा युरिया + फॉस्फरिक ॲसिड विभागून द्या.",
+      "आठवडा १३–२४ (कमळ येण्याचा काळ): एकसारख्या फण्यांसाठी १२:६१:००, कॅल्शियम नायट्रेट आणि बोरॉनचा संतुलित वापर करा.",
+      "आठवडा २५–३४ (घड भरण्याचा काळ): केळीची जाडी, चमक व टिकाऊपणासाठी सल्फेट ऑफ पोटॅश (00:00:50) द्या आणि अतिरिक्त युरिया कमी करा.",
+      "वाढीच्या टप्प्यात सूक्ष्म अन्नद्रव्य ग्रेड-२ ची फवारणी करा, त्यामुळे पिवळेपणा व घड अडकण्याची समस्या टळते."
+    ],
+    "actions_hi": [
+      "सप्ताह 1–12 (बढ़वार अवस्था): ड्रिप से हर सप्ताह 19:19:19 या यूरिया + फॉस्फोरिक एसिड बांटकर दें।",
+      "सप्ताह 13–24 (फूल निकलने पर): समान फली निर्माण के लिए 12:61:00, कैल्शियम नाइट्रेट और बोरॉन दें।",
+      "सप्ताह 25–34 (घौद भराव): फल की मोटाई, चमक और टिकने की क्षमता के लिए 00:00:50 दें और अतिरिक्त यूरिया कम करें।",
+      "बढ़वार के समय सूक्ष्म पोषक तत्व ग्रेड-2 का छिड़काव करें जिससे पीलापन व घौद अटकना रुकता है।"
+    ],
+    "dosage_note_en": "Adjust exact kg/acre according to your soil test report and Jalgaon black cotton soil EC/pH.",
+    "dosage_note_mr": "जळगावच्या काळ्या कसदार मातीचा तपासणी अहवाल (Soil Test) पाहून प्रति एकर खताचे अचूक प्रमाण ठरवा.",
+    "dosage_note_hi": "मिट्टी जांच रिपोर्ट के अनुसार प्रति एकड़ उर्वरक की सही मात्रा तय करें।",
+    "body": "MPKV Rahuri precision fertigation trials for Grand Naine banana in Maharashtra recommend splitting nutrients through weekly drip irrigation rather than heavy broadcast doses. During vegetative growth (first 12 weeks), balanced nitrogen and phosphorus (such as 19:19:19 or Urea plus DAP/phosphoric acid) support rapid leaf emergence and strong pseudostem girth. During floral initiation and shooting (weeks 13 to 24), potassium demand rises sharply along with calcium and boron to prevent poor hand setting and neck breakage. During bunch filling (weeks 25 to 34), reduce nitrogen to prevent lodging and supply Sulphate of Potash (00:00:50) plus Magnesium Sulphate to maximize finger length, uniform ripening, and shiny peel color demanded by Yawal and Burhanpur banana buyers."
+  },
+  {
+    "id": "banana-weevil",
+    "crop": "banana",
+    "topic": "pest",
+    "source_org": "ICAR-NRCB",
+    "source_title": "ICAR-NRCB Field Guide: Banana Pseudostem & Rhizome Weevil",
+    "url": "https://nrcb.icar.gov.in/",
+    "tags": ["banana", "weevil", "borer", "pseudostem", "rhizome", "jelly ooze", "chlorpyrifos", "केळी", "खोडकीडा", "सोंड किडा", "भुंगा", "चिकट स्त्राव", "केला", "तना छेदक", "घुन"],
+    "title_en": "Pseudostem & Rhizome Weevil Control",
+    "title_mr": "केळीवरील खोडकीडा व कंदकिडा नियंत्रण",
+    "title_hi": "केले में तना व कंद घुन (वीविल) नियंत्रण",
+    "summary_en": "Boring beetle grubs tunnel inside the pseudostem causing jelly-like ooze, yellowing, and sudden stem snapping under wind load.",
+    "summary_mr": "खोडामध्ये भुंगे अळ्या पोखरून चिकट स्त्राव बाहेर येतो, ज्यामुळे झाड कमकुवत होऊन वाऱ्याने मोडून पडते.",
+    "summary_hi": "घुन की इल्लियां तने में छेद करती हैं जिससे चिपचिपा रस निकलता है और हवा में पौधा टूट सकता है।",
+    "actions_en": [
+      "Maintain strict orchard sanitation: chop harvested pseudostems into small pieces so beetles cannot breed inside.",
+      "Set longitudinal split pseudostem traps (40–50/acre) smeared with Beauveria bassiana to capture adult weevils.",
+      "If pinholes or jelly ooze appear on stems, drench/spray Chlorpyrifos 20% EC (2.5 ml/L) carefully around affected sheaths and soil collar.",
+      "Avoid piling old crop debris near live rows and earth up soil around exposed corms."
+    ],
+    "actions_mr": [
+      "बागेची स्वच्छता राखा: कापणी झालेल्या झाडांचे खोड छोटे तुकडे करून शेताबाहेर किंवा खड्ड्यात गाडून टाका.",
+      "प्रौढ भुंगे पकडण्यासाठी प्रति एकर ४०–५० उभे चिरलेले खोडाचे सापळे ब्युव्हेरिया बेसियाना (Beauveria bassiana) लावून ठेवा.",
+      "खोडावर लहान छिद्रे किंवा चिकट स्त्राव दिसताच क्लोरपायरिफॉस २०% ईसी (Chlorpyrifos 20% EC — २.५ मिली/लिटर) बुंध्याजवळ व पट्ट्यावर फवारा.",
+      "उघड्या पडलेल्या कंदांवर मातीची भर द्या आणि जुने काडीकचरा ओळींजवळ साचू देऊ नका."
+    ],
+    "actions_hi": [
+      "बाग साफ रखें: कटाई के बाद तनों के छोटे टुकड़े कर खाद के गड्ढे में दबा दें ताकि कीड़े पनप न सकें।",
+      "वयस्क घुन पकड़ने हेतु प्रति एकड़ 40–50 कटे तने के फंदे ब्यूवेरिया बैसियाना लगाकर रखें।",
+      "छेद या चिपचिपा रस दिखने पर क्लोरपायरिफॉस 20% ईसी (Chlorpyrifos 20% EC — 2.5 मि.ली./लीटर) तने के निचले हिस्से व जड़ क्षेत्र में डालें।",
+      "खुले कंदों पर मिट्टी चढ़ाएं और पुराना कचरा कतारों के पास जमा न होने दें।"
+    ],
+    "dosage_note_en": "Follow protective gloves/mask guidance and confirm current state-approved insecticide dose at Krishi Seva Kendra.",
+    "dosage_note_mr": "कीटकनाशक वापरताना हातमोजे व मास्क वापरा आणि मंजूर प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "छिड़काव में दस्ताने व मास्क पहनें तथा स्वीकृत मात्रा कृषि सेवा केंद्र से पुष्ट करें।",
+    "body": "Banana pseudostem weevil (Odoiporus longicollis) and rhizome weevil (Cosmopolites sordidus) are serious pests in older Jalgaon orchards. Larvae bore tunnels inside leaf sheaths and corms, producing tiny pinholes, gummy jelly-like exudates, and frass. Weakened stems turn yellow and snap easily before harvest. Orchard hygiene is the primary defense: split harvested pseudostems lengthwise and use them as traps (40 to 50 traps per acre) dusted with entomopathogenic fungus Beauveria bassiana. Collect and destroy trapped beetles every 5 days. When active infestation is spotted, targeted spraying or stem injection/drenching with Chlorpyrifos 20% EC (2.5 ml/L) protects remaining healthy stems. Keep exposed corms covered with soil and never leave dead stalks standing."
+  },
+  {
+    "id": "onion-purple-blotch",
+    "crop": "onion",
+    "topic": "disease",
+    "source_org": "ICAR-DOGR",
+    "source_title": "ICAR-DOGR Rajgurunagar Advisory: Purple Blotch & Stemphylium Blight",
+    "url": "https://dogr.icar.gov.in/",
+    "tags": ["onion", "purple blotch", "stemphylium", "blight", "karpa", "purple spots", "mancozeb", "azoxystrobin", "tebuconazole", "कांदा", "जांभळा करपा", "करपा", "मॅन्कोझेब", "प्याज", "बैंगनी धब्बा", "झुलसा"],
+    "title_en": "Onion Purple Blotch & Stemphylium Blight",
+    "title_mr": "कांद्यावरील जांभळा करपा व स्टेम्फिलियम नियंत्रण",
+    "title_hi": "प्याज में बैंगनी धब्बा (पर्पल ब्लॉच) व झुलसा प्रबंधन",
+    "summary_en": "Major fungal disease of onion foliage in Nashik and Jalgaon causing sunken purple-brown lesions, leaf drying, and small underweight bulbs.",
+    "summary_mr": "जळगाव व नाशिक पट्ट्यात कांद्याच्या पातीवर जांभळट-तपकिरी डाग पाडून पात सुकवणारा प्रमुख बुरशीजन्य रोग.",
+    "summary_hi": "नाशिक और जलगांव क्षेत्र में प्याज की पत्तियों पर बैंगनी-भूरे धब्बे बनाकर पत्ती सुखाने वाला प्रमुख फफूंदी रोग।",
+    "actions_en": [
+      "Always mix a sticker/spreader (0.5–1 ml/L) with every spray because onion leaves are waxy and shed plain water.",
+      "Spray Mancozeb 75% WP (2.5 g/L) at early onset; for active purple blotch, rotate with Azoxystrobin + Tebuconazole or Difenoconazole.",
+      "Control onion thrips simultaneously — thrips feeding wounds act as the main entry gate for purple blotch fungus.",
+      "Avoid late evening overhead sprinkler irrigation and improve bed drainage."
+    ],
+    "actions_mr": [
+      "कांद्याची पात मेणासारखी निसरडी असल्याने प्रत्येक फवारणीत स्टिकर (०.५–१ मिली/लिटर) नक्की मिसळा.",
+      "सुरुवातीला मॅन्कोझेब ७५% डब्ल्यूपी (Mancozeb 75% WP — २.५ ग्रॅम/लिटर) फवारा; प्रादुर्भाव वाढल्यास ॲझॉक्सीस्ट्रोबिन + टेब्युकोनाझोल आलटून पालटून वापरा.",
+      "सोबत फुलकिड्यांचे (Thrips) नियंत्रण करा — फुलकिड्यांच्या जखमांतूनच करप्याची बुरशी पातीत शिरते.",
+      "संध्याकाळी स्प्रिंकलरने पाणी देणे टाळा व गादी वाफ्यावर पाण्याचा निचरा चांगला ठेवा."
+    ],
+    "actions_hi": [
+      "प्याज की पत्ती चिकनी होती है, इसलिए हर छिड़काव में स्टिकर (0.5–1 मि.ली./लीटर) जरूर मिलाएं।",
+      "शुरुआत में मैन्कोजेब 75% डब्ल्यूपी (Mancozeb 75% WP — 2.5 ग्राम/लीटर) और रोग बढ़ने पर एजोक्सीस्ट्रोबिन + टेब्यूकोनाजोल बदलकर छिड़कें।",
+      "साथ ही थ्रिप्स नियंत्रण करें क्योंकि थ्रिप्स के घावों से ही फफूंदी पत्ती में घुसती है।",
+      "शाम को स्प्रिंकलर सिंचाई से बचें और क्यारियों में जल निकासी सुधारें।"
+    ],
+    "dosage_note_en": "Observe pre-harvest waiting period (PHI) before pulling bulbs for Lasalgaon or local mandi sales.",
+    "dosage_note_mr": "लासलगाव किंवा स्थानिक बाजारात कांदा नेण्यापूर्वी फवारणीचा काढणीपूर्वीचा कालावधी (PHI) नक्की पाळा.",
+    "dosage_note_hi": "लासलगांव या स्थानीय मंडी में प्याज भेजने से पहले प्रतीक्षा अवधि (PHI) का पालन करें।",
+    "body": "Purple blotch (Alternaria porri) and Stemphylium blight thrive under warm humid conditions with morning dew. First symptoms are small whitish sunken spots that rapidly enlarge into purple-brown oval lesions surrounded by yellow margins, girdling onion leaves so tops die back prematurely and bulbs stay small. Thrips feeding injuries dramatically accelerate infection. Rotate preventive and curative sprays every 10 to 12 days: start with Mancozeb 75% WP (2.5 g/L) or Propineb 70% WP, and switch to Azoxystrobin + Tebuconazole or Difenoconazole 25% EC under heavy pressure. Always add a silicone or non-ionic sticker so the spray coats waxy cylindrical leaves evenly. Pair disease sprays with thrips control and avoid excess nitrogen after 60 days."
+  },
+  {
+    "id": "onion-thrips",
+    "crop": "onion",
+    "topic": "pest",
+    "source_org": "ICAR-DOGR",
+    "source_title": "ICAR-DOGR Integrated Pest Management for Onion Thrips",
+    "url": "https://dogr.icar.gov.in/",
+    "tags": ["onion", "thrips", "fulkide", "silvery patches", "curling", "fipronil", "spinosad", "sticky traps", "कांदा", "फुलकिडे", "पांढरे चट्टे", "फिप्रोनिल", "स्पिनोसॅड", "प्याज", "थ्रिप्स", "चांदी जैसे धब्बे"],
+    "title_en": "Onion Thrips & Silvery Leaf Streak Control",
+    "title_mr": "कांद्यावरील फुलकिडे (Thrips) नियंत्रण",
+    "title_hi": "प्याज में थ्रिप्स नियंत्रण",
+    "summary_en": "Tiny sap-sucking insects hidden inside tight leaf sheaths causing silvery-white patches, twisted tips, and stunted bulb development.",
+    "summary_mr": "कांद्याच्या गाभ्यात लपून रस शोषणारे बारीक किडे. पातीवर चंदेरी-पांढरे चट्टे पडतात, शेंडे वाकतात व कांदा लहान राहतो.",
+    "summary_hi": "पत्तियों के गाभे में छिपकर रस चूसने वाले सूक्ष्म कीट। पत्तियों पर चांदी जैसे धब्बे पड़ते हैं और कंद छोटा रह जाता है।",
+    "actions_en": [
+      "Install blue sticky traps (15–20/acre) just above crop canopy for early monitoring and mass trapping.",
+      "Rotate insecticides across modes of action: Fipronil 5% SC (1.5 ml/L) → Spinosad 45% SC (0.3 ml/L) → Profenofos 50% EC (1.5 ml/L) with sticker.",
+      "Direct nozzle spray straight into the central whorl where thrips hide during sunny hours.",
+      "Spray Neem Oil 1500 PPM (3 ml/L) between chemical rounds during mild pressure."
+    ],
+    "actions_mr": [
+      "लवकर ओळख व पकडीसाठी एकरी १५–२० निळे चिकट सापळे (Blue Sticky Traps) पिकाच्या उंचीवर लावा.",
+      "औषधे आलटून पालटून फवारा: फिप्रोनिल ५% एससी (Fipronil 5% SC — १.५ मिली/लिटर) → स्पिनोसॅड ४५% एससी (Spinosad — ०.३ मिली/लिटर) → प्रोफेनोफॉस (१.५ मिली/लिटर) स्टिकरसह.",
+      "फुलकिडे पातीच्या गाभ्यात लपलेले असतात, त्यामुळे फवारणी थेट गाभ्यात जाईल अशी करा.",
+      "कमी प्रादुर्भावात दोन रासायनिक फवारण्यांच्या मध्ये कडुनिंब तेल १५०० पीपीएम (३ मिली/लिटर) वापरा."
+    ],
+    "actions_hi": [
+      "शुरुआती निगरानी व पकड़ के लिए प्रति एकड़ 15–20 नीले चिपचिपे जाल (Blue Sticky Traps) लगाएं।",
+      "दवाइयां बदल-बदल कर छिड़कें: फिप्रोनिल 5% एससी (Fipronil 5% SC — 1.5 मि.ली./लीटर) → स्पिनोसैड 45% एससी (0.3 मि.ली./लीटर) → प्रोफेनोफॉस (1.5 मि.ली./लीटर) स्टिकर सहित।",
+      "थ्रिप्स गाभे में छिपे रहते हैं, इसलिए फव्वारे का रुख पत्तियों के मध्य भाग की ओर रखें।",
+      "हल्के प्रकोप में रासायनिक छिड़कावों के बीच नीम तेल 1500 पीपीएम (3 मि.ली./लीटर) उपयोग करें।"
+    ],
+    "dosage_note_en": "Never repeat the same insecticide group consecutively; rotate modes of action to stop resistance.",
+    "dosage_note_mr": "कीटकांची प्रतिकारशक्ती वाढू नये म्हणून एकाच गटातील औषध सलग फवारू नका.",
+    "dosage_note_hi": "कीट प्रतिरोध रोकने के लिए एक ही समूह की दवा लगातार न छिड़कें।",
+    "body": "Onion thrips (Thrips tabaci) thrive in dry warm weather and hide deep inside the tight inner neck of onion leaves. They rasp leaf surfaces and suck sap, leaving silvery-white streaks that curl and wither under heat stress. Unchecked thrips populations reduce bulb weight by 30 to 50 percent and transmit Iris Yellow Spot Virus (IYSV) plus open entry wounds for purple blotch. Install blue sticky traps at 15 to 20 per acre and check inner sheaths weekly. Avoid spraying the same chemical twice in a row. Rotate Fipronil 5% SC (1.5 ml/L), Spinosad 45% SC (0.3 ml/L), and Profenofos 50% EC (1.5 ml/L) with a sticker, spraying in the cool evening directly into the central leaf funnel. Border maize rows help block wind-borne thrips migration."
+  },
+  {
+    "id": "onion-curing-storage",
+    "crop": "onion",
+    "topic": "nutrition",
+    "source_org": "ICAR-DOGR",
+    "source_title": "ICAR-DOGR Guide: Bulb Sizing, Pre-Harvest Irrigation & Storage Curing",
+    "url": "https://dogr.icar.gov.in/",
+    "tags": ["onion", "storage", "curing", "bolting", "potash", "bulb size", "lasalgaon", "harvest", "कांदा", "साठवणूक", "कांदा चाळ", "पालाश", "डेंगळे", "आकार", "लासलगाव", "प्याज", "भंडारण", "पोटाश", "तुड़ाई"],
+    "title_en": "Onion Bulb Sizing, Irrigation Cut-off & Curing",
+    "title_mr": "कांदा आकार, पाणी बंद करण्याची वेळ व चाळ साठवणूक",
+    "title_hi": "प्याज कंद आकार, सिंचाई बंद समय व भंडारण क्योरिंग",
+    "summary_en": "Correct nitrogen cut-off, Sulphur + Potash balance, and stopping irrigation 15 days before harvest prevent rotting and improve storage life.",
+    "summary_mr": "काढणीपूर्वी १५ दिवस पाणी बंद करणे व सल्फर-पालाश संतुलित दिल्यास कांदा सडत नाही आणि चाळीत जास्त दिवस टिकतो.",
+    "summary_hi": "खुदाई से 15 दिन पहले पानी बंद करने व सल्फर-पोटाश के संतुलन से प्याज सड़ती नहीं और भंडार में अधिक दिन टिकती है।",
+    "actions_en": [
+      "Stop Urea/Nitrogen top-dressing completely after 45–50 days post-transplant to prevent thick necks and poor storage.",
+      "Apply Sulphur (WDP/bentonite) + Potash for firm outer skins, pungency, and deeper red color.",
+      "Stop irrigation 12–15 days before harvesting when ~50% of tops naturally fall over (neck fall).",
+      "Field-cure harvested bulbs under shade cover of tops for 3–5 days, trim necks leaving 2–2.5 cm stub, and grade before storing or mandi sale."
+    ],
+    "actions_mr": [
+      "रोप लागवडीनंतर ४५–५० दिवसांनी युरिया/नत्र देणे पूर्ण बंद करा, अन्यथा मान जाड होऊन कांदा चाळीत सडतो.",
+      "कांद्याच्या टरफलांना चांगला लाल रंग व टिकाऊपणा येण्यासाठी गंधक (Sulphur) व पालाश (Potash) संतुलित द्या.",
+      "अर्ध्याहून अधिक पाती माना टाकून पडल्यावर काढणीपूर्वी १२–१५ दिवस पाणी बंद करा.",
+      "काढणीनंतर कांदा सावलीत पातीसह ३–५ दिवस सुकवा (क्युअरिंग) आणि २–२.५ सेमी मान ठेवून कापून मगच चाळीत भरा किंवा बाजारात न्या."
+    ],
+    "actions_hi": [
+      "रोपाई के 45–50 दिन बाद यूरिया/नाइट्रोजन देना बंद करें, वरना गर्दन मोटी होकर प्याज सड़ सकती है।",
+      "अच्छे लाल रंग, चमक व भंडारण क्षमता के लिए सल्फर और पोटाश संतुलित दें।",
+      "लगभग 50% पत्तियों की गर्दन झुकने पर खुदाई से 12–15 दिन पहले सिंचाई बंद करें।",
+      "खुदाई के बाद 3–5 दिन छाया में क्योरिंग करें और 2–2.5 सेमी गर्दन छोड़कर काटने के बाद ही भंडारण या बिक्री करें।"
+    ],
+    "dosage_note_en": "Avoid cutting green necks too close to the bulb — tight sealed necks keep neck-rot bacteria out.",
+    "dosage_note_mr": "कांद्याची मान खूप बुंध्यातून कापू नका — २.५ सेमी मान ठेवल्यास बुरशी आत शिरत नाही.",
+    "dosage_note_hi": "प्याज की गर्दन बहुत पास से न काटें — 2.5 सेमी डंठल रखने से सड़न रुकती है।",
+    "body": "High storage losses in Maharashtra rabi onion often stem from late nitrogen application, late irrigation, and improper curing. Stop urea top-dressing by 45 to 50 days after transplanting and maintain balanced sulphur and potassium nutrition so outer tunic skins turn firm, glossy, and deep red. Stop irrigation 12 to 15 days before lifting once roughly 50 percent neck fall occurs. After harvesting, cure bulbs in windrows covered by their own leaves for 3 to 5 days so moisture exits safely without sunscald. Cut dried tops leaving a 2 to 2.5 cm neck stub to seal out Aspergillus black mold and bacterial soft rot before packing into ventilated chawl storage or transporting to Lasalgaon."
+  },
+  {
+    "id": "onion-basal-rot",
+    "crop": "onion",
+    "topic": "disease",
+    "source_org": "KVK Jalgaon",
+    "source_title": "KVK Jalgaon Advisory: Onion Nursery Damping Off & Basal Rot",
+    "url": "https://kvk.icar.gov.in/",
+    "tags": ["onion", "damping off", "basal rot", "nursery", "mar", "root rot", "waterlogging", "trichoderma", "metalaxyl", "कांदा", "रोपवाटिका", "मर", "सड", "ट्रायकोडर्मा", "प्याज", "नर्सरी", "जड़ सड़न"],
+    "title_en": "Onion Nursery Damping Off & Basal Rot",
+    "title_mr": "कांदा रोपवाटिका मर व कंद सड रोग नियंत्रण",
+    "title_hi": "प्याज नर्सरी गलन (डैम्पिंग ऑफ) व जड़ सड़न",
+    "summary_en": "Over-wet nursery beds trigger seedling collapse at the soil line and rotting bulb bases after transplanting.",
+    "summary_mr": "जास्त ओलावा व निचरा नसल्यामुळे रोपे जमिनीलगत कुजून पडतात आणि नंतर कंदाच्या बुंध्याला सड लागते.",
+    "summary_hi": "अधिक नमी व जलभराव से पौधे मिट्टी के पास गलकर गिर जाते हैं और रोपाई के बाद कंद नीचे से सड़ने लगता है।",
+    "actions_en": [
+      "Prepare raised nursery beds (15 cm high) and drain standing rainwater immediately.",
+      "Treat seeds with Trichoderma viride (5 g/kg seed) or Thiram/Carbendazim before sowing.",
+      "Drench affected nursery patches with Metalaxyl + Mancozeb (2 g/L) or Copper Oxychloride (3 g/L).",
+      "Practice 2–3 year crop rotation away from onion/garlic in fields with repeated basal rot."
+    ],
+    "actions_mr": [
+      "रोपवाटिकेसाठी १५ सेमी उंच गादी वाफे तयार करा व साचलेले पावसाचे पाणी त्वरित बाहेर काढा.",
+      "पेरणीपूर्वी बियाणास ट्रायकोडर्मा व्हिरीडी (५ ग्रॅम/किलो) किंवा कार्बेन्डाझिमची बीजप्रक्रिया करा.",
+      "रोपे मरताना दिसल्यास मेटॅलॅक्सिल + मॅन्कोझेब (२ ग्रॅम/लिटर) किंवा कॉपर ऑक्सिक्लोराइड (३ ग्रॅम/लिटर) ने आळवणी करा.",
+      "वारंवार सड येणाऱ्या जमिनीत २–३ वर्षे पीकपालट करा."
+    ],
+    "actions_hi": [
+      "नर्सरी के लिए 15 सेमी ऊंची क्यारियां बनाएं और बारिश का रुका पानी तुरंत निकालें।",
+      "बुवाई से पहले बीज को ट्राइकोडर्मा विरिडी (5 ग्राम/किग्रा) या कार्बेन्डाजिम से उपचारित करें।",
+      "गलन दिखने पर मेटालैक्सिल + मैन्कोजेब (2 ग्राम/लीटर) या कॉपर ऑक्सीक्लोराइड (3 ग्राम/लीटर) की ड्रेन्चिंग करें।",
+      "लगातार सड़न वाले खेत में 2–3 साल फसल चक्र अपनाएं।"
+    ],
+    "dosage_note_en": "Confirm seed-treatment fungicide compatibility before mixing with bio-agents.",
+    "dosage_note_mr": "रासायनिक बुरशीनाशक आणि ट्रायकोडर्मा एकत्र मिसळू नका; त्यांचा वापर वेगवेगळा करा.",
+    "dosage_note_hi": "रासायनिक फफूंदीनाशक और ट्राइकोडर्मा को एक साथ न मिलाएं।",
+    "body": "Damping off (Pythium/Rhizoctonia) in onion nurseries and Fusarium basal rot in main fields occur whenever soils remain saturated with poor drainage. Seedlings turn water-soaked at the soil line, pinch off, and collapse in patches; mature bulbs show brown watery decay starting at the base plate with white cottony fungal growth. Always raise beds 15 cm high, sow thinly for airflow, and treat seeds with Trichoderma viride (5 g/kg) prior to sowing. If chemical seed treatment is used, do not mix bio-agents in the same bucket. At the first sign of patch collapse, drench soil with Copper Oxychloride (3 g/L) or Metalaxyl + Mancozeb (2 g/L). Rotate heavily infested fields with cereals or legumes for at least 2 years."
+  },
+  {
+    "id": "tomato-blight",
+    "crop": "tomato",
+    "topic": "disease",
+    "source_org": "ICAR-IIHR",
+    "source_title": "ICAR-IIHR Advisory: Early & Late Blight Management in Tomato",
+    "url": "https://www.iihr.res.in/",
+    "tags": ["tomato", "early blight", "late blight", "karpa", "dark rings", "mancozeb", "cymoxanil", "azoxystrobin", "टोमॅटो", "करपा", "लवकर येणारा करपा", "उशिरा येणारा करपा", "टमाटर", "अगेती झुलसा", "पछेती झुलसा"],
+    "title_en": "Tomato Early & Late Blight Control",
+    "title_mr": "टोमॅटोवरील लवकर व उशिरा येणारा करपा नियंत्रण",
+    "title_hi": "टमाटर में अगेती व पछेती झुलसा प्रबंधन",
+    "summary_en": "Concentric brown target-ring spots (early blight) or water-soaked dark blotches in cool fog (late blight) rapidly defoliate tomato vines.",
+    "summary_mr": "पानांवर वर्तुळाकार तपकिरी डाग (लवकर करपा) किंवा थंड धुक्यात ओलसर काळे डाग (उशिरा करपा) पडून झाड झपाट्याने वाळते.",
+    "summary_hi": "पत्तियों पर गोल भूरे धब्बे (अगेती) या ठंडी धुंध में काले गीले धब्बे (पछेती झुलसा) तेजी से पूरी फसल सुखा देते हैं।",
+    "actions_en": [
+      "Stake vines and prune lower leaves touching soil so rain splashes cannot carry spores upward.",
+      "For early blight, spray Mancozeb 75% WP (2.5 g/L) or Chlorothalonil (2 g/L); rotate with Azoxystrobin 23% SC (1 ml/L).",
+      "For rapid cool-weather late blight, spray Cymoxanil + Mancozeb (2 g/L) or Metalaxyl-M + Mancozeb.",
+      "Switch exclusively to drip irrigation and keep crop canopy airy and dry."
+    ],
+    "actions_mr": [
+      "टोमॅटोला आधार (बांबू/तारा) द्या आणि मातीला टेकलेली खालची पाने काढून टाका.",
+      "लवकर येणाऱ्या करप्यासाठी मॅन्कोझेब ७५% डब्ल्यूपी (२.५ ग्रॅम/लिटर) किंवा क्लोरोथॅलोनिल (२ ग्रॅम/लिटर) फवारा; ॲझॉक्सीस्ट्रोबिन आलटून पालटून वापरा.",
+      "थंड व ढगाळ हवामानात उशिरा येणाऱ्या करप्यासाठी सायमोक्सॅनिल + मॅन्कोझेब (Cymoxanil + Mancozeb — २ ग्रॅम/लिटर) त्वरित फवारा.",
+      "फक्त ठिबक सिंचन वापरा व पानांवर पाणी पडू देऊ नका."
+    ],
+    "actions_hi": [
+      "टमाटर के पौधों को सहारा (स्टेकिंग) दें और मिट्टी से छूने वाली निचली पत्तियां हटा दें।",
+      "अगेती झुलसा में मैन्कोजेब 75% डब्ल्यूपी (2.5 ग्राम/लीटर) या क्लोरोथैलोनिल (2 ग्राम/लीटर) व एजोक्सीस्ट्रोबिन बदलकर छिड़कें।",
+      "ठंडे धुंध भरे मौसम में पछेती झुलसा होने पर साइमोक्सैनिल + मैन्कोजेब (2 ग्राम/लीटर) तुरंत छिड़कें।",
+      "केवल ड्रिप सिंचाई करें ताकि पत्तियां सूखी रहें।"
+    ],
+    "dosage_note_en": "Confirm pre-harvest waiting period before picking ripe crates for market.",
+    "dosage_note_mr": "बाजारसाठी फळे तोडण्यापूर्वी फवारणीचा काढणीपूर्वीचा कालावधी तपासा.",
+    "dosage_note_hi": "टमाटर तुड़ाई से पहले दवा की प्रतीक्षा अवधि जरूर जांचें।",
+    "body": "Early blight (Alternaria solani) forms dark concentric bull's-eye target rings on older lower leaves, whereas late blight (Phytophthora infestans) explodes during cool cloudy weather with pale-green to black water-soaked blotches and white downy mold underneath. Both destroy leaf area and blemish fruits. Stake tomato vines off the soil, prune bottom leaves, and irrigate via drip only. For early blight protection, rotate Mancozeb 75% WP (2.5 g/L) and Azoxystrobin 23% SC (1 ml/L) every 10 days. For urgent late blight control, apply Cymoxanil + Mancozeb (2 g/L) or Dimethomorph-based translaminar fungicides thoroughly across both leaf surfaces."
+  },
+  {
+    "id": "tomato-leaf-curl",
+    "crop": "tomato",
+    "topic": "disease",
+    "source_org": "ICAR-IIHR",
+    "source_title": "ICAR-IIHR Protocol: Tomato Leaf Curl Virus (ToLCV) & Whitefly",
+    "url": "https://www.iihr.res.in/",
+    "tags": ["tomato", "leaf curl", "virus", "whitefly", "boka", "churda murda", "yellowing", "sticky trap", "टोमॅटो", "चुरडा मुरडा", "बोकड्या", "पांढरी माशी", "विषाणू", "टमाटर", "पत्ता मरोड़", "सफेद मक्खी"],
+    "title_en": "Tomato Leaf Curl Virus & Whitefly Control",
+    "title_mr": "टोमॅटोवरील चुरडा-मुरडा (बोकड्या) व पांढरी माशी नियंत्रण",
+    "title_hi": "टमाटर पत्ता मरोड़ (लीफ कर्ल) व सफेद मक्खी नियंत्रण",
+    "summary_en": "Upward curling, puckering, and dwarfing caused by whitefly-transmitted virus. Managing whiteflies early protects the entire flowering crop.",
+    "summary_mr": "पांढऱ्या माशीमुळे पसरणारा विषाणूजन्य रोग. पाने वर वळतात, आकसतात आणि झाडाची वाढ खुंटते.",
+    "summary_hi": "सफेद मक्खी से फैलने वाला वायरस रोग। पत्तियां ऊपर मुड़कर सिकुड़ जाती हैं और पौधा बौना रह जाता है।",
+    "actions_en": [
+      "Put up yellow sticky traps (20–25/acre) at canopy height immediately after transplanting.",
+      "Rogue out severely curled dwarf seedlings early so they do not infect healthy neighbors.",
+      "Rotate whitefly sprays: Neem Oil 1500 PPM (3 ml/L) → Thiamethoxam 25% WG (0.3 g/L) or Spiromesifen / Diafenthiuron.",
+      "Raise seedlings inside 40-mesh insect-proof net houses and grow 2 border rows of maize."
+    ],
+    "actions_mr": [
+      "लागवडीनंतर लगेच एकरी २०–२५ पिवळे चिकट सापळे (Yellow Sticky Traps) पिकाच्या उंचीवर लावा.",
+      "जास्त चुरगळलेली रोगट रोपे लवकर उपटून नष्ट करा, जेणेकरून पुढचा प्रसार थांबेल.",
+      "पांढऱ्या माशीसाठी औषधे आलटून पालटून फवारा: कडुनिंब तेल १५०० पीपीएम → थायामेथॉक्झाम २५% (०.३ ग्रॅम/लिटर) किंवा डायफेनथ्युरॉन.",
+      "रोपे ४०-मेश कीडरहित नेटहाऊसमध्ये तयार करा आणि शेताभोवती मक्याच्या २ रांगा लावा."
+    ],
+    "actions_hi": [
+      "रोपाई के तुरंत बाद प्रति एकड़ 20–25 पीले चिपचिपे जाल (Yellow Sticky Traps) लगाएं।",
+      "अधिक मुड़े और बौने पौधों को जल्दी उखाड़कर नष्ट कर दें।",
+      "सफेद मक्खी के लिए दवाइयां बदलें: नीम तेल 1500 पीपीएम → थायमेथोक्सम 25% (0.3 ग्राम/लीटर) या डायफेन्थ्यूरॉन।",
+      "नर्सरी 40-मेश कीटरोधी जाली में तैयार करें और मेड़ पर मक्के की 2 कतार लगाएं।"
+    ],
+    "dosage_note_en": "Avoid broad-spectrum synthetic pyrethroids early in season — they kill natural predators and flare whiteflies.",
+    "dosage_note_mr": "सुरुवातीला तीव्र सिंथेटिक पायरेथ्रॉइड्स टाळा, कारण त्यामुळे मित्रकीटक मरून पांढरी माशी वाढते.",
+    "dosage_note_hi": "शुरुआत में तेज पायरेथ्रॉइड छिड़काव से बचें इससे मित्रकीट नष्ट होते हैं।",
+    "body": "Tomato Leaf Curl Virus (ToLCV) is transmitted solely by whiteflies (Bemisia tabaci). Plants infected within the first 30 days suffer severe upward leaf curling, yellow margins, dwarfed bushy growth, and heavy flower drop. No fungicide or tonic cures the virus once inside a plant; success relies on protecting young seedlings and keeping whitefly numbers low. Raise nurseries under 40-mesh insect-proof netting, install 20 to 25 yellow sticky traps per acre, plant maize barrier borders, and rogue infected young plants early. Rotate Neem Oil 1500 PPM (3 ml/L) with selective systemic insecticides like Thiamethoxam 25% WG (0.3 g/L) or Diafenthiuron 50% WP."
+  },
+  {
+    "id": "tomato-borer-ipm",
+    "crop": "tomato",
+    "topic": "pest",
+    "source_org": "ICAR-IIHR",
+    "source_title": "ICAR-IIHR IPM Advisory: Tomato Fruit Borer & Tuta absoluta",
+    "url": "https://www.iihr.res.in/",
+    "tags": ["tomato", "fruit borer", "tuta", "pinworm", "caterpillar", "ali", "holes in fruit", "emamectin", "chlorantraniliprole", "pheromone trap", "टोमॅटो", "फळ पोखरणारी अळी", "टूटा", "अळी", "फळाला छिद्रे", "कामगंध सापळे", "टमाटर", "फल छेदक", "सुंडी"],
+    "title_en": "Tomato Fruit Borer & Tuta absoluta IPM",
+    "title_mr": "टोमॅटो फळ पोखरणारी अळी व टूटा नियंत्रण",
+    "title_hi": "टमाटर फल छेदक व टूटा एब्सोल्यूटा नियंत्रण",
+    "summary_en": "Caterpillars boring round holes in green/ripe fruits or mining translucent tunnels inside leaves. Early pheromone traps stop outbreaks cheaply.",
+    "summary_mr": "फळांना गोल छिद्रे पाडणारी अळी किंवा पानात पारदर्शक भुयारे करणारी टूटा अळी. कामगंध सापळ्यांमुळे लवकर नियंत्रण मिळते.",
+    "summary_hi": "फलों में गोल छेद करने वाली सुंडी व पत्तियों में सुरंग बनाने वाला टूटा कीट। फेरोमोन ट्रैप से सस्ता व प्रभावी नियंत्रण मिलता है।",
+    "actions_en": [
+      "Place marigold trap rows (1 row per 16 tomato rows) and install 5 pheromone traps/acre to monitor Helicoverpa and Tuta moths.",
+      "Collect and destroy bored/fallen fruits daily so larvae cannot pupate in soil.",
+      "Spray Emamectin Benzoate 5% SG (0.4 g/L) or Chlorantraniliprole 18.5% SC (0.3 ml/L) in late evening when moths are active.",
+      "Alternate with Spinosad 45% SC or Bt (Bacillus thuringiensis) to slow insecticide resistance."
+    ],
+    "actions_mr": [
+      "सापळा पीक म्हणून दर १६ ओळींनंतर झेंडूची १ ओळ लावा आणि एकरी ५ कामगंध सापळे (Pheromone Traps) बसवा.",
+      "किडलेली व खाली पडलेली फळे रोज गोळा करून नष्ट करा.",
+      "प्रादुर्भाव दिसल्यास संध्याकाळी इमामेक्टिन बेंझोएट ५% एसजी (०.४ ग्रॅम/लिटर) किंवा क्लोरँट्रानिलीप्रोल १८.५% एससी (०.३ मिली/लिटर) फवारा.",
+      "किडींची प्रतिकारशक्ती रोखण्यासाठी स्पिनोसॅड किंवा बीटी (Bt) औषध आलटून पालटून वापरा."
+    ],
+    "actions_hi": [
+      "ट्रैप फसल के रूप में हर 16 कतार के बाद गेंदे की 1 कतार लगाएं और प्रति एकड़ 5 फेरोमोन ट्रैप लगाएं।",
+      "छेद वाले और गिरे हुए फल रोज़ इकट्ठा कर नष्ट करें।",
+      "प्रकोप होने पर शाम को इमामेक्टिन बेंजोएट 5% एसजी (0.4 ग्राम/लीटर) या क्लोरएन्ट्रानिलीप्रोल 18.5% एससी (0.3 मि.ली./लीटर) छिड़कें।",
+      "प्रतिरोध रोकने के लिए स्पिनोसैड या बीटी (Bt) दवा बदल-बदल कर उपयोग करें।"
+    ],
+    "dosage_note_en": "Follow exact waiting period before tomato crate picking; verify current label dosage at Krishi Seva Kendra.",
+    "dosage_note_mr": "तोडणीपूर्वीचा सुरक्षित कालावधी (waiting period) व अचूक प्रमाण कृषी सेवा केंद्रात तपासून घ्या.",
+    "dosage_note_hi": "तुड़ाई से पहले सुरक्षित प्रतीक्षा अवधि व मात्रा कृषि सेवा केंद्र से जांच लें।",
+    "body": "Fruit borer (Helicoverpa armigera) and South American tomato pinworm (Tuta absoluta) cause severe market rejection in Maharashtra tomato plots. Helicoverpa larvae cut clean round holes into green and red fruits, while Tuta mines blotchy translucent galleries inside leaves and bores tiny pinholes near the calyx. Integrate marigold trap rows, 5 pheromone traps per acre, and daily removal of damaged fruits. Spray selectively in the cool evening when larvae emerge: rotate Emamectin Benzoate 5% SG (0.4 g/L), Chlorantraniliprole 18.5% SC (0.3 ml/L), Spinosad 45% SC (0.3 ml/L), and biological Bacillus thuringiensis (Bt) sprays."
+  },
+  {
+    "id": "tomato-ber-calcium",
+    "crop": "tomato",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri",
+    "source_title": "MPKV Rahuri Nutrition Advisory: Blossom End Rot & Fruit Cracking",
+    "url": "https://mpkv.ac.in/",
+    "tags": ["tomato", "blossom end rot", "black bottom", "cracking", "calcium", "boron", "deficiency", "टोमॅटो", "फळ काळे पडणे", "कॅल्शियम", "बोरॉन", "फळ तडकणे", "टमाटर", "कैल्शियम", "बोरॉन", "फल फटना"],
+    "title_en": "Blossom End Rot & Calcium-Boron Nutrition",
+    "title_mr": "टोमॅटो खालून काळे पडणे व कॅल्शियम-बोरॉन कमतरता",
+    "title_hi": "टमाटर का निचला भाग काला पड़ना (कैल्शियम-बोरॉन कमी)",
+    "summary_en": "Dark leathery sunken patch on the bottom of tomatoes is NOT a fungus — it is Calcium deficiency triggered by uneven watering and heat.",
+    "summary_mr": "फळाच्या खालच्या टोकावर काळा खड्डा पडणे हा बुरशीजन्य रोग नाही — तर असंतुलित पाणी आणि कॅल्शियमच्या कमतरतेमुळे होतो.",
+    "summary_hi": "फल के निचले सिरे पर काला गड्ढा फफूंदी नहीं बल्कि असमान सिंचाई और कैल्शियम की कमी से होता है।",
+    "actions_en": [
+      "Stabilize drip moisture immediately — avoid alternating dry spells and sudden heavy watering.",
+      "Apply Calcium Nitrate through drip and give a foliar spray of chelated Calcium + Boron at fruit set.",
+      "Do NOT waste money on fungicides for black leathery fruit bottoms without fungal fuzz.",
+      "Use straw or plastic mulch to keep root zone temperature and soil moisture uniform."
+    ],
+    "actions_mr": [
+      "ठिबकद्वारे नियमित व एकसारखा ओलावा ठेवा — जमीन खूप कोरडी पडून अचानक जास्त पाणी देणे टाळा.",
+      "फळ धारणेच्या वेळी ठिबकने कॅल्शियम नायट्रेट द्या आणि चिलेटेड कॅल्शियम + बोरॉनची फवारणी करा.",
+      "फळाच्या बुंध्याशी कोरडे काळे डाग दिसल्यास विनाकारण बुरशीनाशक फवारू नका.",
+      "ओलावा टिकवण्यासाठी मल्चिंग पेपर किंवा आच्छादनाचा वापर करा."
+    ],
+    "actions_hi": [
+      "ड्रिप से नियमित व समान नमी बनाए रखें — सूखे के बाद अचानक अधिक पानी न दें।",
+      "फल बनते समय ड्रिप से कैल्शियम नाइट्रेट दें और चिलेटेड कैल्शियम + बोरॉन का छिड़काव करें।",
+      "सूखे काले निचले दाग के लिए अनावश्यक फफूंदीनाशक खर्च न करें।",
+      "जड़ क्षेत्र का तापमान व नमी स्थिर रखने हेतु मल्चिंग का उपयोग करें।"
+    ],
+    "dosage_note_en": "Never mix Calcium Nitrate in the same drip tank as Sulphate or Phosphate fertilizers.",
+    "dosage_note_mr": "कॅल्शियम नायट्रेट कधीही सल्फेट किंवा फॉस्फेट खतांसोबत एकाच टाकीत मिसळू नका.",
+    "dosage_note_hi": "कैल्शियम नाइट्रेट को सल्फेट या फॉस्फेट उर्वरक के साथ एक टैंक में कभी न मिलाएं।",
+    "body": "Blossom End Rot (BER) appears as a sunken, dark brown to black leathery patch on the blossom (bottom) end of developing tomatoes. Farmers often mistake it for fungal rot and spray fungicides unnecessarily. BER is actually a physiological Calcium transport disorder triggered by irregular irrigation, high summer heat, excess ammonium nitrogen, or high root-zone salinity. Regular drip watering, mulching to prevent drying cycles, applying Calcium Nitrate in a separate fertigation tank (never mixed with phosphates or sulphates), and giving 1 to 2 foliar sprays of soluble Calcium + Boron during fruit set prevent both blossom end rot and concentric fruit cracking."
+  },
+  {
+    "id": "cotton-pink-bollworm",
+    "crop": "cotton",
+    "topic": "pest",
+    "source_org": "ICAR-CICR",
+    "source_title": "ICAR-CICR Nagpur Advisory: Pink Bollworm (PBW) IPM Strategy",
+    "url": "https://cicr.org.in/",
+    "tags": ["cotton", "pink bollworm", "pbw", "bondali", "rosette flower", "pheromone trap", "profenofos", "emamectin", "कापूस", "गुलाबी बोंडअळी", "बोंडअळी", "डोमकळी", "कामगंध सापळे", "कपास", "गुलाबी सुंडी", "इल्ली"],
+    "title_en": "Pink Bollworm IPM in Jalgaon Cotton",
+    "title_mr": "कापसावरील गुलाबी बोंडअळी नियंत्रण (ICAR-CICR)",
+    "title_hi": "कपास में गुलाबी सुंडी (पिंक बॉलवर्म) प्रबंधन",
+    "summary_en": "Rosette-shaped flowers and pink larvae inside green bolls severely cut lint yield. Pheromone traps and timely need-based sprays protect bolls.",
+    "summary_mr": "डोमकळ्या व हिरव्या बोंडांत गुलाबी अळी दिसल्यास कापसाचे उत्पादन घटते. कामगंध सापळे व वेळेवर फवारणीने बोंडांचे रक्षण होते.",
+    "summary_hi": "रोसेट फूल और हरे टिंडे में गुलाबी सुंडी पैदावार घटाती है। फेरोमोन ट्रैप व समय पर छिड़काव से सुरक्षा मिलती है।",
+    "actions_en": [
+      "Install 4–5 PBW pheromone traps/acre from 45 days after sowing (DAS) and check moth catches twice weekly.",
+      "Inspect 20 random flowers/green bolls; spray when >8 moths/trap for 3 consecutive nights or >10% rosette flowers appear.",
+      "Pick and destroy rosette flowers early. Apply Profenofos 50% EC (2 ml/L) or Emamectin Benzoate 5% SG (0.4 g/L) at flowering/boll setting.",
+      "Terminate crop timely before winter extension and shred stalks rather than stacking them near fields."
+    ],
+    "actions_mr": [
+      "लागवडीनंतर ४५ दिवसांनी एकरी ४–५ कामगंध सापळे लावा आणि आठवड्यातून दोनदा पतंग संख्या मोजा.",
+      "सलग ३ रात्री ८ पेक्षा जास्त पतंग किंवा १०% पेक्षा जास्त डोमकळ्या दिसताच फवारणी सुरू करा.",
+      "सुरुवातीच्या डोमकळ्या वेचून नष्ट करा; बोंड धारणेवर प्रोफेनोफॉस ५०% ईसी (२ मिली/लिटर) किंवा इमामेक्टिन बेंझोएट (०.४ ग्रॅम/लिटर) वापरा.",
+      "फरदड घेणे टाळा आणि कापसाच्या पऱ्हाट्या शेतात न साठवता कुट्टी करा."
+    ],
+    "actions_hi": [
+      "बुवाई के 45 दिन बाद प्रति एकड़ 4–5 फेरोमोन ट्रैप लगाएं और हफ्ते में दो बार पतंग संख्या जांचें।",
+      "लगातार 3 रात 8 से अधिक पतंग या 10% से ज्यादा रोसेट फूल दिखने पर छिड़काव करें।",
+      "रोसेट फूल तोड़कर नष्ट करें; टिंडे बनने पर प्रोफेनोफॉस 50% ईसी (2 मि.ली./लीटर) या इमामेक्टिन बेंजोएट (0.4 ग्राम/लीटर) छिड़कें।",
+      "अतिरिक्त फरदड़ लेने से बचें और फसल अवशेष खेत के पास ढेर न करें।"
+    ],
+    "dosage_note_en": "Avoid unnecessary tank-mixing of 3–4 insecticides; follow ICAR-CICR resistance management windows.",
+    "dosage_note_mr": "३–४ औषधे एकत्र मिसळून फवारू नका; ICAR-CICR च्या वेळापत्रकानुसार एकच योग्य औषध वापरा.",
+    "dosage_note_hi": "3–4 दवाइयों का टैंक-मिक्स न करें; ICAR-CICR के अनुसार एक उपयुक्त दवा चुनें।",
+    "body": "Pink Bollworm (Pectinophora gossypiella) is the key threat to Bt cotton in Jalgaon and Khandesh. Adult moths lay eggs on young bolls and squares; larvae seal entry holes and spin flower petals into characteristic rosette flowers ('domkali') before ruining lint and seeds inside green bolls. ICAR-CICR advises monitoring with 4 to 5 pheromone traps per acre starting at 45 days after sowing. Begin targeted spraying only at Economic Threshold Level (8 moths per trap per night for 3 consecutive nights, or 10 percent damaged flowers/bolls). Use Profenofos 50% EC (2 ml/L), Thiodicarb, or Emamectin Benzoate 5% SG (0.4 g/L) at peak boll setting, avoid prolonged ratoon/fardad crops, and shred stalks promptly after final picking."
+  },
+  {
+    "id": "cotton-sucking-pests",
+    "crop": "cotton",
+    "topic": "pest",
+    "source_org": "ICAR-CICR",
+    "source_title": "ICAR-CICR Advisory: Sucking Pests (Jassids, Aphids & Whitefly) in Cotton",
+    "url": "https://cicr.org.in/",
+    "tags": ["cotton", "sucking pest", "jassid", "aphid", "whitefly", "curling", "hopper burn", "flonicamid", "neem", "कापूस", "रस शोषण करणाऱ्या किडी", "तुडतुडे", "मावा", "पांढरी माशी", "फ्लोनिकॅमिड", "कपास", "रस चूसक कीट", "हरा तेला", "सफेद मक्खी"],
+    "title_en": "Cotton Sucking Pests (Jassids, Aphids, Whitefly)",
+    "title_mr": "कापसावरील तुडतुडे, मावा व पांढरी माशी नियंत्रण",
+    "title_hi": "कपास में रस चूसक कीट (हरा तेला, माहू, सफेद मक्खी)",
+    "summary_en": "Early sap-suckers curl cotton leaf edges yellow-red (hopper burn) and coat leaves with sticky honeydew. Neem sprays preserve helpful ladybugs.",
+    "summary_mr": "तुडतुडे व माव्यामुळे पानांच्या कडा पिवळसर-तांबूस होऊन खाली वळतात आणि चिकट द्रवामुळे काळी बुरशी येते.",
+    "summary_hi": "हरा तेला व माहू से पत्ती के किनारे पीले-लाल होकर मुड़ जाते हैं और चिपचिपा पदार्थ निकलता है।",
+    "actions_en": [
+      "First 45 days: prefer Neem Seed Kernel Extract (5%) or Neem Oil 1500 PPM (3–4 ml/L) to save beneficial predators.",
+      "Install yellow sticky traps (10–15/acre) for early whitefly detection.",
+      "If economic threshold is crossed (2 jassids/leaf or yellowing edges), spray Flonicamid 50% WG (0.3 g/L) or Dinotefuran 20% SG.",
+      "Check undersides of middle leaves early morning before deciding to spray."
+    ],
+    "actions_mr": [
+      "पहिले ४५ दिवस निंबोळी अर्क (५%) किंवा कडुनिंब तेल १५०० पीपीएम फवारून ढालकिड्यासारखे मित्रकीटक वाचवा.",
+      "पांढऱ्या माशीच्या निरीक्षणासाठी एकरी १०–१५ पिवळे चिकट सापळे लावा.",
+      "पानांच्या कडा पिवळ्या पडू लागल्यास फ्लोनिकॅमिड ५०% डब्ल्यूजी (Flonicamid — ०.३ ग्रॅम/लिटर) किंवा डिनोटेफ्युरॉन फवारा.",
+      "फवारणीचा निर्णय घेण्यापूर्वी सकाळी मधल्या पानांच्या खालची बाजू तपासा."
+    ],
+    "actions_hi": [
+      "पहले 45 दिन नीम अर्क (5%) या नीम तेल 1500 पीपीएम का छिड़काव कर मित्रकीट सुरक्षित रखें।",
+      "सफेद मक्खी की निगरानी हेतु प्रति एकड़ 10–15 पीले चिपचिपे जाल लगाएं।",
+      "आर्थिक क्षति स्तर पार होने पर फ्लोनिकामिड 50% डब्ल्यूजी (0.3 ग्राम/लीटर) या डाइनोटेफ्यूरान छिड़कें।",
+      "छिड़काव का फैसला करने से पहले सुबह पत्तियों की निचली सतह जांचें।"
+    ],
+    "dosage_note_en": "Avoid early acephate or pyrethroids that trigger secondary whitefly resurgence.",
+    "dosage_note_mr": "सुरुवातीच्या काळात तीव्र कीटकनाशके टाळा, त्यामुळे नंतर पांढरी माशी वाढत नाही.",
+    "dosage_note_hi": "शुरुआती अवस्था में तेज कीटनाशक न छिड़कें ताकि बाद में सफेद मक्खी न बढ़े।",
+    "body": "Cotton jassids (leafhoppers), aphids, and whiteflies suck phloem sap from undersides of leaves during vegetative and squaring phases. Jassid injury causes characteristic yellowing, reddening, and downward curling along leaf margins known as hopper burn, while heavy aphid and whitefly feeding leaves sticky honeydew attracting black sooty mold. ICAR-CICR recommends conserving natural enemies like ladybird beetles and lacewings in the first 45 days by spraying Neem Oil 1500 PPM (3 to 4 ml/L) or NSKE 5%. When leafhopper counts exceed 2 per leaf or curling begins, use selective sucking-pest chemistry such as Flonicamid 50% WG (0.3 g/L) or Dinotefuran 20% SG rather than disruptive broad-spectrum sprays."
+  },
+  {
+    "id": "cotton-reddening",
+    "crop": "cotton",
+    "topic": "nutrition",
+    "source_org": "KVK Jalgaon",
+    "source_title": "KVK Jalgaon & MPKV Advisory: Cotton Leaf Reddening (Laleya) Management",
+    "url": "https://kvk.icar.gov.in/",
+    "tags": ["cotton", "reddening", "laleya", "red leaves", "magnesium", "urea", "dap", "potash", "कापूस", "लाल्या", "लाल पाने", "मॅग्नेशियम सल्फेट", "युरिया", "कपास", "लाली", "लाल पत्तियां", "मैग्नीशियम"],
+    "title_en": "Cotton Leaf Reddening (Laleya) Management",
+    "title_mr": "कापसावरील लाल्या (पाने लाल पडणे) नियंत्रण",
+    "title_hi": "कपास में पत्तियों की लाली (लाल्या) प्रबंधन",
+    "summary_en": "Sudden reddening of cotton leaves during boll load and cool October nights signals Magnesium + Nitrogen starvation — NOT a pest or fungus.",
+    "summary_mr": "बोंड भरण्याच्या काळात व थंड रात्री कापसाची पाने लाल पडणे म्हणजे मॅग्नेशियम व नत्राची कमतरता आहे — रोग किंवा कीड नाही.",
+    "summary_hi": "टिंडे भरने के समय ठंडी रातों में कपास की पत्तियां लाल होना मैग्नीशियम व नाइट्रोजन की कमी है — कोई रोग नहीं।",
+    "actions_en": [
+      "Give 2 foliar sprays (15-day gap) of Magnesium Sulphate (MgSO₄ — 10 g/L) + Urea (10 g/L) or DAP (20 g/L).",
+      "Maintain adequate soil moisture at flowering and boll development — dry stress worsens reddening.",
+      "Apply split Potash and ensure drainage if sudden heavy post-monsoon rain waterlogs plots.",
+      "Inspect leaf undersides first only to rule out severe jassid hopper burn before treating as nutritional Laleya."
+    ],
+    "actions_mr": [
+      "बोंड भरताना १५ दिवसांच्या अंतराने मॅग्नेशियम सल्फेट (१० ग्रॅम/लिटर) + युरिया (१० ग्रॅम/लिटर) किंवा डीएपी (२० ग्रॅम/लिटर) च्या २ फवारण्या घ्या.",
+      "फुलोरा व बोंड धारणेच्या काळात जमिनीत पुरेसा ओलावा टिकवून ठेवा.",
+      "पावसानंतर पाण्याचा निचरा चांगला ठेवा व पालाशचा संतुलित वापर करा.",
+      "फक्त तुडतुड्यांचा (Jassids) प्रादुर्भाव नसल्याची खात्री करण्यासाठी पानांची खालची बाजू तपासा."
+    ],
+    "actions_hi": [
+      "टिंडे भरते समय 15 दिन के अंतर पर मैग्नीशियम सल्फेट (10 ग्राम/लीटर) + यूरिया (10 ग्राम/लीटर) या डीएपी के 2 छिड़काव करें।",
+      "फूल व टिंडे बनने पर खेत में पर्याप्त नमी बनाए रखें।",
+      "बारिश के बाद जल निकासी सुधारें और संतुलित पोटाश दें।",
+      "पहले पत्ती के नीचे जांचें कि हरा तेला (जैसिड) तो नहीं है।"
+    ],
+    "dosage_note_en": "Spray early morning or late evening on non-wilted leaves to avoid leaf scorching.",
+    "dosage_note_mr": "पानांवर करप्याचा चट्टा बसू नये म्हणून सकाळी किंवा संध्याकाळी थंड वेळेत फवारणी करा.",
+    "dosage_note_hi": "पत्तियों को जलने से बचाने के लिए सुबह या शाम को ही छिड़काव करें।",
+    "body": "Cotton leaf reddening (locally called Laleya in Jalgaon and Khandesh) typically strikes during peak boll development when cool night temperatures coincide with bright sunny days and soil moisture stress. The heavy boll load draws Magnesium and Nitrogen rapidly out of leaves, causing anthocyanin pigments to turn foliage brick-red and drop prematurely. First check leaf undersides to distinguish true Laleya from jassid hopper burn. For nutritional reddening, give 2 foliar sprays at 15-day intervals using Magnesium Sulphate (10 g/L) combined with Urea (10 g/L) or filtered 2 percent DAP solution, alongside uniform irrigation and balanced Potash."
+  },
+  {
+    "id": "maize-fall-armyworm",
+    "crop": "maize",
+    "topic": "pest",
+    "source_org": "ICAR-IIMR",
+    "source_title": "ICAR-IIMR Advisory: Fall Armyworm (FAW) Management in Maize",
+    "url": "https://iimr.icar.gov.in/",
+    "tags": ["maize", "corn", "fall armyworm", "faw", "lashkari ali", "whorl damage", "sawdust", "emamectin", "chlorantraniliprole", "मका", "लष्करी अळी", "पोंगा", "इमामेक्टिन", "मक्का", "फॉल आर्मीवर्म", "सैनिक कीट"],
+    "title_en": "Fall Armyworm (FAW) Control in Maize",
+    "title_mr": "मक्यावरील लष्करी अळी (Fall Armyworm) नियंत्रण",
+    "title_hi": "मक्का में फॉल आर्मीवर्म (सैनिक कीट) नियंत्रण",
+    "summary_en": "Ragged shot-holes and sawdust-like frass inside the central whorl indicate Fall Armyworm. Spray directly into the whorl in early morning or evening.",
+    "summary_mr": "मक्याच्या पोंग्यात भुसा आणि पानांवर लांबट छिद्रे दिसल्यास ही लष्करी अळी आहे. थेट पोंग्यात अचूक फवारणी गरजेची असते.",
+    "summary_hi": "गाभे में बुरादा और पत्तियों पर छेद फॉल आर्मीवर्म की पहचान हैं। सीधे गाभे में सुबह या शाम को छिड़काव करें।",
+    "actions_en": [
+      "Install 5 pheromone traps/acre immediately after germination and scout whorls every 5 days.",
+      "Early stage (5–10% damage): apply Neem Oil / Azadirachtin 1500 PPM (5 ml/L) directly into whorls or sand + lime pinch.",
+      "Moderate/high stage (>10% whorl damage): spray Emamectin Benzoate 5% SG (0.4 g/L) OR Chlorantraniliprole 18.5% SC (0.4 ml/L) directly into central whorl.",
+      "Spray early morning or late evening when larvae move up inside the funnel."
+    ],
+    "actions_mr": [
+      "उगवणीनंतर लगेच एकरी ५ कामगंध सापळे लावा आणि दर ५ दिवसांनी पोंग्यांची तपासणी करा.",
+      "सुरुवातीला (५–१०% नुकसान): ॲझाडिरेक्टिन १५०० पीपीएम (५ मिली/लिटर) थेट पोंग्यात फवारा किंवा माती + चुना पोंग्यात टाका.",
+      "जास्त प्रादुर्भाव (>१०% पोंगे खराब): इमामेक्टिन बेंझोएट ५% एसजी (०.४ ग्रॅम/लिटर) किंवा क्लोरँट्रानिलीप्रोल १८.५% एससी (०.४ मिली/लिटर) थेट पोंग्यात फवारा.",
+      "अळी पोंग्यात वर येणाऱ्या सकाळच्या किंवा संध्याकाळच्या वेळेतच फवारणी करा."
+    ],
+    "actions_hi": [
+      "अंकुरण के बाद प्रति एकड़ 5 फेरोमोन ट्रैप लगाएं और हर 5 दिन में गाभे की जांच करें।",
+      "शुरुआती प्रकोप (5–10%): एजाडिरेक्टिन 1500 पीपीएम (5 मि.ली./लीटर) सीधे गाभे में छिड़कें।",
+      "अधिक प्रकोप (>10%): इमामेक्टिन बेंजोएट 5% एसजी (0.4 ग्राम/लीटर) या क्लोरएन्ट्रानिलीप्रोल 18.5% एससी (0.4 मि.ली./लीटर) सीधे गाभे में डालें।",
+      "सुबह या शाम को छिड़काव करें जब इल्ली गाभे के ऊपर सक्रिय हो।"
+    ],
+    "dosage_note_en": "Keep nozzle close to the central leaf funnel so liquid reaches larvae hiding inside.",
+    "dosage_note_mr": "नोझल पोंग्याच्या जवळ धरून फवारणी करा, तरच औषध आतल्या अळीपर्यंत पोहोचते.",
+    "dosage_note_hi": "नोजल को गाभे के पास रखकर छिड़काव करें ताकि दवा इल्ली तक पहुंचे।",
+    "body": "Fall Armyworm (Spodoptera frugiperda) is a destructive migratory pest of maize across Jalgaon. Young larvae scrape green leaf tissue leaving silvery window-panes, while older larvae chew ragged shot-holes and leave moist sawdust-like frass packed tightly inside the central whorl. An inverted Y-shaped marking on the head capsule helps confirm identity. ICAR-IIMR recommends 5 pheromone traps per acre and regular scouting. For low early infestations (5–10 percent), whorl application of Azadirachtin 1500 PPM (5 ml/L) suppresses young larvae cheaply. Above 10 percent damage, direct Emamectin Benzoate 5% SG (0.4 g/L) or Chlorantraniliprole 18.5% SC (0.4 ml/L) straight into the whorl during cool morning or evening hours."
+  },
+  {
+    "id": "maize-irrigation-zinc",
+    "crop": "maize",
+    "topic": "nutrition",
+    "source_org": "ICAR-IIMR",
+    "source_title": "ICAR-IIMR Guide: Critical Irrigation Stages & Zinc Nutrition in Maize",
+    "url": "https://iimr.icar.gov.in/",
+    "tags": ["maize", "corn", "zinc", "urea", "irrigation", "tasseling", "silking", "yellow bands", "मका", "झिंक", "पाणी व्यवस्थापन", "तुरे", "युरिया", "मक्का", "जिंक", "सिंचाई"],
+    "title_en": "Maize Critical Irrigation & Zinc Nutrition",
+    "title_mr": "मका पाणी व्यवस्थापन व झिंक कमतरता उपाय",
+    "title_hi": "मक्का सिंचाई अवस्थाएं व जिंक पोषण प्रबंधन",
+    "summary_en": "Protect knee-high, tasseling, and grain-filling irrigations from drought stress, and correct broad white-yellow leaf bands with Zinc Sulphate.",
+    "summary_mr": "गुडघाभर उंची, तुरे बाहेर पडताना आणि दाणे भरताना पाण्याचा ताण देऊ नका; पानांवर पांढरट-पिवळे पट्टे झिंकच्या कमतरतेचे लक्षण आहेत.",
+    "summary_hi": "घुटने तक ऊंचाई, मंजरी निकलने व दाना भरने पर सिंचाई न चूकें; सफेद-पीली धारियां जिंक की कमी बताती हैं।",
+    "actions_en": [
+      "Never miss irrigation at 4 critical stages: seedling/establishment, knee-high (30–35 DAS), tasseling/silking (55–65 DAS), and grain filling.",
+      "Split Urea top-dressing into two equal doses: knee-high stage and just before tasseling.",
+      "If pale white-yellow broad bands appear near the midrib on young leaves, apply Zinc Sulphate 21% (10 kg/acre basal) or foliar ZnSO₄ (5 g/L + lime 2.5 g/L).",
+      "Drain standing water rapidly — maize roots suffer sharply from >48 hours of waterlogging."
+    ],
+    "actions_mr": [
+      "या ४ नाजूक टप्प्यांवर पाणी अजिबात चुकवू नका: उगवण, गुडघाभर उंची (३०–३५ दिवस), तुरे/कणीस बाहेर पडताना (५५–६५ दिवस) आणि दाणे भरताना.",
+      "युरियाची मात्रा दोन समान हप्त्यांत द्या: गुडघाभर उंचीवर आणि तुरे येण्यापूर्वी.",
+      "कोवळ्या पानांच्या मध्यशिरेजवळ पांढरट-पिवळे रुंद पट्टे दिसल्यास झिंक सल्फेट (५ ग्रॅम/लिटर + चुना २.५ ग्रॅम/लिटर) फवारा.",
+      "मक्याच्या शेतात ४८ तासांपेक्षा जास्त पाणी साचू देऊ नका; लगेच निचरा करा."
+    ],
+    "actions_hi": [
+      "इन 4 संवेदनशील अवस्थाओं पर सिंचाई न चूकें: अंकुरण, घुटने तक ऊंचाई (30–35 दिन), मंजरी/सिल्किंग (55–65 दिन) और दाना भराव।",
+      "यूरिया की खुराक दो बराबर हिस्सों में दें: घुटने तक ऊंचाई और मंजरी से पहले।",
+      "नई पत्तियों में मध्यशिरा के पास सफेद-पीली चौड़ी धारियां दिखने पर जिंक सल्फेट (5 ग्राम/लीटर + चूना 2.5 ग्राम/लीटर) छिड़कें।",
+      "खेत में 48 घंटे से ज्यादा पानी न भरने दें; तुरंत निकासी करें।"
+    ],
+    "dosage_note_en": "Always neutralize foliar Zinc Sulphate with half the weight of slaked lime to prevent leaf burn.",
+    "dosage_note_mr": "पाने करपू नयेत म्हणून झिंक सल्फेट फवारणीत त्याच्या अर्ध्या प्रमाणात विरघळलेला चुना नक्की मिसळा.",
+    "dosage_note_hi": "पत्ती जलने से बचाने के लिए जिंक सल्फेट घोल में आधा चूना जरूर मिलाएं।",
+    "body": "Maize yield depends heavily on avoiding moisture stress during flowering (tasseling and silking) and early grain filling. Even a few days of wilting during silking disrupts pollination and causes barren cob tips. Split nitrogen fertilizer evenly between basal, knee-high (30–35 days), and pre-tasseling stages. Maharashtra black soils frequently show Zinc deficiency visible as broad pale-yellow to white bands on both sides of the midrib of emerging leaves. Correct with soil application of Zinc Sulphate 21% (10 kg/acre) or a foliar spray of Zinc Sulphate (5 g/L) neutralized with slaked lime (2.5 g/L). Conversely, ensure quick drainage because maize tolerates neither drought nor prolonged waterlogging."
+  }
+]

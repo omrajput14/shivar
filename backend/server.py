@@ -5,7 +5,9 @@ Endpoints:
     GET /weather?lat=20.46&lon=75.01&lang=mr
     GET /mandi?crop=banana&lang=mr&search=...&state=...&sort=price|distance
     GET /mandi/history?crop=banana&market=Yawal&state=Maharashtra&variety=...&days=30
+    GET /api/knowledge/pack?lang=mr|hi|en&crop=all|banana|onion|tomato|cotton|maize
     POST /api/scan  (application/json: image_base64, note?, lang? OR multipart/form-data: image, note?, lang?)
+    POST /api/ask   (application/json: question, crop?, lang?)
     OPTIONS /api/scan
 
 Run:
@@ -26,6 +28,7 @@ import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
 import price_history  # noqa: E402
+import rag  # noqa: E402
 import scanner  # noqa: E402
 import weather  # noqa: E402
 
@@ -230,6 +233,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path == "/api/ask":
+            try:
+                body = self._read_request_body(64 * 1024)
+                payload = json.loads(body.decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise scanner.ScanError(400, "invalid_request", "invalid JSON body")
+                question = str(payload.get("question") or "")
+                crop = payload.get("crop")
+                lang = str(payload.get("lang") or scanner.DEFAULT_LANG).strip().lower()
+                result = rag.ask_agronomist(question=question, crop=crop, lang=lang)
+                self._send(200, result)
+            except scanner.ScanError as e:
+                self._send(e.status, {"error": e.code, "message": e.message})
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self._send(400, {"error": "invalid_request", "message": scanner.msg("invalid_request")})
+            except Exception as e:
+                print(f"[ask] unexpected error: {e!r}", file=sys.stderr, flush=True)
+                self._send(502, {"error": "upstream_error", "message": scanner.msg("upstream_error")})
+            return
+
         if u.path != "/api/scan":
             return self._send(404, {"error": "not_found", "message": "not found"})
 
@@ -313,6 +336,12 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         pass
                 self._send(200, hist)
+            elif u.path == "/api/knowledge/pack":
+                lang = q.get("lang", "mr")
+                if lang not in names.LANGS:
+                    return self._send(400, {"error": "lang must be en, hi, or mr"})
+                crop = q.get("crop")
+                self._send(200, rag.get_knowledge_pack(lang=lang, crop=crop))
             else:
                 self._send(404, {"error": "not found"})
         except Exception as e:

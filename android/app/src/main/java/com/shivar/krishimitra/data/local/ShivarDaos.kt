@@ -122,3 +122,15 @@ interface PriceAlertDao {
     @Query("DELETE FROM price_alerts WHERE id = :id")
     suspend fun deleteById(id: String)
 }
+
+@Dao
+interface KnowledgePackDao {
+    @Query("SELECT * FROM knowledge_pack WHERE lang = :lang LIMIT 1")
+    suspend fun get(lang: String): KnowledgePackEntity?
+
+    @Query("SELECT * FROM knowledge_pack WHERE lang = :lang LIMIT 1")
+    fun observe(lang: String): Flow<KnowledgePackEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: KnowledgePackEntity)
+}
