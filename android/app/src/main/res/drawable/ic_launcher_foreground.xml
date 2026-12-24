@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Emerald badge container -->
+    <path
+        android:fillColor="#15803D"
+        android:pathData="M34,26h40a8,8 0,0 1,8 8v40a8,8 0,0 1,-8 8h-40a8,8 0,0 1,-8 -8v-40a8,8 0,0 1,8 -8z" />
+    <!-- Lower furrow line -->
+    <path
+        android:pathData="M34,68C43,60 53,56 74,56"
+        android:strokeWidth="6"
+        android:strokeColor="#99FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Middle furrow line -->
+    <path
+        android:pathData="M34,54C43,46 53,42 74,42"
+        android:strokeWidth="6"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Golden top leaf/horizon line -->
+    <path
+        android:pathData="M42,40C48,35 56,33 67,33"
+        android:strokeWidth="5.5"
+        android:strokeColor="#FCD34D"
+        android:strokeLineCap="round" />
+</vector>

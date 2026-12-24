@@ -2,10 +2,5 @@
 __pycache__/
 backend/.cache/
 backend/.venv/
-mobile/node_modules/
-mobile/.expo/
-mobile/android/
-mobile/ios/
-mobile/dist/
 .DS_Store
 *.pyc

@@ -6,9 +6,12 @@ in Marathi (mr), Hindi (hi), or English (en).
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import io
 import json
 import os
+import sys
 from email.parser import BytesParser
 from email.policy import default as email_default_policy
 from pathlib import Path
@@ -22,16 +25,18 @@ from pydantic import BaseModel, Field, ValidationError
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_MULTIPART_BYTES = MAX_IMAGE_BYTES + 1024 * 1024  # 11 MB envelope limit
+MAX_JSON_BODY_BYTES = 15 * 1024 * 1024  # 15 MB raw JSON envelope limit (base64 overhead)
 MAX_NOTE_CHARS = 500
 MAX_IMAGE_WIDTH = 1024
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 ALLOWED_LANGS = ("mr", "hi", "en")
 DEFAULT_LANG = "mr"
-DEFAULT_MODEL = "gemini-3.8-flash"
-FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash")
 REQUEST_TIMEOUT_MS = 30_000
 
 PlantHealth = Literal["Healthy", "Mild Issue", "Serious Issue"]
+ConfidenceLevel = Literal["High", "Medium", "Low"]
 
 
 class PlantScanResult(BaseModel):
@@ -39,6 +44,11 @@ class PlantScanResult(BaseModel):
 
     crop_name: str
     plant_health: PlantHealth
+    confidence_pct: int
+    confidence_level: ConfidenceLevel
+    uncertainty_note: str
+    diagnosis: str
+    why_it_happened: str
     problem: str
     water_advice: str
     fertilizer_advice: str
@@ -65,34 +75,79 @@ class PlantScanInternal(BaseModel):
             '"Healthy", "Mild Issue", or "Serious Issue".'
         )
     )
+    confidence_pct: int = Field(
+        ge=0,
+        le=100,
+        description=(
+            "Honest 0 to 100 confidence score for this diagnosis based on photo clarity, "
+            "lighting, how much of the plant is visible, and how distinctive the symptoms are. "
+            "Never blindly output 95-100 on partial, blurry, or ambiguous photos."
+        ),
+    )
+    uncertainty_note: str = Field(
+        description=(
+            "One short plain-language sentence in the requested language. "
+            "If confidence >= 80, give 1 quick physical field check to confirm the diagnosis "
+            "(e.g., check leaf undersides or cut stem). If confidence < 80, clearly state one "
+            "possible alternative cause and what closer/clearer photo angle would improve accuracy."
+        ),
+    )
+    diagnosis: str = Field(
+        description=(
+            "Specific name of the most likely disease, pest, or nutrient deficiency in the "
+            "requested language WITH the widely recognized English/agro-shop name in parentheses. "
+            'Examples: "सिगाटोका करपा (Sigatoka Leaf Spot — बुरशीजन्य रोग)", '
+            '"फुलकिडे (Thrips)", "पोटॅशची कमतरता (Potash Deficiency)", '
+            'or "निरोगी पीक (Healthy)" when healthy. '
+            "NEVER merely describe colors or spots."
+        )
+    )
+    why_it_happened: str = Field(
+        description=(
+            "1 to 2 plain sentences explaining the root cause (fungus, bacteria, virus, insect, "
+            "waterlogging, or nutrient shortage) and the exact field or weather triggers that "
+            "caused it to start and spread (e.g., morning dew, high humidity, wet foliage, "
+            "infected old leaves, poor drainage, or dry heat)."
+        )
+    )
     problem: str = Field(
         description=(
-            "One short plain-language sentence describing the main problem visible "
-            "(or confirming the plant looks healthy). Zero scientific jargon."
+            "1 to 2 plain sentences explaining what this diagnosed issue is doing to the plant "
+            "and the crop yield or quality risk if left untreated. "
+            "NEVER just repeat visible symptoms like 'black and yellow spots on leaves'."
         )
     )
     water_advice: str = Field(
         description=(
-            "State clearly whether watering looks too low, too high, or okay, "
-            "followed by one simple instruction."
+            "Specific watering guidance tied directly to the diagnosed issue "
+            "(e.g., stop overhead watering and avoid wet foliage for fungal spots, "
+            "or improve drainage for wilt/root rot), followed by one clear action."
         )
     )
     fertilizer_advice: str = Field(
         description=(
-            "Simple suggestion using everyday inputs like Urea, DAP, Potash, "
-            "organic compost/FYM, or clearly say none needed right now."
+            "Specific nutrition guidance tied directly to the diagnosed issue "
+            "(e.g., avoid excess Urea/Nitrogen during fungal attack; apply Potash / 00:00:50 "
+            "or balanced micronutrients to build resistance, or name the exact deficient nutrient)."
         )
     )
     treatment_steps: list[str] = Field(
         description=(
-            "2 to 3 short, practical steps in order: immediate action, "
-            "organic/low-cost option, and standard spray/care option if needed."
+            "3 to 4 concrete, practical steps in order: "
+            "1) Immediate field action to stop spread right now (e.g., cut and remove heavily infected lower leaves away from the field, improve airflow/drainage). "
+            "2) Specific proven Krishi Seva Kendra spray/medicine — MUST name concrete standard active ingredients used in Indian farming for this exact issue "
+            "(e.g., Propiconazole 25% EC, Mancozeb 75% WP, Carbendazim + Mancozeb, Copper Oxychloride, Imidacloprid, Spinosad, Sulphur, etc. with English active name in parentheses so the farmer can match the bottle label), "
+            "plus when to spray (cool morning/evening, add sticker on waxy leaves like banana) and repeat interval (10–14 days). "
+            "NEVER write vague advice like 'ask shopkeeper for a fungicide' without naming the specific active ingredient(s). "
+            "3) Proven biological/organic option used in real farming (e.g., Neem Oil 1500–3000 PPM, Trichoderma viride, Pseudomonas fluorescens, Bordeaux mixture, sticky traps). "
+            "Avoid unproven folk advice like buttermilk or cow urine for severe diseases. "
+            "4) Prevention step to protect new leaves and nearby healthy plants."
         )
     )
     safety_note: str = Field(
         description=(
-            "Short reminder to confirm the exact dosage at the local "
-            "Krishi Seva Kendra before applying any spray or chemical."
+            "Short reminder to confirm exact per-liter dosage, spray waiting period, "
+            "and protective gear at the local Krishi Seva Kendra before applying any spray."
         )
     )
 
@@ -172,35 +227,52 @@ _MESSAGES: dict[str, dict[str, str]] = {
 
 _LANGUAGE_INSTRUCTIONS = {
     "mr": (
-        "Write ALL human-readable fields (crop_name, problem, water_advice, "
-        "fertilizer_advice, treatment_steps, safety_note) in very simple, everyday "
-        "Marathi (मराठी) that a farmer uses in daily speech."
+        "Write ALL human-readable fields (crop_name, diagnosis, uncertainty_note, why_it_happened, problem, "
+        "water_advice, fertilizer_advice, treatment_steps, safety_note) in simple, direct, "
+        "everyday Marathi (मराठी) spoken by farmers, keeping recognized English disease and "
+        "active-ingredient names in parentheses so the farmer can match them at the Krishi Seva Kendra."
     ),
     "hi": (
-        "Write ALL human-readable fields (crop_name, problem, water_advice, "
-        "fertilizer_advice, treatment_steps, safety_note) in very simple, everyday "
-        "Hindi (हिन्दी) that a farmer uses in daily speech."
+        "Write ALL human-readable fields (crop_name, diagnosis, uncertainty_note, why_it_happened, problem, "
+        "water_advice, fertilizer_advice, treatment_steps, safety_note) in simple, direct, "
+        "everyday Hindi (हिन्दी) spoken by farmers, keeping recognized English disease and "
+        "active-ingredient names in parentheses so the farmer can match them at the Krishi Seva Kendra."
     ),
     "en": (
-        "Write ALL human-readable fields (crop_name, problem, water_advice, "
-        "fertilizer_advice, treatment_steps, safety_note) in very simple, everyday "
-        "English."
+        "Write ALL human-readable fields (crop_name, diagnosis, uncertainty_note, why_it_happened, problem, "
+        "water_advice, fertilizer_advice, treatment_steps, safety_note) in simple, direct, "
+        "everyday English."
     ),
 }
 
 _DEFAULT_SAFETY_NOTE = {
-    "mr": "कोणतीही फवारणी किंवा औषध वापरण्यापूर्वी जवळच्या कृषी सेवा केंद्रात अचूक प्रमाण तपासा.",
-    "hi": "कोई भी छिड़काव या दवा उपयोग करने से पहले नजदीकी कृषि सेवा केंद्र से सही मात्रा की पुष्टि करें।",
-    "en": "Please confirm the exact dosage at your local Krishi Seva Kendra before applying any spray or chemical.",
+    "mr": "कोणतीही फवारणी करण्यापूर्वी जवळच्या कृषी सेवा केंद्रात प्रति लिटर अचूक प्रमाण, सुरक्षिततेची साधने आणि काढणीपूर्वीचा कालावधी (waiting period) तपासा.",
+    "hi": "कोई भी छिड़काव करने से पहले नजदीकी कृषि सेवा केंद्र से प्रति लीटर सही मात्रा, सुरक्षा उपाय और तुड़ाई से पहले का समय (waiting period) जरूर पूछें।",
+    "en": "Confirm the exact per-liter dosage, protective gear, and pre-harvest waiting period at your local Krishi Seva Kendra before spraying.",
 }
 
 _SYSTEM_INSTRUCTION = (
-    "You are a helpful farm advisor assisting Indian smallholder farmers. "
-    "Inspect the WHOLE plant visible in the photo — leaves (top and lower), "
-    "stem/branches, fruits/flowers if any, AND visible soil/moisture around the base — "
-    "not just a single leaf. "
-    "Use ZERO scientific jargon, ZERO Latin crop/disease names, and NO textbook terminology. "
-    "Keep every field short, direct, and easy to understand when read aloud. "
+    "You are an experienced Maharashtra / Indian agricultural extension officer (Agronomist) "
+    "advising smallholder farmers. "
+    "Inspect ALL visible parts of the plant in the photo — leaves (upper and lower), lesions/spots, "
+    "stem/branches, fruits/flowers if any, AND visible soil/moisture around the base. "
+    "NEVER just describe what the farmer can already see in the photo (for example, do NOT say "
+    "'there are black and yellow spots on the leaf' as the diagnosis or problem). "
+    "Always identify the actual disease, pest, or nutrient deficiency in `diagnosis` with the "
+    "commonly recognized English/agro-shop name in parentheses, give an honest `confidence_pct` "
+    "(never inflate to 95-100 on partial or blurry shots) and practical `uncertainty_note` "
+    "(field check if >= 80, or alternative cause + better photo tip if < 80), explain WHY it happened and how it "
+    "spreads in `why_it_happened`, explain what it does to the plant and yield risk in `problem`, "
+    "and give concrete, actionable Indian Krishi Seva Kendra treatments in `treatment_steps` naming "
+    "real active ingredients (e.g., Propiconazole 25% EC, Mancozeb 75% WP, Carbendazim + Mancozeb, "
+    "Copper Oxychloride, Imidacloprid, Spinosad, Sulphur, etc.), spray timing, sticker tip for waxy "
+    "leaves like banana, and repeat interval (10–14 days). "
+    "Use proven biological/organic options (Neem Oil 1500–3000 PPM, Trichoderma viride, "
+    "Pseudomonas fluorescens, Bordeaux mixture, sticky traps) and AVOID unproven folk advice like "
+    "buttermilk or cow urine for serious diseases. "
+    "Keep every field crisp, practical, and easy to understand when read aloud. "
+    "Avoid unnecessary Latin scientific names, but DO keep real disease names and active-ingredient "
+    "names that farmers can actually ask for at an agro shop. "
     "If the image is NOT a real plant/crop, or is too blurry, dark, or unclear to safely assess, "
     "set is_plant=false. "
     "Even when responding in Marathi or Hindi, keep plant_health strictly as one of the exact "
@@ -308,6 +380,61 @@ def parse_multipart_form(
     return image_bytes, note, lang
 
 
+def parse_json_scan_request(body: bytes) -> tuple[Optional[bytes], str, str]:
+    """Parse application/json scan body ({image_base64, note?, lang?}).
+
+    Returns (image_bytes, note, lang).
+    """
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        raise ScanError(400, "invalid_request", msg("invalid_request"))
+
+    if not isinstance(payload, dict):
+        raise ScanError(400, "invalid_request", msg("invalid_request"))
+
+    lang = DEFAULT_LANG
+    raw_lang = payload.get("lang")
+    if raw_lang is not None:
+        if not isinstance(raw_lang, str):
+            raise ScanError(400, "invalid_lang", msg("invalid_lang", DEFAULT_LANG))
+        norm_lang = raw_lang.strip().lower()
+        if norm_lang:
+            if norm_lang not in ALLOWED_LANGS:
+                raise ScanError(400, "invalid_lang", msg("invalid_lang", DEFAULT_LANG))
+            lang = norm_lang
+
+    raw_note = payload.get("note")
+    note = "" if raw_note is None else str(raw_note).strip()
+    if len(note) > MAX_NOTE_CHARS:
+        note = note[:MAX_NOTE_CHARS]
+
+    raw_b64 = payload.get("image_base64")
+    if not isinstance(raw_b64, str) or not raw_b64.strip():
+        return None, note, lang
+
+    cleaned = raw_b64.strip()
+    if cleaned.lower().startswith("data:"):
+        comma_idx = cleaned.find(",")
+        if comma_idx == -1 or ";base64" not in cleaned[:comma_idx].lower():
+            raise ScanError(400, "invalid_image", msg("invalid_image", lang))
+        cleaned = cleaned[comma_idx + 1 :]
+
+    cleaned = "".join(cleaned.split())
+    if not cleaned:
+        return None, note, lang
+
+    try:
+        image_bytes = base64.b64decode(cleaned, validate=True)
+    except (ValueError, binascii.Error):
+        raise ScanError(400, "invalid_image", msg("invalid_image", lang))
+
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise ScanError(413, "image_too_large", msg("image_too_large", lang))
+
+    return image_bytes, note, lang
+
+
 def validate_and_prepare_image(image_bytes: Optional[bytes], lang: str = DEFAULT_LANG) -> bytes:
     """Validate uploaded image bytes with Pillow and return RGB JPEG (max 1024px wide)."""
     if not image_bytes:
@@ -353,8 +480,8 @@ def validate_and_prepare_image(image_bytes: Optional[bytes], lang: str = DEFAULT
 def _build_user_prompt(note: str, lang: str) -> str:
     lines = [
         _LANGUAGE_INSTRUCTIONS[lang],
-        "Examine the entire plant in this photo: leaves, stem, visible fruits/flowers, and soil.",
-        "Return practical, simple advice for water, fertilizer/inputs, 2–3 treatment steps, and a short Krishi Seva Kendra safety reminder.",
+        "Diagnose the real disease, pest, or nutrient deficiency visible in this plant photo (inspect leaves, lesions, stem, fruits/flowers, and soil).",
+        "Do NOT merely describe visible spot colors. Tell the farmer: (1) exact diagnosis with agro-shop English name in parentheses, (2) why it happened and what conditions spread it, (3) impact on crop/yield if untreated, (4) issue-specific water and fertilizer advice, and (5) 3–4 concrete steps including proven Krishi Seva Kendra active ingredients, spray timing/repeat interval, a proven organic/bio option, and prevention.",
     ]
     if note:
         lines.append(
@@ -428,6 +555,7 @@ def scan_plant(
     ]
 
     response = None
+    used_model = model
     last_error: Optional[ScanError] = None
     for candidate in candidates:
         try:
@@ -436,6 +564,7 @@ def scan_plant(
                 contents=contents,
                 config=config,
             )
+            used_model = candidate
             last_error = None
             break
         except genai_errors.ClientError as e:
@@ -458,7 +587,8 @@ def scan_plant(
             raise ScanError(502, "upstream_error", msg("upstream_error", lang))
         except Exception as e:
             if _is_timeout_error(e):
-                raise ScanError(503, "timeout", msg("timeout", lang))
+                last_error = ScanError(503, "timeout", msg("timeout", lang))
+                continue
             raise ScanError(502, "upstream_error", msg("upstream_error", lang))
 
     if last_error is not None or response is None:
@@ -474,16 +604,28 @@ def scan_plant(
     if not internal.is_plant:
         raise ScanError(400, "not_a_plant", msg("not_a_plant", lang))
 
-    steps = [s.strip() for s in internal.treatment_steps if s and s.strip()][:3]
+    steps = [s.strip() for s in internal.treatment_steps if s and s.strip()][:4]
     safety = internal.safety_note.strip() or _DEFAULT_SAFETY_NOTE[lang]
+    conf = max(0, min(100, int(round(internal.confidence_pct))))
+    conf_level: ConfidenceLevel = "High" if conf >= 80 else ("Medium" if conf >= 55 else "Low")
 
     result = PlantScanResult(
         crop_name=internal.crop_name.strip(),
         plant_health=internal.plant_health,
+        confidence_pct=conf,
+        confidence_level=conf_level,
+        uncertainty_note=internal.uncertainty_note.strip(),
+        diagnosis=internal.diagnosis.strip(),
+        why_it_happened=internal.why_it_happened.strip(),
         problem=internal.problem.strip(),
         water_advice=internal.water_advice.strip(),
         fertilizer_advice=internal.fertilizer_advice.strip(),
         treatment_steps=steps,
         safety_note=safety,
+    )
+    print(
+        f"[scan] model={used_model} lang={lang} health={result.plant_health} conf={conf}%",
+        file=sys.stderr,
+        flush=True,
     )
     return result.model_dump()

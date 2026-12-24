@@ -5,6 +5,7 @@ Run with:
 """
 from __future__ import annotations
 
+import base64
 import io
 import json
 import os
@@ -28,6 +29,11 @@ import server  # noqa: E402
 EXPECTED_KEYS = {
     "crop_name",
     "plant_health",
+    "confidence_pct",
+    "confidence_level",
+    "uncertainty_note",
+    "diagnosis",
+    "why_it_happened",
     "problem",
     "water_advice",
     "fertilizer_advice",
@@ -151,26 +157,35 @@ class ScanEndpointTests(unittest.TestCase):
                 "is_plant": True,
                 "crop_name": "केळी",
                 "plant_health": "Mild Issue",
-                "problem": "खालची पाने थोडी पिवळी पडली आहेत आणि माती कोरडी आहे.",
-                "water_advice": "पाणी कमी आहे; आज संध्याकाळी मुळांजवळ हलके पाणी द्या.",
-                "fertilizer_advice": "थोड्या प्रमाणात युरिया किंवा चांगले कुजलेले शेणखत द्या.",
+                "confidence_pct": 86,
+                "uncertainty_note": "खालच्या पानांची खालची बाजू तपासून खात्री करा.",
+                "diagnosis": "सिगाटोका करपा (Sigatoka Leaf Spot — बुरशीजन्य रोग)",
+                "why_it_happened": "सकाळचे दव, जास्त आर्द्रता आणि जुन्या रोगट पानांमधून ही बुरशी पसरते.",
+                "problem": "हा रोग लवकर न थांबवल्यास पाने सुकतात आणि घडाचे वजन व दर्जा कमी होतो.",
+                "water_advice": "पाणी कमी आहे; मुळांजवळ ठिबकने हलके पाणी द्या, पानांवर पाणी उडू देऊ नका.",
+                "fertilizer_advice": "जास्त युरिया टाळा आणि प्रतिकारशक्तीसाठी पोटॅश (00:00:50) द्या.",
                 "treatment_steps": [
-                    "खराब झालेली जुनी पाने काढून टाका.",
-                    "कडुलिंबाच्या तेलाची हलकी फवारणी करा.",
-                    "वाढ थांबल्यास कृषी केंद्राच्या सल्ल्याने फवारणी घ्या.",
+                    "खराब झालेली जुनी पाने कापून शेताबाहेर नष्ट करा.",
+                    "प्रोपिकोनाझोल २५% ईसी (Propiconazole 25% EC) किंवा मॅन्कोझेब (Mancozeb 75% WP) स्टिकरसह १०–१४ दिवसांनी फवारा.",
+                    "जैविक उपाय म्हणून कडुलिंबाचे तेल (Neem Oil 1500 PPM) वापरा.",
+                    "हवा खेळती राहण्यासाठी रोगट फांद्या व तण काढून टाका.",
                 ],
-                "safety_note": "कोणत्याही फवारणीपूर्वी जवळच्या कृषी सेवा केंद्रात अचूक प्रमाण तपासा.",
+                "safety_note": "कोणत्याही फवारणीपूर्वी जवळच्या कृषी सेवा केंद्रात प्रति लिटर अचूक प्रमाण तपासा.",
             },
             "hi": {
                 "is_plant": True,
                 "crop_name": "केला",
                 "plant_health": "Healthy",
-                "problem": "पूरा पौधा स्वस्थ और हरा दिख रहा है।",
+                "confidence_pct": 90,
+                "uncertainty_note": "पत्तों के नीचे कीड़ों की हल्की जांच कर लें।",
+                "diagnosis": "स्वस्थ फसल (Healthy)",
+                "why_it_happened": "संतुलित नमी और धूप के कारण पौधे में कोई रोग नहीं पनपा है।",
+                "problem": "फसल पूरी तरह स्वस्थ है और उपज पर कोई खतरा नहीं दिख रहा है।",
                 "water_advice": "पानी ठीक है; मिट्टी सूखने पर ही अगली सिंचाई करें।",
-                "fertilizer_advice": "अभी किसी खाद की जरूरत नहीं है।",
+                "fertilizer_advice": "अभी किसी अतिरिक्त खाद की जरूरत नहीं है।",
                 "treatment_steps": [
                     "पौधे के आसपास खरपतवार साफ रखें।",
-                    "महीने में एक बार थोड़ी जैविक खाद डालें।",
+                    "महीने में एक बार थोड़ी जैविक खाद या ट्रायकोडर्मा (Trichoderma viride) दें।",
                 ],
                 "safety_note": "कोई भी दवा डालने से पहले नजदीकी कृषि सेवा केंद्र से मात्रा जरूर पूछें।",
             },
@@ -178,15 +193,20 @@ class ScanEndpointTests(unittest.TestCase):
                 "is_plant": True,
                 "crop_name": "Tomato",
                 "plant_health": "Serious Issue",
-                "problem": "Lower leaves are curling and turning brown with very damp soil.",
-                "water_advice": "Watering looks too high; stop watering for 2 to 3 days so soil can dry.",
-                "fertilizer_advice": "None needed right now until the roots recover.",
+                "confidence_pct": 68,
+                "uncertainty_note": "Could also be Septoria leaf spot; take a closer shot of leaf undersides in daylight.",
+                "diagnosis": "Early Blight (फंगस जनित झुलसा)",
+                "why_it_happened": "Warm humidity, morning dew, and wet lower leaves allowed fungal spores from the soil to spread.",
+                "problem": "If untreated, the fungus will dry out the canopy and reduce fruit size and yield.",
+                "water_advice": "Watering looks too high; stop overhead watering and pause irrigation for 2 days so topsoil dries.",
+                "fertilizer_advice": "Avoid excess Urea; apply Potash (00:00:50) to strengthen leaf resistance.",
                 "treatment_steps": [
-                    "Trim heavily damaged lower leaves to improve airflow.",
-                    "Spray mild neem oil in the cool evening.",
-                    "Ask your local shop for a standard blight spray if spots spread.",
+                    "Remove heavily affected lower leaves and dispose of them away from the field.",
+                    "Spray Mancozeb 75% WP or Azoxystrobin in the cool evening and repeat in 10–14 days.",
+                    "Use Neem Oil 1500 PPM or Trichoderma viride as a biological follow-up.",
+                    "Improve airflow and avoid working in wet foliage.",
                 ],
-                "safety_note": "Confirm exact dosage at your local Krishi Seva Kendra before spraying.",
+                "safety_note": "Confirm exact per-liter dosage and waiting period at your local Krishi Seva Kendra.",
             },
         }
         wide_png = make_image_bytes(fmt="PNG", size=(1600, 900), mode="RGBA")
@@ -212,7 +232,7 @@ class ScanEndpointTests(unittest.TestCase):
             self.assertEqual(data["plant_health"], payload["plant_health"])
             self.assertEqual(data["crop_name"], payload["crop_name"])
             self.assertGreaterEqual(len(data["treatment_steps"]), 2)
-            self.assertLessEqual(len(data["treatment_steps"]), 3)
+            self.assertLessEqual(len(data["treatment_steps"]), 4)
 
             # Verify resized RGB JPEG <= 1024px wide and farmer note included in prompt
             call = fake_client.models.calls[0]
@@ -231,7 +251,11 @@ class ScanEndpointTests(unittest.TestCase):
             "is_plant": True,
             "crop_name": "Onion",
             "plant_health": "Healthy",
-            "problem": "Plant looks healthy.",
+            "confidence_pct": 82,
+            "uncertainty_note": "Check bulb necks lightly for soft spots.",
+            "diagnosis": "Healthy Crop (Healthy)",
+            "why_it_happened": "Balanced moisture and airflow kept fungal issues away.",
+            "problem": "No disease impact detected on growth or bulb yield.",
             "water_advice": "Watering is okay; keep soil lightly moist.",
             "fertilizer_advice": "None needed right now.",
             "treatment_steps": ["Keep checking leaves weekly.", "Remove weeds around the base."],
@@ -254,6 +278,10 @@ class ScanEndpointTests(unittest.TestCase):
             "is_plant": False,
             "crop_name": "",
             "plant_health": "Healthy",
+            "confidence_pct": 0,
+            "uncertainty_note": "",
+            "diagnosis": "",
+            "why_it_happened": "",
             "problem": "",
             "water_advice": "",
             "fertilizer_advice": "",
@@ -353,6 +381,100 @@ class ScanEndpointTests(unittest.TestCase):
     def test_env_loading_respects_process_env(self):
         with patch.dict(os.environ, {"GEMINI_SCAN_MODEL": "gemini-custom-test"}):
             self.assertEqual(scanner.get_scan_model(), "gemini-custom-test")
+
+    def _post_scan_json(self, body_obj: dict):
+        body = json.dumps(body_obj).encode("utf-8")
+        return self._request(
+            "POST",
+            "/api/scan",
+            body=body,
+            headers={"Content-Type": "application/json"},
+        )
+
+    def test_valid_json_base64_and_data_url_prefix(self):
+        img = make_image_bytes(fmt="JPEG", size=(64, 48))
+        b64 = base64.b64encode(img).decode("ascii")
+        payload = {
+            "is_plant": True,
+            "crop_name": "Banana",
+            "plant_health": "Healthy",
+            "confidence_pct": 88,
+            "uncertainty_note": "Check lower leaves weekly during morning dew.",
+            "diagnosis": "Healthy Crop (Healthy)",
+            "why_it_happened": "Good spacing and dry leaf canopy prevented fungal growth.",
+            "problem": "Crop looks healthy with no yield risk.",
+            "water_advice": "Watering is okay.",
+            "fertilizer_advice": "None needed right now.",
+            "treatment_steps": ["Keep soil mulched.", "Check leaves weekly."],
+            "safety_note": "Confirm dosage at your local Krishi Seva Kendra.",
+        }
+        parsed = scanner.PlantScanInternal.model_validate(payload)
+        for encoded in (b64, f"data:image/jpeg;base64,{b64}"):
+            fake_client = FakeClient(response=SimpleNamespace(parsed=parsed, text=json.dumps(payload)))
+            with patch.object(scanner, "load_gemini_api_key", return_value="test-dummy-key"), \
+                 patch.object(scanner, "_create_client", return_value=fake_client):
+                status, _, data = self._post_scan_json(
+                    {"image_base64": encoded, "note": "watered yesterday", "lang": "en"}
+                )
+            self.assertEqual(status, 200, f"failed: {data}")
+            self.assertEqual(set(data.keys()), EXPECTED_KEYS)
+            self.assertNotIn("is_plant", data)
+            self.assertEqual(data["crop_name"], "Banana")
+            _, prompt_text = fake_client.models.calls[0]["contents"]
+            self.assertIn("watered yesterday", prompt_text)
+
+    def test_json_invalid_base64_returns_400(self):
+        status, _, data = self._post_scan_json({"image_base64": "!!!not-base64!!!", "lang": "en"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "invalid_image")
+
+    def test_json_missing_image_base64_returns_400(self):
+        status, _, data = self._post_scan_json({"note": "only note", "lang": "en"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "invalid_image")
+
+    def test_json_invalid_lang_returns_400(self):
+        img = make_image_bytes(fmt="JPEG", size=(16, 16))
+        b64 = base64.b64encode(img).decode("ascii")
+        status, _, data = self._post_scan_json({"image_base64": b64, "lang": "fr"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["error"], "invalid_lang")
+
+    def test_json_oversized_image_returns_413(self):
+        # 10 MB + 1 byte decoded (base64 is ~13.3 MB, fits inside 15 MB JSON envelope)
+        too_big = b"\xff\xd8\xff" + b"0" * scanner.MAX_IMAGE_BYTES
+        b64 = base64.b64encode(too_big).decode("ascii")
+        status, _, data = self._post_scan_json({"image_base64": b64, "lang": "en"})
+        self.assertEqual(status, 413)
+        self.assertEqual(data["error"], "image_too_large")
+
+    def test_confidence_level_derivation(self):
+        img = make_image_bytes(fmt="JPEG", size=(32, 32))
+        cases = [(92, "High"), (80, "High"), (79, "Medium"), (55, "Medium"), (54, "Low"), (12, "Low")]
+        for pct, expected_level in cases:
+            payload = {
+                "is_plant": True,
+                "crop_name": "Banana",
+                "plant_health": "Mild Issue",
+                "confidence_pct": pct,
+                "uncertainty_note": "Check underside.",
+                "diagnosis": "Sigatoka Leaf Spot",
+                "why_it_happened": "Humidity.",
+                "problem": "Yield drop.",
+                "water_advice": "Drip only.",
+                "fertilizer_advice": "Potash.",
+                "treatment_steps": ["Remove old leaves.", "Spray Propiconazole."],
+                "safety_note": "Confirm dosage.",
+            }
+            fake_client = FakeClient(
+                response=SimpleNamespace(parsed=scanner.PlantScanInternal.model_validate(payload))
+            )
+            with patch.object(scanner, "load_gemini_api_key", return_value="test-dummy-key"), \
+                 patch.object(scanner, "_create_client", return_value=fake_client):
+                status, _, data = self._post_scan({"lang": "en"}, img)
+            self.assertEqual(status, 200)
+            self.assertEqual(data["confidence_pct"], pct)
+            self.assertEqual(data["confidence_level"], expected_level)
 
 
 if __name__ == "__main__":

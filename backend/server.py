@@ -4,7 +4,7 @@ Endpoints:
     GET /health
     GET /weather?lat=20.46&lon=75.01&lang=mr
     GET /mandi?crop=banana&lang=mr&search=...&state=...&sort=price|distance
-    POST /api/scan  (multipart/form-data: image, note?, lang?)
+    POST /api/scan  (application/json: image_base64, note?, lang? OR multipart/form-data: image, note?, lang?)
     OPTIONS /api/scan
 
 Run:
@@ -140,51 +140,99 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def _read_request_body(self, max_bytes: int) -> bytes:
+        transfer_encoding = (self.headers.get("Transfer-Encoding") or "").lower()
+        if "chunked" in transfer_encoding:
+            chunks = bytearray()
+            while True:
+                size_line = self.rfile.readline()
+                if not size_line:
+                    raise scanner.ScanError(
+                        400, "invalid_request", scanner.msg("invalid_request")
+                    )
+                size_token = size_line.split(b";", 1)[0].strip()
+                try:
+                    chunk_size = int(size_token, 16)
+                except ValueError:
+                    raise scanner.ScanError(
+                        400, "invalid_request", scanner.msg("invalid_request")
+                    )
+                if chunk_size < 0:
+                    raise scanner.ScanError(
+                        400, "invalid_request", scanner.msg("invalid_request")
+                    )
+                if chunk_size == 0:
+                    while True:
+                        trailer = self.rfile.readline()
+                        if trailer in (b"", b"\r\n", b"\n"):
+                            break
+                    break
+                if len(chunks) + chunk_size > max_bytes:
+                    self.close_connection = True
+                    raise scanner.ScanError(
+                        413, "image_too_large", scanner.msg("image_too_large")
+                    )
+                data = self.rfile.read(chunk_size)
+                if len(data) != chunk_size:
+                    raise scanner.ScanError(
+                        400, "invalid_request", scanner.msg("invalid_request")
+                    )
+                crlf = self.rfile.readline()
+                if crlf not in (b"\r\n", b"\n"):
+                    raise scanner.ScanError(
+                        400, "invalid_request", scanner.msg("invalid_request")
+                    )
+                chunks.extend(data)
+            return bytes(chunks)
+
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None:
+            raise scanner.ScanError(
+                400, "invalid_request", scanner.msg("invalid_request")
+            )
+        try:
+            content_length = int(raw_length)
+        except ValueError:
+            raise scanner.ScanError(
+                400, "invalid_request", scanner.msg("invalid_request")
+            )
+        if content_length <= 0:
+            raise scanner.ScanError(
+                400, "invalid_request", scanner.msg("invalid_request")
+            )
+        if content_length > max_bytes:
+            self.close_connection = True
+            raise scanner.ScanError(
+                413, "image_too_large", scanner.msg("image_too_large")
+            )
+        body = self.rfile.read(content_length)
+        if len(body) != content_length:
+            raise scanner.ScanError(
+                400, "invalid_request", scanner.msg("invalid_request")
+            )
+        return body
+
     def do_POST(self):
         u = urlparse(self.path)
         if u.path != "/api/scan":
             return self._send(404, {"error": "not_found", "message": "not found"})
 
-        content_type = self.headers.get("Content-Type", "")
-        raw_length = self.headers.get("Content-Length")
-        if raw_length is None:
-            return self._send(
-                400,
-                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
-            )
-        try:
-            content_length = int(raw_length)
-        except ValueError:
-            return self._send(
-                400,
-                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
-            )
-        if content_length <= 0:
-            return self._send(
-                400,
-                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
-            )
-        if content_length > scanner.MAX_MULTIPART_BYTES:
-            self.close_connection = True
-            return self._send(
-                413,
-                {"error": "image_too_large", "message": scanner.msg("image_too_large")},
-            )
-
-        body = self.rfile.read(content_length)
-        if len(body) != content_length:
-            return self._send(
-                400,
-                {"error": "invalid_request", "message": scanner.msg("invalid_request")},
-            )
+        raw_content_type = self.headers.get("Content-Type", "")
+        is_json = "application/json" in raw_content_type.lower()
+        max_bytes = scanner.MAX_JSON_BODY_BYTES if is_json else scanner.MAX_MULTIPART_BYTES
 
         try:
-            image_bytes, note, lang = scanner.parse_multipart_form(content_type, body)
+            body = self._read_request_body(max_bytes)
+            if is_json:
+                image_bytes, note, lang = scanner.parse_json_scan_request(body)
+            else:
+                image_bytes, note, lang = scanner.parse_multipart_form(raw_content_type, body)
             result = scanner.scan_plant(image_bytes, note=note, lang=lang)
             self._send(200, result)
         except scanner.ScanError as e:
             self._send(e.status, {"error": e.code, "message": e.message})
-        except Exception:
+        except Exception as e:
+            print(f"[scan] unexpected error: {e!r}", file=sys.stderr, flush=True)
             self._send(
                 502,
                 {"error": "upstream_error", "message": scanner.msg("upstream_error")},
