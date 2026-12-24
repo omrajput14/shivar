@@ -1,0 +1,145 @@
+package com.shivar.krishimitra.data.remote
+
+import com.shivar.krishimitra.core.i18n.AppLanguage
+import com.shivar.krishimitra.data.model.ApiErrorPayload
+import com.shivar.krishimitra.data.model.CropType
+import com.shivar.krishimitra.data.model.MandiResponse
+import com.shivar.krishimitra.data.model.PlantScanResult
+import com.shivar.krishimitra.data.model.SortMode
+import com.shivar.krishimitra.data.model.WeatherResponse
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class ShivarApiException(
+    override val message: String,
+    val statusCode: Int = 0,
+    val errorCode: String = "network",
+) : IOException(message)
+
+class ShivarApiClient(
+    private val primaryBaseUrl: String = PRIMARY_BASE_URL,
+    private val fallbackBaseUrl: String = FALLBACK_BASE_URL,
+) {
+    val json: Json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        isLenient = true
+        encodeDefaults = true
+    }
+
+    private val defaultClient = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(12, TimeUnit.SECONDS)
+        .writeTimeout(12, TimeUnit.SECONDS)
+        .build()
+
+    private val scanClient = OkHttpClient.Builder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(35, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(45, TimeUnit.SECONDS)
+        .build()
+
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+
+    suspend fun fetchMandi(
+        crop: CropType,
+        sort: SortMode = SortMode.PRICE,
+    ): MandiResponse = withContext(Dispatchers.IO) {
+        val path = "/mandi?crop=${crop.wireName}&sort=${sort.wireName}"
+        val body = executeWithFallback(defaultClient) { base ->
+            Request.Builder().url("$base$path").get().build()
+        }
+        json.decodeFromString<MandiResponse>(body)
+    }
+
+    suspend fun fetchWeather(lang: AppLanguage): WeatherResponse = withContext(Dispatchers.IO) {
+        val path = "/weather?lang=${lang.code}"
+        val body = executeWithFallback(defaultClient) { base ->
+            Request.Builder().url("$base$path").get().build()
+        }
+        json.decodeFromString<WeatherResponse>(body)
+    }
+
+    suspend fun scanPlant(
+        imageBase64: String,
+        note: String,
+        lang: AppLanguage,
+    ): PlantScanResult = withContext(Dispatchers.IO) {
+        val payloadObj = buildJsonObject {
+            put("image_base64", imageBase64)
+            put("note", note.trim().take(500))
+            put("lang", lang.code)
+        }
+        val payloadStr = json.encodeToString(payloadObj)
+        val body = executeWithFallback(scanClient) { base ->
+            Request.Builder()
+                .url("$base/api/scan")
+                .post(payloadStr.toRequestBody(jsonMediaType))
+                .build()
+        }
+        val parsed = json.decodeFromString<PlantScanResult>(body)
+        parsed.copy(
+            confidencePct = parsed.confidencePct.coerceIn(0, 100),
+            confidenceLevel = parsed.normalizedConfidenceLevel,
+            treatmentSteps = parsed.treatmentSteps.filter { it.isNotBlank() },
+        )
+    }
+
+    private fun executeWithFallback(
+        client: OkHttpClient,
+        requestFactory: (String) -> Request,
+    ): String {
+        val bases = listOf(primaryBaseUrl, fallbackBaseUrl).distinct()
+        var lastError: Exception? = null
+        for ((index, base) in bases.withIndex()) {
+            try {
+                client.newCall(requestFactory(base)).execute().use { response ->
+                    val bodyStr = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        val errPayload = runCatching {
+                            json.decodeFromString<ApiErrorPayload>(bodyStr)
+                        }.getOrNull()
+                        throw ShivarApiException(
+                            message = errPayload?.message?.ifBlank { "HTTP ${response.code}" }
+                                ?: "HTTP ${response.code}",
+                            statusCode = response.code,
+                            errorCode = errPayload?.error ?: "http_${response.code}",
+                        )
+                    }
+                    return bodyStr
+                }
+            } catch (e: ShivarApiException) {
+                // Server responded with an application HTTP error; do not retry fallback URL
+                throw e
+            } catch (e: IOException) {
+                lastError = e
+                if (index == bases.lastIndex) break
+            }
+        }
+        throw ShivarApiException(
+            message = lastError?.message ?: "network",
+            statusCode = 0,
+            errorCode = if (lastError?.message?.contains("timeout", ignoreCase = true) == true) {
+                "timeout"
+            } else {
+                "network"
+            },
+        )
+    }
+
+    companion object {
+        const val PRIMARY_BASE_URL = "http://127.0.0.1:8080"
+        const val FALLBACK_BASE_URL = "http://10.0.2.2:8080"
+    }
+}
