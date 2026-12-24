@@ -1,0 +1,179 @@
+"""Lightweight cached HTTP API for KrishiMitra (stdlib only).
+
+Endpoints:
+    GET /health
+    GET /weather?lat=20.46&lon=75.01&lang=mr
+    GET /mandi?crop=banana&lang=mr&search=...&state=...&sort=price|distance
+
+Run:
+    python3 backend/server.py --port 8080
+    python3 backend/server.py --warm   # pre-populate cache without starting server
+"""
+import argparse
+import json
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+sys.path.insert(0, str(Path(__file__).parent))
+import compare  # noqa: E402
+import msamb_fetch as msamb  # noqa: E402
+import names  # noqa: E402
+import places  # noqa: E402
+import weather  # noqa: E402
+
+CACHE_DIR = Path(__file__).parent / ".cache"
+WEATHER_TTL = 3 * 3600   # 3 hours
+MANDI_TTL = 6 * 3600     # 6 hours
+
+
+def _cache_get(key: str, ttl: int):
+    p = CACHE_DIR / f"{key}.json"
+    if not p.exists():
+        return None, False
+    age = time.time() - p.stat().st_mtime
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data, age <= ttl
+    except Exception:
+        return None, False
+
+
+def _cache_set(key: str, data):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    p = CACHE_DIR / f"{key}.json"
+    p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def get_weather_cached(lat: float, lon: float, lang: str):
+    key = f"weather_{lat:.2f}_{lon:.2f}_{lang}"
+    cached, fresh = _cache_get(key, WEATHER_TTL)
+    if fresh and cached is not None:
+        return {**cached, "cached": True, "stale_cache": False}
+    try:
+        data = weather.fetch_weather(lat=lat, lon=lon, lang=lang)
+        data["fetched_at"] = int(time.time())
+        _cache_set(key, data)
+        return {**data, "cached": False, "stale_cache": False}
+    except Exception as e:
+        if cached is not None:
+            return {**cached, "cached": True, "stale_cache": True, "warning": str(e)}
+        raise
+
+
+def get_mandi_cached(crop: str, search=None, state=None, lat=places.WADE_LAT, lon=places.WADE_LON, sort_by="price"):
+    key = f"mandi_{crop}"
+    cached, fresh = _cache_get(key, MANDI_TTL)
+    if fresh and cached is not None:
+        rows, notes, fetched_at, is_cached, stale_cache = (
+            cached["rows"], cached["notes"], cached.get("fetched_at"), True, False
+        )
+    else:
+        try:
+            rows, notes = compare.build(crop, lat=lat, lon=lon, sort_by="price")
+            fetched_at = int(time.time())
+            _cache_set(key, {"rows": rows, "notes": notes, "fetched_at": fetched_at})
+            is_cached, stale_cache = False, False
+        except Exception as e:
+            if cached is not None:
+                rows, notes, fetched_at, is_cached, stale_cache = (
+                    cached["rows"], cached["notes"] + [str(e)], cached.get("fetched_at"), True, True
+                )
+            else:
+                raise
+
+    # Apply query filters and distance/sort on the cached full list
+    if state:
+        rows = [r for r in rows if r["state"].lower() == state.lower()]
+    if search:
+        s = names.norm(search)
+        rows = [r for r in rows if any(s in n for n in names.all_names(r["market"]))
+                or s in names.norm(r.get("district") or "")]
+    # Always recompute lat/lon/distance from places.py so state/boundary fixes apply immediately
+    enriched = []
+    for r in rows:
+        coords = places.coords_for(r["market_en"], state=r["state"])
+        r = {
+            **r,
+            "lat": coords[0] if coords else None,
+            "lon": coords[1] if coords else None,
+            "distance_km": places.distance_km(r["market_en"], lat=lat, lon=lon, state=r["state"]),
+        }
+        enriched.append(r)
+    rows = enriched
+    if sort_by == "distance":
+        rows = sorted(rows, key=lambda r: (r.get("distance_km") is None, r.get("distance_km") or 0, r["stale"], -r["modal"]))
+    return {
+        "crop": crop,
+        "count": len(rows),
+        "fetched_at": fetched_at,
+        "cached": is_cached,
+        "stale_cache": stale_cache,
+        "notes": notes,
+        "records": rows,
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code: int, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        try:
+            if u.path == "/health":
+                self._send(200, {"status": "ok"})
+            elif u.path == "/weather":
+                lat = float(q.get("lat", places.WADE_LAT))
+                lon = float(q.get("lon", places.WADE_LON))
+                lang = q.get("lang", "en")
+                if lang not in names.LANGS:
+                    return self._send(400, {"error": "lang must be en, hi, or mr"})
+                self._send(200, get_weather_cached(lat, lon, lang))
+            elif u.path == "/mandi":
+                crop = q.get("crop", "banana")
+                if crop not in msamb.COMMODITIES:
+                    return self._send(400, {"error": f"crop must be one of {list(msamb.COMMODITIES)}"})
+                lat = float(q.get("lat", places.WADE_LAT))
+                lon = float(q.get("lon", places.WADE_LON))
+                sort_by = q.get("sort", "price")
+                if sort_by not in ("price", "distance"):
+                    sort_by = "price"
+                self._send(200, get_mandi_cached(
+                    crop, search=q.get("search"), state=q.get("state"),
+                    lat=lat, lon=lon, sort_by=sort_by,
+                ))
+            else:
+                self._send(404, {"error": "not found"})
+        except Exception as e:
+            self._send(502, {"error": str(e)})
+
+
+def warm_cache():
+    for lang in names.LANGS:
+        get_weather_cached(places.WADE_LAT, places.WADE_LON, lang)
+    for crop in msamb.COMMODITIES:
+        get_mandi_cached(crop)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--warm", action="store_true", help="Pre-populate cache and exit")
+    a = ap.parse_args()
+    if a.warm:
+        warm_cache()
+        print("Cache warmed in", CACHE_DIR)
+    else:
+        print(f"KrishiMitra API listening on http://{a.host}:{a.port}")
+        ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()

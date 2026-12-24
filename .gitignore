@@ -1,0 +1,10 @@
+.env
+__pycache__/
+backend/.cache/
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/dist/
+.DS_Store
+*.pyc
