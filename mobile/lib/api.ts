@@ -222,9 +222,30 @@ export async function scanPlant(
       ? (rawHealth as PlantHealth)
       : 'Mild Issue';
 
+  const rawConf = payload?.confidence_pct;
+  const confidencePct =
+    typeof rawConf === 'number' && Number.isFinite(rawConf)
+      ? Math.max(0, Math.min(100, Math.round(rawConf)))
+      : undefined;
+  const rawConfLevel = payload?.confidence_level;
+  const confidenceLevel =
+    rawConfLevel === 'High' || rawConfLevel === 'Medium' || rawConfLevel === 'Low'
+      ? rawConfLevel
+      : confidencePct != null
+      ? confidencePct >= 80
+        ? 'High'
+        : confidencePct >= 55
+        ? 'Medium'
+        : 'Low'
+      : undefined;
+
   const result: PlantScanResult = {
     crop_name: typeof payload?.crop_name === 'string' ? payload.crop_name : '',
     plant_health: plantHealth,
+    confidence_pct: confidencePct,
+    confidence_level: confidenceLevel,
+    uncertainty_note:
+      typeof payload?.uncertainty_note === 'string' ? payload.uncertainty_note.trim() : '',
     diagnosis: typeof payload?.diagnosis === 'string' ? payload.diagnosis.trim() : '',
     why_it_happened:
       typeof payload?.why_it_happened === 'string' ? payload.why_it_happened.trim() : '',

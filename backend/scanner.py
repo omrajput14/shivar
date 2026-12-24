@@ -36,6 +36,7 @@ FALLBACK_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash")
 REQUEST_TIMEOUT_MS = 30_000
 
 PlantHealth = Literal["Healthy", "Mild Issue", "Serious Issue"]
+ConfidenceLevel = Literal["High", "Medium", "Low"]
 
 
 class PlantScanResult(BaseModel):
@@ -43,6 +44,9 @@ class PlantScanResult(BaseModel):
 
     crop_name: str
     plant_health: PlantHealth
+    confidence_pct: int
+    confidence_level: ConfidenceLevel
+    uncertainty_note: str
     diagnosis: str
     why_it_happened: str
     problem: str
@@ -70,6 +74,23 @@ class PlantScanInternal(BaseModel):
             'Overall plant health. MUST be strictly one of the exact English strings: '
             '"Healthy", "Mild Issue", or "Serious Issue".'
         )
+    )
+    confidence_pct: int = Field(
+        ge=0,
+        le=100,
+        description=(
+            "Honest 0 to 100 confidence score for this diagnosis based on photo clarity, "
+            "lighting, how much of the plant is visible, and how distinctive the symptoms are. "
+            "Never blindly output 95-100 on partial, blurry, or ambiguous photos."
+        ),
+    )
+    uncertainty_note: str = Field(
+        description=(
+            "One short plain-language sentence in the requested language. "
+            "If confidence >= 80, give 1 quick physical field check to confirm the diagnosis "
+            "(e.g., check leaf undersides or cut stem). If confidence < 80, clearly state one "
+            "possible alternative cause and what closer/clearer photo angle would improve accuracy."
+        ),
     )
     diagnosis: str = Field(
         description=(
@@ -206,19 +227,19 @@ _MESSAGES: dict[str, dict[str, str]] = {
 
 _LANGUAGE_INSTRUCTIONS = {
     "mr": (
-        "Write ALL human-readable fields (crop_name, diagnosis, why_it_happened, problem, "
+        "Write ALL human-readable fields (crop_name, diagnosis, uncertainty_note, why_it_happened, problem, "
         "water_advice, fertilizer_advice, treatment_steps, safety_note) in simple, direct, "
         "everyday Marathi (मराठी) spoken by farmers, keeping recognized English disease and "
         "active-ingredient names in parentheses so the farmer can match them at the Krishi Seva Kendra."
     ),
     "hi": (
-        "Write ALL human-readable fields (crop_name, diagnosis, why_it_happened, problem, "
+        "Write ALL human-readable fields (crop_name, diagnosis, uncertainty_note, why_it_happened, problem, "
         "water_advice, fertilizer_advice, treatment_steps, safety_note) in simple, direct, "
         "everyday Hindi (हिन्दी) spoken by farmers, keeping recognized English disease and "
         "active-ingredient names in parentheses so the farmer can match them at the Krishi Seva Kendra."
     ),
     "en": (
-        "Write ALL human-readable fields (crop_name, diagnosis, why_it_happened, problem, "
+        "Write ALL human-readable fields (crop_name, diagnosis, uncertainty_note, why_it_happened, problem, "
         "water_advice, fertilizer_advice, treatment_steps, safety_note) in simple, direct, "
         "everyday English."
     ),
@@ -238,7 +259,9 @@ _SYSTEM_INSTRUCTION = (
     "NEVER just describe what the farmer can already see in the photo (for example, do NOT say "
     "'there are black and yellow spots on the leaf' as the diagnosis or problem). "
     "Always identify the actual disease, pest, or nutrient deficiency in `diagnosis` with the "
-    "commonly recognized English/agro-shop name in parentheses, explain WHY it happened and how it "
+    "commonly recognized English/agro-shop name in parentheses, give an honest `confidence_pct` "
+    "(never inflate to 95-100 on partial or blurry shots) and practical `uncertainty_note` "
+    "(field check if >= 80, or alternative cause + better photo tip if < 80), explain WHY it happened and how it "
     "spreads in `why_it_happened`, explain what it does to the plant and yield risk in `problem`, "
     "and give concrete, actionable Indian Krishi Seva Kendra treatments in `treatment_steps` naming "
     "real active ingredients (e.g., Propiconazole 25% EC, Mancozeb 75% WP, Carbendazim + Mancozeb, "
@@ -583,10 +606,15 @@ def scan_plant(
 
     steps = [s.strip() for s in internal.treatment_steps if s and s.strip()][:4]
     safety = internal.safety_note.strip() or _DEFAULT_SAFETY_NOTE[lang]
+    conf = max(0, min(100, int(round(internal.confidence_pct))))
+    conf_level: ConfidenceLevel = "High" if conf >= 80 else ("Medium" if conf >= 55 else "Low")
 
     result = PlantScanResult(
         crop_name=internal.crop_name.strip(),
         plant_health=internal.plant_health,
+        confidence_pct=conf,
+        confidence_level=conf_level,
+        uncertainty_note=internal.uncertainty_note.strip(),
         diagnosis=internal.diagnosis.strip(),
         why_it_happened=internal.why_it_happened.strip(),
         problem=internal.problem.strip(),
@@ -596,7 +624,7 @@ def scan_plant(
         safety_note=safety,
     )
     print(
-        f"[scan] model={used_model} lang={lang} health={result.plant_health}",
+        f"[scan] model={used_model} lang={lang} health={result.plant_health} conf={conf}%",
         file=sys.stderr,
         flush=True,
     )

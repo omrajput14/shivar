@@ -17,11 +17,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../components/AppHeader';
 import { FadeSlideIn } from '../../components/FadeSlideIn';
 import { PressScale } from '../../components/PressScale';
-import { fetchMandi, fetchWeather, speakAloud } from '../../lib/api';
+import { fetchMandi, fetchWeather, shareToWhatsApp, speakAloud } from '../../lib/api';
 import { LANG_LOCALE, useSettings } from '../../lib/i18n';
+import { cancelFarmReminder, scheduleFarmReminder } from '../../lib/notifications';
 import {
+  computePlotFinance,
   CustomPlotTask,
-  EST_YIELD_QTL_PER_ACRE,
   FarmPlot,
   formatCompactInr,
   formatScaledDose,
@@ -31,6 +32,7 @@ import {
   PLANNER_CROPS,
   PlannerCrop,
   PlotLogEntry,
+  PlotSaleEntry,
   savePlots,
   SCHEDULES,
 } from '../../lib/plannerData';
@@ -102,6 +104,15 @@ export default function PlannerScreen() {
   const logNoteInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const logCostInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
+  // Add Harvest Sale modal state
+  const [saleTargetPlotId, setSaleTargetPlotId] = useState<string | null>(null);
+  const saleQtlRef = useRef('');
+  const saleRateRef = useRef('');
+  const saleMarketRef = useRef('');
+  const saleQtlInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const saleRateInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const saleMarketInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
   // Add Custom Task modal state
   const [taskTargetPlotId, setTaskTargetPlotId] = useState<string | null>(null);
   const [dueInDays, setDueInDays] = useState(3);
@@ -164,6 +175,7 @@ export default function PlannerScreen() {
       sowingTs: Date.now() - ageDays * 86400_000,
       doneKeys: [],
       logs: [],
+      sales: [],
       customTasks: [],
     };
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -200,21 +212,62 @@ export default function PlannerScreen() {
     setLogTargetPlotId(null);
   };
 
-  const handleSaveTask = () => {
+  const handleSaveSale = () => {
+    if (!saleTargetPlotId) return;
+    const qtl = Number((saleQtlRef.current || '').replace(/[^0-9.]/g, ''));
+    const rate = Number((saleRateRef.current || '').replace(/[^0-9.]/g, ''));
+    if (!Number.isFinite(qtl) || qtl <= 0 || !Number.isFinite(rate) || rate <= 0) return;
+    const sale: PlotSaleEntry = {
+      id: `sale-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      ts: Date.now(),
+      qtlSold: Math.round(qtl * 10) / 10,
+      ratePerQtl: Math.round(rate),
+      marketName: saleMarketRef.current.trim(),
+    };
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    persist(
+      plots.map((p) => (p.id === saleTargetPlotId ? { ...p, sales: [sale, ...p.sales] } : p))
+    );
+    saleQtlRef.current = '';
+    saleRateRef.current = '';
+    saleMarketRef.current = '';
+    saleQtlInputRef.current?.clear();
+    saleRateInputRef.current?.clear();
+    saleMarketInputRef.current?.clear();
+    setSaleTargetPlotId(null);
+  };
+
+  const deleteSale = (plotId: string, saleId: string) => {
+    Haptics.selectionAsync().catch(() => {});
+    persist(
+      plots.map((p) =>
+        p.id === plotId ? { ...p, sales: p.sales.filter((s) => s.id !== saleId) } : p
+      )
+    );
+  };
+
+  const handleSaveTask = async () => {
     if (!taskTargetPlotId) return;
     const title = taskTitleRef.current.trim();
     if (!title) return;
+    const targetId = taskTargetPlotId;
+    const dueTs = Date.now() + dueInDays * 86400_000;
+    const targetPlot = plots.find((p) => p.id === targetId);
+    const body = targetPlot ? `${targetPlot.name} (${t.plannerCrops[targetPlot.crop]})` : t.plannerTitle;
+    const notificationId = await scheduleFarmReminder(title, body, dueTs);
+
     const task: CustomPlotTask = {
       id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title,
-      dueTs: Date.now() + dueInDays * 86400_000,
+      dueTs,
       done: false,
       isSpray: isSprayTask,
+      notificationId,
     };
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     persist(
       plots.map((p) =>
-        p.id === taskTargetPlotId ? { ...p, customTasks: [task, ...p.customTasks] } : p
+        p.id === targetId ? { ...p, customTasks: [task, ...p.customTasks] } : p
       )
     );
     taskTitleRef.current = '';
@@ -239,6 +292,11 @@ export default function PlannerScreen() {
 
   const toggleTaskDone = (plotId: string, taskId: string) => {
     Haptics.selectionAsync().catch(() => {});
+    const targetPlot = plots.find((p) => p.id === plotId);
+    const targetTask = targetPlot?.customTasks.find((tk) => tk.id === taskId);
+    if (targetTask && !targetTask.done && targetTask.notificationId) {
+      cancelFarmReminder(targetTask.notificationId).catch(() => {});
+    }
     persist(
       plots.map((p) =>
         p.id === plotId
@@ -264,6 +322,11 @@ export default function PlannerScreen() {
 
   const deleteTask = (plotId: string, taskId: string) => {
     Haptics.selectionAsync().catch(() => {});
+    const targetPlot = plots.find((p) => p.id === plotId);
+    const targetTask = targetPlot?.customTasks.find((tk) => tk.id === taskId);
+    if (targetTask?.notificationId) {
+      cancelFarmReminder(targetTask.notificationId).catch(() => {});
+    }
     persist(
       plots.map((p) =>
         p.id === plotId ? { ...p, customTasks: p.customTasks.filter((tk) => tk.id !== taskId) } : p
@@ -415,14 +478,31 @@ export default function PlannerScreen() {
             const isBlockedSpray = Boolean(currentStage.isSpray && sprayRiskToday);
             const scaledDose = formatScaledDose(currentStage, plot.acres, lang);
 
-            const totalSpent = plot.logs.reduce((acc, l) => acc + (l.costInr || 0), 0);
-            const yieldQtl = EST_YIELD_QTL_PER_ACRE[plot.crop];
-            const modalRate = mandiModalByCrop[plot.crop];
-            const estRev =
-              yieldQtl && modalRate ? Math.round(modalRate * yieldQtl * plot.acres) : null;
+            const modalRate = mandiModalByCrop[plot.crop] ?? null;
+            const fin = computePlotFinance(plot, modalRate);
             const harvestDateLabel = new Date(
               plot.sowingTs + totalDays * 86400_000
             ).toLocaleDateString(locale, { month: 'short', year: '2-digit' });
+            const diaryCount = plot.logs.length + plot.sales.length;
+
+            const shareSummary = () => {
+              const lines = [
+                `${plot.name} (${t.plannerCrops[plot.crop]} · ${plot.acres} ${t.acresUnit})`,
+                `${t.totalSpent}: ${formatCompactInr(fin.totalSpent)}`,
+                fin.displayRevenue != null
+                  ? `${fin.isRealized ? t.realizedRevenue : t.estRevenue}: ${formatCompactInr(fin.displayRevenue)}`
+                  : '',
+                fin.netProfit != null
+                  ? `${t.estNetProfit}: ${fin.netProfit >= 0 ? '+' : ''}${formatCompactInr(fin.netProfit)}`
+                  : '',
+                fin.breakEvenPerQtl != null
+                  ? `${t.breakEvenRate}: ₹${fin.breakEvenPerQtl}/qtl`
+                  : '',
+                `${t.estHarvest}: ${harvestDateLabel}`,
+                'KrishiMitra',
+              ].filter(Boolean);
+              shareToWhatsApp(lines.join('\n'));
+            };
 
             const pendingTaskCount = plot.customTasks.filter((tk) => !tk.done).length;
             const activeSubTab: SubTab = subTabByPlot[plot.id] ?? 'stages';
@@ -454,14 +534,24 @@ export default function PlannerScreen() {
                         {t.plannerCrops[plot.crop]} · {plot.acres} {t.acresUnit} · {ageDays}/{totalDays}d
                       </Text>
                     </View>
-                    <Pressable
-                      hitSlop={hitSlop}
-                      onPress={() => removePlot(plot.id, plot.name)}
-                      style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
-                      accessibilityLabel={t.deletePlot}
-                    >
-                      <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
-                    </Pressable>
+                    <View style={styles.headerActions}>
+                      <Pressable
+                        hitSlop={hitSlop}
+                        onPress={shareSummary}
+                        style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+                        accessibilityLabel={t.sharePlotSummary}
+                      >
+                        <Ionicons name="share-social-outline" size={16} color={colors.accent} />
+                      </Pressable>
+                      <Pressable
+                        hitSlop={hitSlop}
+                        onPress={() => removePlot(plot.id, plot.name)}
+                        style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+                        accessibilityLabel={t.deletePlot}
+                      >
+                        <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
+                      </Pressable>
+                    </View>
                   </View>
 
                   {/* 3-Tile Live KPI Strip */}
@@ -471,16 +561,16 @@ export default function PlannerScreen() {
                         {t.totalSpent}
                       </Text>
                       <Text selectable style={[styles.kpiVal, tabularNums, { fontFamily: numFont.extrabold, color: colors.text }]}>
-                        {formatCompactInr(totalSpent)}
+                        {formatCompactInr(fin.totalSpent)}
                       </Text>
                     </View>
 
                     <View style={[styles.kpiTile, { backgroundColor: colors.positiveSoft }]}>
                       <Text style={[styles.kpiLabel, { fontFamily: fontFor(lang, 'medium'), color: colors.positive }]} numberOfLines={1}>
-                        {t.estRevenue}
+                        {fin.isRealized ? t.realizedRevenue : t.estRevenue}
                       </Text>
                       <Text selectable style={[styles.kpiVal, tabularNums, { fontFamily: numFont.extrabold, color: colors.positive }]}>
-                        {estRev != null ? formatCompactInr(estRev) : '—'}
+                        {fin.displayRevenue != null ? formatCompactInr(fin.displayRevenue) : '—'}
                       </Text>
                     </View>
 
@@ -493,6 +583,64 @@ export default function PlannerScreen() {
                       </Text>
                     </View>
                   </View>
+
+                  {/* Net Profit & Break-Even Strip */}
+                  {fin.netProfit != null || fin.breakEvenPerQtl != null ? (
+                    <View style={styles.profitRow}>
+                      <View
+                        style={[
+                          styles.profitTile,
+                          {
+                            backgroundColor:
+                              fin.netProfit != null && fin.netProfit < 0
+                                ? colors.negBg
+                                : colors.positiveSoft,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.kpiLabel,
+                            {
+                              fontFamily: fontFor(lang, 'medium'),
+                              color:
+                                fin.netProfit != null && fin.netProfit < 0
+                                  ? colors.neg
+                                  : colors.positive,
+                            },
+                          ]}
+                        >
+                          {t.estNetProfit}
+                        </Text>
+                        <Text
+                          selectable
+                          style={[
+                            styles.profitVal,
+                            tabularNums,
+                            {
+                              fontFamily: numFont.extrabold,
+                              color:
+                                fin.netProfit != null && fin.netProfit < 0
+                                  ? colors.neg
+                                  : colors.positive,
+                            },
+                          ]}
+                        >
+                          {fin.netProfit != null
+                            ? `${fin.netProfit >= 0 ? '+' : ''}${formatCompactInr(fin.netProfit)}`
+                            : '—'}
+                        </Text>
+                      </View>
+                      <View style={[styles.profitTile, { backgroundColor: colors.surfaceSubtle }]}>
+                        <Text style={[styles.kpiLabel, { fontFamily: fontFor(lang, 'medium'), color: colors.textMuted }]}>
+                          {t.breakEvenRate}
+                        </Text>
+                        <Text selectable style={[styles.profitVal, tabularNums, { fontFamily: numFont.extrabold, color: colors.text }]}>
+                          {fin.breakEvenPerQtl != null ? `₹${fin.breakEvenPerQtl}/qtl` : '—'}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
 
                   {/* Flight-tracker segmented progress bar */}
                   <View style={styles.flightBar}>
@@ -627,7 +775,7 @@ export default function PlannerScreen() {
                     {(
                       [
                         { id: 'stages', label: t.tabStages },
-                        { id: 'diary', label: `${t.tabDiary}${plot.logs.length ? ` (${plot.logs.length})` : ''}` },
+                        { id: 'diary', label: `${t.tabDiary}${diaryCount ? ` (${diaryCount})` : ''}` },
                         { id: 'tasks', label: `${t.tabTasks}${pendingTaskCount ? ` (${pendingTaskCount})` : ''}` },
                       ] as const
                     ).map((tab) => {
@@ -724,51 +872,90 @@ export default function PlannerScreen() {
 
                   {activeSubTab === 'diary' ? (
                     <View style={styles.subBody}>
-                      <PressScale
-                        haptic
-                        onPress={() => {
-                          setLogKind('fertilizer');
-                          setLogTargetPlotId(plot.id);
-                        }}
-                        style={[styles.inlineAddBtn, { backgroundColor: colors.accentTint }]}
-                      >
-                        <Ionicons name="add-circle" size={17} color={colors.accent} />
-                        <Text style={[styles.inlineAddText, { fontFamily: fontFor(lang, 'bold'), color: colors.accent }]}>
-                          {t.addLogEntry}
-                        </Text>
-                      </PressScale>
+                      <View style={styles.diaryActionRow}>
+                        <PressScale
+                          haptic
+                          onPress={() => {
+                            setLogKind('fertilizer');
+                            setLogTargetPlotId(plot.id);
+                          }}
+                          style={[styles.inlineAddBtnHalf, { backgroundColor: colors.accentTint }]}
+                        >
+                          <Ionicons name="add-circle" size={16} color={colors.accent} />
+                          <Text style={[styles.inlineAddText, { fontFamily: fontFor(lang, 'bold'), color: colors.accent }]}>
+                            {t.addLogEntry}
+                          </Text>
+                        </PressScale>
 
-                      {plot.logs.length === 0 ? (
+                        <PressScale
+                          haptic
+                          onPress={() => setSaleTargetPlotId(plot.id)}
+                          style={[styles.inlineAddBtnHalf, { backgroundColor: colors.positiveSoft }]}
+                        >
+                          <Ionicons name="cash-outline" size={16} color={colors.positive} />
+                          <Text style={[styles.inlineAddText, { fontFamily: fontFor(lang, 'bold'), color: colors.positive }]}>
+                            {t.logSaleBtn}
+                          </Text>
+                        </PressScale>
+                      </View>
+
+                      {plot.sales.length === 0 && plot.logs.length === 0 ? (
                         <Text style={[styles.emptyInline, { fontFamily: fontFor(lang, 'regular'), color: colors.textMuted }]}>
                           {t.noLogsYet}
                         </Text>
                       ) : (
-                        plot.logs.map((l) => (
-                          <View
-                            key={l.id}
-                            style={[styles.entryRow, { backgroundColor: colors.surfaceSubtle }]}
-                          >
-                            <View style={[styles.entryIcon, { backgroundColor: colors.surface }]}>
-                              <Ionicons name={LOG_ICONS[l.kind]} size={15} color={colors.accent} />
+                        <>
+                          {plot.sales.map((s) => (
+                            <View
+                              key={s.id}
+                              style={[styles.entryRow, { backgroundColor: colors.positiveSoft }]}
+                            >
+                              <View style={[styles.entryIcon, { backgroundColor: colors.surface }]}>
+                                <Ionicons name="cash" size={15} color={colors.positive} />
+                              </View>
+                              <View style={styles.entryBody}>
+                                <Text style={[styles.entryTitle, { fontFamily: fontFor(lang, 'semibold'), color: colors.text }]} numberOfLines={1}>
+                                  {s.marketName ? `${t.soldLabel}: ${s.marketName}` : t.soldLabel}
+                                </Text>
+                                <Text style={[styles.entryMeta, tabularNums, { fontFamily: numFont.medium, color: colors.textMuted }]}>
+                                  {s.qtlSold} {t.qtl} × ₹{s.ratePerQtl}
+                                </Text>
+                              </View>
+                              <Text selectable style={[styles.entryCost, tabularNums, { fontFamily: numFont.bold, color: colors.positive }]}>
+                                +₹{Math.round(s.qtlSold * s.ratePerQtl).toLocaleString('en-IN')}
+                              </Text>
+                              <Pressable hitSlop={hitSlop} onPress={() => deleteSale(plot.id, s.id)}>
+                                <Ionicons name="close-circle-outline" size={18} color={colors.textMuted} />
+                              </Pressable>
                             </View>
-                            <View style={styles.entryBody}>
-                              <Text style={[styles.entryTitle, { fontFamily: fontFor(lang, 'semibold'), color: colors.text }]} numberOfLines={2}>
-                                {l.note}
-                              </Text>
-                              <Text style={[styles.entryMeta, tabularNums, { fontFamily: numFont.medium, color: colors.textMuted }]}>
-                                {t.logKinds[l.kind]} · {new Date(l.ts).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}
-                              </Text>
+                          ))}
+                          {plot.logs.map((l) => (
+                            <View
+                              key={l.id}
+                              style={[styles.entryRow, { backgroundColor: colors.surfaceSubtle }]}
+                            >
+                              <View style={[styles.entryIcon, { backgroundColor: colors.surface }]}>
+                                <Ionicons name={LOG_ICONS[l.kind]} size={15} color={colors.accent} />
+                              </View>
+                              <View style={styles.entryBody}>
+                                <Text style={[styles.entryTitle, { fontFamily: fontFor(lang, 'semibold'), color: colors.text }]} numberOfLines={2}>
+                                  {l.note}
+                                </Text>
+                                <Text style={[styles.entryMeta, tabularNums, { fontFamily: numFont.medium, color: colors.textMuted }]}>
+                                  {t.logKinds[l.kind]} · {new Date(l.ts).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}
+                                </Text>
+                              </View>
+                              {l.costInr > 0 ? (
+                                <Text selectable style={[styles.entryCost, tabularNums, { fontFamily: numFont.bold, color: colors.text }]}>
+                                  ₹{l.costInr.toLocaleString('en-IN')}
+                                </Text>
+                              ) : null}
+                              <Pressable hitSlop={hitSlop} onPress={() => deleteLog(plot.id, l.id)}>
+                                <Ionicons name="close-circle-outline" size={18} color={colors.textMuted} />
+                              </Pressable>
                             </View>
-                            {l.costInr > 0 ? (
-                              <Text selectable style={[styles.entryCost, tabularNums, { fontFamily: numFont.bold, color: colors.text }]}>
-                                ₹{l.costInr.toLocaleString('en-IN')}
-                              </Text>
-                            ) : null}
-                            <Pressable hitSlop={hitSlop} onPress={() => deleteLog(plot.id, l.id)}>
-                              <Ionicons name="close-circle-outline" size={18} color={colors.textMuted} />
-                            </Pressable>
-                          </View>
-                        ))
+                          ))}
+                        </>
                       )}
                     </View>
                   ) : null}
@@ -819,10 +1006,15 @@ export default function PlannerScreen() {
                               >
                                 {tk.title}
                               </Text>
-                              <Text style={[styles.entryMeta, tabularNums, { fontFamily: numFont.medium, color: colors.textMuted }]}>
-                                {formatDueLabel(tk.dueTs)}
-                                {tk.isSpray ? ` · ${t.sprayLabel}` : ''}
-                              </Text>
+                              <View style={styles.taskMetaRow}>
+                                <Text style={[styles.entryMeta, tabularNums, { fontFamily: numFont.medium, color: colors.textMuted }]}>
+                                  {formatDueLabel(tk.dueTs)}
+                                  {tk.isSpray ? ` · ${t.sprayLabel}` : ''}
+                                </Text>
+                                {!tk.done && tk.notificationId ? (
+                                  <Ionicons name="notifications-outline" size={12} color={colors.accent} />
+                                ) : null}
+                              </View>
                             </View>
                             <Pressable hitSlop={hitSlop} onPress={() => deleteTask(plot.id, tk.id)}>
                               <Ionicons name="close-circle-outline" size={18} color={colors.textMuted} />
@@ -1180,8 +1372,92 @@ export default function PlannerScreen() {
               </Text>
             </Pressable>
 
-            <PressScale haptic onPress={handleSaveTask} style={[styles.saveBtn, { backgroundColor: colors.accent }]}>
+            <PressScale haptic onPress={() => { void handleSaveTask(); }} style={[styles.saveBtn, { backgroundColor: colors.accent }]}>
               <Text style={[styles.saveBtnText, { fontFamily: fontFor(lang, 'bold') }]}>{t.addCustomTask}</Text>
+            </PressScale>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal 4: Log Harvest Sale */}
+      <Modal
+        visible={!!saleTargetPlotId}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={() => setSaleTargetPlotId(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={[styles.modalBackdrop, { backgroundColor: colors.scrim }]}
+            onPress={() => setSaleTargetPlotId(null)}
+          />
+          <View
+            style={[
+              styles.modalSheet,
+              { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 16) + 12 },
+            ]}
+          >
+            <View style={[styles.sheetHandle, { backgroundColor: colors.border }]} />
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.sheetTitle, { fontFamily: fontFor(lang, 'extrabold'), color: colors.text }]}>
+                {t.logSaleBtn}
+              </Text>
+              <Pressable
+                hitSlop={hitSlop}
+                onPress={() => setSaleTargetPlotId(null)}
+                style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}
+              >
+                <Ionicons name="close" size={18} color={colors.text} />
+              </Pressable>
+            </View>
+
+            <TextInput
+              ref={saleQtlInputRef}
+              defaultValue=""
+              onChangeText={(txt) => {
+                saleQtlRef.current = txt;
+              }}
+              keyboardType="numeric"
+              placeholder={t.saleQtlPh}
+              placeholderTextColor={colors.textMuted}
+              style={[
+                styles.input,
+                { backgroundColor: colors.surfaceSubtle, color: colors.text, fontFamily: numFont.semibold },
+              ]}
+            />
+
+            <TextInput
+              ref={saleRateInputRef}
+              defaultValue=""
+              onChangeText={(txt) => {
+                saleRateRef.current = txt;
+              }}
+              keyboardType="numeric"
+              placeholder={t.saleRatePh}
+              placeholderTextColor={colors.textMuted}
+              style={[
+                styles.input,
+                { backgroundColor: colors.surfaceSubtle, color: colors.text, fontFamily: numFont.semibold },
+              ]}
+            />
+
+            <TextInput
+              ref={saleMarketInputRef}
+              defaultValue=""
+              onChangeText={(txt) => {
+                saleMarketRef.current = txt;
+              }}
+              placeholder={t.saleMarketPh}
+              placeholderTextColor={colors.textMuted}
+              style={[
+                styles.input,
+                { backgroundColor: colors.surfaceSubtle, color: colors.text, fontFamily: fontFor(lang, 'medium') },
+              ]}
+            />
+
+            <PressScale haptic onPress={handleSaveSale} style={[styles.saveBtn, { backgroundColor: colors.positive }]}>
+              <Text style={[styles.saveBtnText, { fontFamily: fontFor(lang, 'bold') }]}>{t.logSaleBtn}</Text>
             </PressScale>
           </View>
         </View>
@@ -1229,11 +1505,15 @@ const styles = StyleSheet.create({
   plotTitleWrap: { flex: 1, gap: 1 },
   plotName: { fontSize: 17 },
   plotMeta: { fontSize: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   kpiRow: { flexDirection: 'row', gap: 8 },
   kpiTile: { flex: 1, borderRadius: radius.input, borderCurve: 'continuous', paddingHorizontal: 10, paddingVertical: 9, gap: 2 },
   kpiLabel: { fontSize: 10.5 },
   kpiVal: { fontSize: 15 },
+  profitRow: { flexDirection: 'row', gap: 8 },
+  profitTile: { flex: 1, borderRadius: radius.input, borderCurve: 'continuous', paddingHorizontal: 11, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  profitVal: { fontSize: 14 },
   flightBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 2 },
   flightNode: { width: 17, height: 17, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   flightTrack: { flex: 1, height: 3, borderRadius: 1.5 },
@@ -1261,8 +1541,11 @@ const styles = StyleSheet.create({
   timelineDays: { fontSize: 11.5, marginTop: 1 },
   hintNote: { fontSize: 11, marginTop: 2, fontStyle: 'italic' },
   subBody: { gap: 8, paddingTop: 2 },
+  diaryActionRow: { flexDirection: 'row', gap: 8 },
+  inlineAddBtnHalf: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 42, borderRadius: radius.input, borderCurve: 'continuous', paddingHorizontal: 8 },
   inlineAddBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 42, borderRadius: radius.input, borderCurve: 'continuous' },
-  inlineAddText: { fontSize: 13.5 },
+  inlineAddText: { fontSize: 13 },
+  taskMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   emptyInline: { fontSize: 12.5, textAlign: 'center', paddingVertical: 10 },
   entryRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.input, borderCurve: 'continuous', paddingHorizontal: 11, paddingVertical: 10 },
   entryIcon: { width: 32, height: 32, borderRadius: radius.tag, alignItems: 'center', justifyContent: 'center' },

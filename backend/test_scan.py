@@ -29,6 +29,9 @@ import server  # noqa: E402
 EXPECTED_KEYS = {
     "crop_name",
     "plant_health",
+    "confidence_pct",
+    "confidence_level",
+    "uncertainty_note",
     "diagnosis",
     "why_it_happened",
     "problem",
@@ -154,6 +157,8 @@ class ScanEndpointTests(unittest.TestCase):
                 "is_plant": True,
                 "crop_name": "केळी",
                 "plant_health": "Mild Issue",
+                "confidence_pct": 86,
+                "uncertainty_note": "खालच्या पानांची खालची बाजू तपासून खात्री करा.",
                 "diagnosis": "सिगाटोका करपा (Sigatoka Leaf Spot — बुरशीजन्य रोग)",
                 "why_it_happened": "सकाळचे दव, जास्त आर्द्रता आणि जुन्या रोगट पानांमधून ही बुरशी पसरते.",
                 "problem": "हा रोग लवकर न थांबवल्यास पाने सुकतात आणि घडाचे वजन व दर्जा कमी होतो.",
@@ -171,6 +176,8 @@ class ScanEndpointTests(unittest.TestCase):
                 "is_plant": True,
                 "crop_name": "केला",
                 "plant_health": "Healthy",
+                "confidence_pct": 90,
+                "uncertainty_note": "पत्तों के नीचे कीड़ों की हल्की जांच कर लें।",
                 "diagnosis": "स्वस्थ फसल (Healthy)",
                 "why_it_happened": "संतुलित नमी और धूप के कारण पौधे में कोई रोग नहीं पनपा है।",
                 "problem": "फसल पूरी तरह स्वस्थ है और उपज पर कोई खतरा नहीं दिख रहा है।",
@@ -186,6 +193,8 @@ class ScanEndpointTests(unittest.TestCase):
                 "is_plant": True,
                 "crop_name": "Tomato",
                 "plant_health": "Serious Issue",
+                "confidence_pct": 68,
+                "uncertainty_note": "Could also be Septoria leaf spot; take a closer shot of leaf undersides in daylight.",
                 "diagnosis": "Early Blight (फंगस जनित झुलसा)",
                 "why_it_happened": "Warm humidity, morning dew, and wet lower leaves allowed fungal spores from the soil to spread.",
                 "problem": "If untreated, the fungus will dry out the canopy and reduce fruit size and yield.",
@@ -242,6 +251,8 @@ class ScanEndpointTests(unittest.TestCase):
             "is_plant": True,
             "crop_name": "Onion",
             "plant_health": "Healthy",
+            "confidence_pct": 82,
+            "uncertainty_note": "Check bulb necks lightly for soft spots.",
             "diagnosis": "Healthy Crop (Healthy)",
             "why_it_happened": "Balanced moisture and airflow kept fungal issues away.",
             "problem": "No disease impact detected on growth or bulb yield.",
@@ -267,6 +278,8 @@ class ScanEndpointTests(unittest.TestCase):
             "is_plant": False,
             "crop_name": "",
             "plant_health": "Healthy",
+            "confidence_pct": 0,
+            "uncertainty_note": "",
             "diagnosis": "",
             "why_it_happened": "",
             "problem": "",
@@ -385,6 +398,8 @@ class ScanEndpointTests(unittest.TestCase):
             "is_plant": True,
             "crop_name": "Banana",
             "plant_health": "Healthy",
+            "confidence_pct": 88,
+            "uncertainty_note": "Check lower leaves weekly during morning dew.",
             "diagnosis": "Healthy Crop (Healthy)",
             "why_it_happened": "Good spacing and dry leaf canopy prevented fungal growth.",
             "problem": "Crop looks healthy with no yield risk.",
@@ -432,6 +447,34 @@ class ScanEndpointTests(unittest.TestCase):
         status, _, data = self._post_scan_json({"image_base64": b64, "lang": "en"})
         self.assertEqual(status, 413)
         self.assertEqual(data["error"], "image_too_large")
+
+    def test_confidence_level_derivation(self):
+        img = make_image_bytes(fmt="JPEG", size=(32, 32))
+        cases = [(92, "High"), (80, "High"), (79, "Medium"), (55, "Medium"), (54, "Low"), (12, "Low")]
+        for pct, expected_level in cases:
+            payload = {
+                "is_plant": True,
+                "crop_name": "Banana",
+                "plant_health": "Mild Issue",
+                "confidence_pct": pct,
+                "uncertainty_note": "Check underside.",
+                "diagnosis": "Sigatoka Leaf Spot",
+                "why_it_happened": "Humidity.",
+                "problem": "Yield drop.",
+                "water_advice": "Drip only.",
+                "fertilizer_advice": "Potash.",
+                "treatment_steps": ["Remove old leaves.", "Spray Propiconazole."],
+                "safety_note": "Confirm dosage.",
+            }
+            fake_client = FakeClient(
+                response=SimpleNamespace(parsed=scanner.PlantScanInternal.model_validate(payload))
+            )
+            with patch.object(scanner, "load_gemini_api_key", return_value="test-dummy-key"), \
+                 patch.object(scanner, "_create_client", return_value=fake_client):
+                status, _, data = self._post_scan({"lang": "en"}, img)
+            self.assertEqual(status, 200)
+            self.assertEqual(data["confidence_pct"], pct)
+            self.assertEqual(data["confidence_level"], expected_level)
 
 
 if __name__ == "__main__":

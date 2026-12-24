@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleFarmReminder } from './notifications';
 import { Lang } from './types';
 
 export type PlannerCrop = 'banana' | 'onion' | 'tomato' | 'cotton' | 'maize';
@@ -16,12 +17,21 @@ export interface PlotLogEntry {
   costInr: number;
 }
 
+export interface PlotSaleEntry {
+  id: string;
+  ts: number;
+  qtlSold: number;
+  ratePerQtl: number;
+  marketName: string;
+}
+
 export interface CustomPlotTask {
   id: string;
   title: string;
   dueTs: number;
   done: boolean;
   isSpray?: boolean;
+  notificationId?: string | null;
 }
 
 export interface FarmPlot {
@@ -32,6 +42,7 @@ export interface FarmPlot {
   sowingTs: number;
   doneKeys: string[];
   logs: PlotLogEntry[];
+  sales: PlotSaleEntry[];
   customTasks: CustomPlotTask[];
 }
 
@@ -448,6 +459,7 @@ function normalizePlot(raw: Partial<FarmPlot>): FarmPlot {
     sowingTs: typeof raw.sowingTs === 'number' ? raw.sowingTs : Date.now(),
     doneKeys: Array.isArray(raw.doneKeys) ? raw.doneKeys : [],
     logs: Array.isArray(raw.logs) ? raw.logs : [],
+    sales: Array.isArray(raw.sales) ? raw.sales : [],
     customTasks: Array.isArray(raw.customTasks) ? raw.customTasks : [],
   };
 }
@@ -506,9 +518,60 @@ export function formatScaledDose(stage: Stage, acres: number, lang: Lang): strin
 }
 
 export function formatCompactInr(amount: number): string {
-  if (amount >= 100_000) return `₹${(amount / 100_000).toFixed(1)}L`;
-  if (amount >= 1_000) return `₹${Math.round(amount).toLocaleString('en-IN')}`;
-  return `₹${Math.round(amount)}`;
+  const neg = amount < 0;
+  const abs = Math.abs(amount);
+  const formatted =
+    abs >= 100_000
+      ? `₹${(abs / 100_000).toFixed(1)}L`
+      : abs >= 1_000
+      ? `₹${Math.round(abs).toLocaleString('en-IN')}`
+      : `₹${Math.round(abs)}`;
+  return neg ? `-${formatted}` : formatted;
+}
+
+export interface PlotFinance {
+  totalSpent: number;
+  realizedRevenue: number;
+  totalSoldQtl: number;
+  estYieldQtl: number;
+  estRevenue: number | null;
+  displayRevenue: number | null;
+  isRealized: boolean;
+  netProfit: number | null;
+  breakEvenPerQtl: number | null;
+}
+
+export function computePlotFinance(
+  plot: FarmPlot,
+  liveModalRate: number | null
+): PlotFinance {
+  const totalSpent = plot.logs.reduce((acc, l) => acc + (l.costInr || 0), 0);
+  const realizedRevenue = Math.round(
+    plot.sales.reduce((acc, s) => acc + s.qtlSold * s.ratePerQtl, 0)
+  );
+  const totalSoldQtl = Math.round(
+    plot.sales.reduce((acc, s) => acc + s.qtlSold, 0) * 10
+  ) / 10;
+  const estYieldQtl = (EST_YIELD_QTL_PER_ACRE[plot.crop] ?? 0) * plot.acres;
+  const estRevenue =
+    liveModalRate && estYieldQtl > 0 ? Math.round(liveModalRate * estYieldQtl) : null;
+  const isRealized = realizedRevenue > 0;
+  const displayRevenue = isRealized ? realizedRevenue : estRevenue;
+  const netProfit = displayRevenue != null ? displayRevenue - totalSpent : null;
+  const breakEvenPerQtl =
+    totalSpent > 0 && estYieldQtl > 0 ? Math.ceil(totalSpent / estYieldQtl) : null;
+
+  return {
+    totalSpent,
+    realizedRevenue,
+    totalSoldQtl,
+    estYieldQtl,
+    estRevenue,
+    displayRevenue,
+    isRealized,
+    netProfit,
+    breakEvenPerQtl,
+  };
 }
 
 function inferCrop(text: string): PlannerCrop {
@@ -541,12 +604,20 @@ export async function appendScanTaskToPlanner(
         ? `छिड़काव दोहराएं: ${diagnosis.slice(0, 38)}`
         : `Repeat spray: ${diagnosis.slice(0, 38)}`;
 
+    const dueTs = Date.now() + 10 * 86400_000;
+    const notificationId = await scheduleFarmReminder(
+      shortTitle,
+      stepText || diagnosis,
+      dueTs
+    );
+
     const newTask: CustomPlotTask = {
       id: `scan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      title: stepText ? `${shortTitle}` : shortTitle,
-      dueTs: Date.now() + 10 * 86400_000,
+      title: shortTitle,
+      dueTs,
       done: false,
       isSpray: true,
+      notificationId,
     };
 
     const matchIdx = plots.findIndex((p) => p.crop === crop);
@@ -579,6 +650,7 @@ export async function appendScanTaskToPlanner(
       sowingTs: Date.now() - 30 * 86400_000,
       doneKeys: [],
       logs: [],
+      sales: [],
       customTasks: [newTask],
     };
     await savePlots([created]);

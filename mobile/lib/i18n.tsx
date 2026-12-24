@@ -145,6 +145,19 @@ export interface Translations {
   kskDoseHint: string;
   tomorrow: string;
   pendingTasksShort: string;
+  confidenceLabels: Record<'High' | 'Medium' | 'Low', string>;
+  confidenceTitle: string;
+  fieldCheckTitle: string;
+  estNetProfit: string;
+  realizedRevenue: string;
+  breakEvenRate: string;
+  logSaleBtn: string;
+  saleQtlPh: string;
+  saleRatePh: string;
+  saleMarketPh: string;
+  soldLabel: string;
+  reminderScheduled: string;
+  sharePlotSummary: string;
   cancel: string;
   sprayLabel: string;
   sprayRiskBadge: string;
@@ -319,6 +332,19 @@ export const I18N: Record<Lang, Translations> = {
     kskDoseHint: 'अचूक मात्रेसाठी कृषी सेवा केंद्रात तपासा',
     tomorrow: 'उद्या',
     pendingTasksShort: 'प्रलंबित कामे',
+    confidenceLabels: { High: 'उच्च खात्री', Medium: 'मध्यम खात्री', Low: 'कमी खात्री' },
+    confidenceTitle: 'निदान खात्री',
+    fieldCheckTitle: 'शेतातील खात्री व सूचना',
+    estNetProfit: 'अंदाजे नफा',
+    realizedRevenue: 'प्रत्यक्ष विक्री',
+    breakEvenRate: 'ना नफा ना तोटा भाव',
+    logSaleBtn: 'विक्री नोंद',
+    saleQtlPh: 'विकलेला माल (क्विंटल)',
+    saleRatePh: 'मिळालेला भाव (₹/क्विंटल)',
+    saleMarketPh: 'बाजार समिती (उदा. यावल)',
+    soldLabel: 'विक्री',
+    reminderScheduled: 'रिमाइंडर सेट',
+    sharePlotSummary: 'शेतीचा हिशोब शेअर करा',
     cancel: 'रद्द करा',
     sprayLabel: 'फवारणी',
     sprayRiskBadge: 'जोखीम',
@@ -491,6 +517,19 @@ export const I18N: Record<Lang, Translations> = {
     kskDoseHint: 'सही मात्रा के लिए कृषि सेवा केंद्र से पूछें',
     tomorrow: 'कल',
     pendingTasksShort: 'बाकी काम',
+    confidenceLabels: { High: 'उच्च भरोसा', Medium: 'मध्यम भरोसा', Low: 'कम भरोसा' },
+    confidenceTitle: 'निदान भरोसा',
+    fieldCheckTitle: 'खेत में जांच व सूचना',
+    estNetProfit: 'अनुमानित लाभ',
+    realizedRevenue: 'वास्तविक बिक्री',
+    breakEvenRate: 'ब्रेक-ईवन भाव',
+    logSaleBtn: 'बिक्री एंट्री',
+    saleQtlPh: 'बेचा गया माल (क्विंटल)',
+    saleRatePh: 'मिला भाव (₹/क्विंटल)',
+    saleMarketPh: 'मंडी का नाम (जैसे यावल)',
+    soldLabel: 'बिक्री',
+    reminderScheduled: 'रिमाइंडर सेट',
+    sharePlotSummary: 'खेत का हिसाब शेयर करें',
     cancel: 'रद्द करें',
     sprayLabel: 'छिड़काव',
     sprayRiskBadge: 'जोखिम',
@@ -663,6 +702,19 @@ export const I18N: Record<Lang, Translations> = {
     kskDoseHint: 'Confirm exact dose at Krishi Seva Kendra',
     tomorrow: 'Tomorrow',
     pendingTasksShort: 'tasks due',
+    confidenceLabels: { High: 'High confidence', Medium: 'Medium confidence', Low: 'Low confidence' },
+    confidenceTitle: 'Confidence',
+    fieldCheckTitle: 'Field check & uncertainty',
+    estNetProfit: 'Est. net profit',
+    realizedRevenue: 'Actual sales',
+    breakEvenRate: 'Break-even',
+    logSaleBtn: 'Log sale',
+    saleQtlPh: 'Quintals sold',
+    saleRatePh: 'Rate (₹/qtl)',
+    saleMarketPh: 'Market name (e.g. Yawal)',
+    soldLabel: 'Sale',
+    reminderScheduled: 'Reminder set',
+    sharePlotSummary: 'Share plot ledger',
     cancel: 'Cancel',
     sprayLabel: 'Spray',
     sprayRiskBadge: 'Risk',

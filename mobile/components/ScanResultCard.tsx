@@ -93,6 +93,9 @@ export function ScanResultCard({
       `${lbl.status}: ${t.healthLabels[result.plant_health]}`,
       result.diagnosis ? `${lbl.diagnosis}: ${result.diagnosis}` : '',
       result.why_it_happened ? `${lbl.why}: ${result.why_it_happened}` : '',
+      result.confidence_level && result.confidence_level !== 'High' && result.uncertainty_note
+        ? result.uncertainty_note
+        : '',
       `${lbl.problem}: ${result.problem}`,
       `${lbl.water}: ${result.water_advice}`,
       `${lbl.fertilizer}: ${result.fertilizer_advice}`,
@@ -219,6 +222,78 @@ export function ScanResultCard({
             >
               {result.diagnosis}
             </Text>
+          </View>
+        ) : null}
+
+        {result.confidence_pct != null && result.confidence_level ? (
+          <View style={styles.confBlock}>
+            <View style={styles.confHeader}>
+              <Text
+                style={[
+                  styles.confLabel,
+                  {
+                    fontFamily: fontFor(activeLang, 'bold'),
+                    color:
+                      result.confidence_level === 'High'
+                        ? colors.positive
+                        : result.confidence_level === 'Medium'
+                        ? colors.warn
+                        : colors.neg,
+                  },
+                ]}
+              >
+                {t.confidenceLabels[result.confidence_level]}
+              </Text>
+              <Text
+                style={[
+                  styles.confPct,
+                  tabularNums,
+                  { fontFamily: numFont.bold, color: colors.text },
+                ]}
+              >
+                {result.confidence_pct}%
+              </Text>
+            </View>
+            <View style={[styles.confTrack, { backgroundColor: colors.surfaceSubtle }]}>
+              <View
+                style={[
+                  styles.confFill,
+                  {
+                    width: `${Math.max(6, Math.min(100, result.confidence_pct))}%`,
+                    backgroundColor:
+                      result.confidence_level === 'High'
+                        ? colors.positive
+                        : result.confidence_level === 'Medium'
+                        ? colors.goldBright
+                        : colors.neg,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        {result.uncertainty_note ? (
+          <View style={[styles.uncertaintyRow, { backgroundColor: colors.surfaceSubtle }]}>
+            <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+            <View style={styles.uncertaintyCol}>
+              <Text
+                style={[
+                  styles.microLabel,
+                  { fontFamily: fontFor(activeLang, 'bold'), color: colors.textMuted },
+                ]}
+              >
+                {t.fieldCheckTitle}
+              </Text>
+              <Text
+                style={[
+                  styles.uncertaintyText,
+                  { fontFamily: fontFor(activeLang, 'medium'), color: colors.text },
+                ]}
+              >
+                {result.uncertainty_note}
+              </Text>
+            </View>
           </View>
         ) : null}
 
@@ -556,6 +631,46 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.3,
+  },
+  confBlock: {
+    gap: 5,
+  },
+  confHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  confLabel: {
+    fontSize: 12,
+  },
+  confPct: {
+    fontSize: 12.5,
+  },
+  confTrack: {
+    height: 6,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
+  confFill: {
+    height: '100%',
+    borderRadius: radius.pill,
+  },
+  uncertaintyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderRadius: radius.input,
+    borderCurve: 'continuous',
+  },
+  uncertaintyCol: {
+    flex: 1,
+    gap: 2,
+  },
+  uncertaintyText: {
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   whyBox: {
     borderRadius: radius.input,

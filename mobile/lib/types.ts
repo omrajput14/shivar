@@ -72,10 +72,14 @@ export interface WeatherResponse {
 }
 
 export type PlantHealth = 'Healthy' | 'Mild Issue' | 'Serious Issue';
+export type ConfidenceLevel = 'High' | 'Medium' | 'Low';
 
 export interface PlantScanResult {
   crop_name: string;
   plant_health: PlantHealth;
+  confidence_pct?: number;
+  confidence_level?: ConfidenceLevel;
+  uncertainty_note?: string;
   diagnosis?: string;
   why_it_happened?: string;
   problem: string;
