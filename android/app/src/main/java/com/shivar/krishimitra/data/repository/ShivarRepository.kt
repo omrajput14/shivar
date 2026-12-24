@@ -10,12 +10,15 @@ import com.shivar.krishimitra.data.local.PlotLogEntity
 import com.shivar.krishimitra.data.local.PlotSaleEntity
 import com.shivar.krishimitra.data.local.PriceAlertEntity
 import com.shivar.krishimitra.data.local.ScanHistoryEntity
+import com.shivar.krishimitra.data.local.SchemesCacheEntity
 import com.shivar.krishimitra.data.local.ShivarDatabase
+import com.shivar.krishimitra.data.local.SoilRainfallCacheEntity
 import com.shivar.krishimitra.data.local.WeatherCacheEntity
 import com.shivar.krishimitra.data.model.AskAgronomistResponse
 import com.shivar.krishimitra.data.model.CropType
 import com.shivar.krishimitra.data.model.CustomTask
 import com.shivar.krishimitra.data.model.FarmPlot
+import com.shivar.krishimitra.data.model.GovtScheme
 import com.shivar.krishimitra.data.model.KnowledgeArticle
 import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.LogKind
@@ -28,6 +31,8 @@ import com.shivar.krishimitra.data.model.PlotLogEntry
 import com.shivar.krishimitra.data.model.PlotSaleEntry
 import com.shivar.krishimitra.data.model.PriceAlert
 import com.shivar.krishimitra.data.model.SavedScan
+import com.shivar.krishimitra.data.model.SchemesResponse
+import com.shivar.krishimitra.data.model.SoilRainfallResponse
 import com.shivar.krishimitra.data.model.SortMode
 import com.shivar.krishimitra.data.model.WeatherResponse
 import com.shivar.krishimitra.data.remote.ShivarApiClient
@@ -346,6 +351,96 @@ class ShivarRepository(
                 runCatching {
                     json.decodeFromString<KnowledgePackResponse>(entity.jsonPayload).articles
                 }.getOrDefault(emptyList())
+            }
+        }
+
+    suspend fun syncSchemes(
+        lang: AppLanguage,
+        forceRefresh: Boolean = false,
+    ): Result<SchemesResponse> = withContext(Dispatchers.IO) {
+        val dao = db.schemesCacheDao()
+        val cached = dao.get(lang.code)
+        val fresh = cached != null && (System.currentTimeMillis() - cached.fetchedAt) < KNOWLEDGE_TTL_MS
+        if (!forceRefresh && fresh) {
+            val decoded = runCatching {
+                json.decodeFromString<SchemesResponse>(cached.jsonPayload)
+            }.getOrNull()
+            if (decoded != null) return@withContext Result.success(decoded)
+        }
+        try {
+            val remote = api.fetchSchemes(lang)
+            dao.upsert(
+                SchemesCacheEntity(
+                    lang = lang.code,
+                    jsonPayload = json.encodeToString(remote),
+                    fetchedAt = System.currentTimeMillis(),
+                ),
+            )
+            Result.success(remote)
+        } catch (e: Exception) {
+            if (cached != null) {
+                val decoded = runCatching {
+                    json.decodeFromString<SchemesResponse>(cached.jsonPayload)
+                }.getOrNull()
+                if (decoded != null) return@withContext Result.success(decoded)
+            }
+            Result.failure(e)
+        }
+    }
+
+    fun observeSchemes(lang: AppLanguage): Flow<List<GovtScheme>> =
+        db.schemesCacheDao().observe(lang.code).map { entity ->
+            if (entity == null) {
+                emptyList()
+            } else {
+                runCatching {
+                    json.decodeFromString<SchemesResponse>(entity.jsonPayload).schemes
+                }.getOrDefault(emptyList())
+            }
+        }
+
+    suspend fun syncSoilRainfall(
+        lang: AppLanguage,
+        forceRefresh: Boolean = false,
+    ): Result<SoilRainfallResponse> = withContext(Dispatchers.IO) {
+        val dao = db.soilRainfallCacheDao()
+        val cached = dao.get(lang.code)
+        val fresh = cached != null && (System.currentTimeMillis() - cached.fetchedAt) < WEATHER_TTL_MS
+        if (!forceRefresh && fresh) {
+            val decoded = runCatching {
+                json.decodeFromString<SoilRainfallResponse>(cached.jsonPayload)
+            }.getOrNull()
+            if (decoded != null) return@withContext Result.success(decoded.copy(cached = true, offline = false))
+        }
+        try {
+            val remote = api.fetchSoilRainfall(lang)
+            dao.upsert(
+                SoilRainfallCacheEntity(
+                    lang = lang.code,
+                    jsonPayload = json.encodeToString(remote),
+                    fetchedAt = System.currentTimeMillis(),
+                ),
+            )
+            Result.success(remote.copy(offline = false))
+        } catch (e: Exception) {
+            if (cached != null) {
+                val decoded = runCatching {
+                    json.decodeFromString<SoilRainfallResponse>(cached.jsonPayload)
+                }.getOrNull()
+                if (decoded != null) return@withContext Result.success(decoded.copy(cached = true, offline = true))
+            }
+            Result.failure(e)
+        }
+    }
+
+    fun observeSoilRainfall(lang: AppLanguage): Flow<SoilRainfallResponse?> =
+        db.soilRainfallCacheDao().observe(lang.code).map { entity ->
+            if (entity == null) {
+                null
+            } else {
+                runCatching {
+                    json.decodeFromString<SoilRainfallResponse>(entity.jsonPayload)
+                }.getOrNull()
             }
         }
 

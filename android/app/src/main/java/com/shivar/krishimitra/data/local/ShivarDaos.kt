@@ -134,3 +134,27 @@ interface KnowledgePackDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: KnowledgePackEntity)
 }
+
+@Dao
+interface SchemesCacheDao {
+    @Query("SELECT * FROM schemes_cache WHERE lang = :lang LIMIT 1")
+    suspend fun get(lang: String): SchemesCacheEntity?
+
+    @Query("SELECT * FROM schemes_cache WHERE lang = :lang LIMIT 1")
+    fun observe(lang: String): Flow<SchemesCacheEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: SchemesCacheEntity)
+}
+
+@Dao
+interface SoilRainfallCacheDao {
+    @Query("SELECT * FROM soil_rainfall_cache WHERE lang = :lang LIMIT 1")
+    suspend fun get(lang: String): SoilRainfallCacheEntity?
+
+    @Query("SELECT * FROM soil_rainfall_cache WHERE lang = :lang LIMIT 1")
+    fun observe(lang: String): Flow<SoilRainfallCacheEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: SoilRainfallCacheEntity)
+}

@@ -277,6 +277,72 @@ data class KnowledgePackResponse(
 )
 
 @Serializable
+data class GovtScheme(
+    val id: String = "",
+    val category: String = "income",
+    val level: String = "Maharashtra",
+    val name: String = "",
+    @SerialName("benefit_badge") val benefitBadge: String = "",
+    val deadline: String = "",
+    val summary: String = "",
+    val eligibility: List<String> = emptyList(),
+    val documents: List<String> = emptyList(),
+    @SerialName("apply_steps") val applySteps: List<String> = emptyList(),
+    @SerialName("portal_url") val portalUrl: String = "",
+    val helpline: String = "",
+    val tags: List<String> = emptyList(),
+)
+
+@Serializable
+data class SchemesResponse(
+    val version: String = "1.0",
+    val count: Int = 0,
+    val schemes: List<GovtScheme> = emptyList(),
+)
+
+@Serializable
+data class MonthlyRainfallPoint(
+    val month: Int = 1,
+    val label: String = "",
+    @SerialName("normal_mm") val normalMm: Double = 0.0,
+    val season: String = "rabi",
+)
+
+@Serializable
+data class SoilNutrientStatus(
+    val nutrient: String = "",
+    val level: String = "",
+    val status: String = "medium",
+)
+
+@Serializable
+data class SoilProfile(
+    val region: String = "",
+    @SerialName("soil_type") val soilType: String = "",
+    @SerialName("ph_range") val phRange: String = "",
+    val source: String = "",
+    @SerialName("portal_url") val portalUrl: String = "",
+    val nutrients: List<SoilNutrientStatus> = emptyList(),
+    val tips: List<String> = emptyList(),
+)
+
+@Serializable
+data class SoilRainfallResponse(
+    val region: String = "",
+    @SerialName("rain_30d_mm") val rain30dMm: Double = 0.0,
+    @SerialName("annual_normal_mm") val annualNormalMm: Double = 680.0,
+    @SerialName("soil_moisture_pct") val soilMoisturePct: Double? = null,
+    @SerialName("soil_temp_c") val soilTempC: Double? = null,
+    @SerialName("moisture_status") val moistureStatus: String = "optimal",
+    @SerialName("field_advisory") val fieldAdvisory: String = "",
+    @SerialName("current_month") val currentMonth: Int = 1,
+    val soil: SoilProfile = SoilProfile(),
+    @SerialName("monthly_normals") val monthlyNormals: List<MonthlyRainfallPoint> = emptyList(),
+    val cached: Boolean = false,
+    val offline: Boolean = false,
+)
+
+@Serializable
 data class SavedScan(
     val id: String,
     val createdAt: Long,

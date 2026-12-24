@@ -1,0 +1,426 @@
+[
+  {
+    "id": "pm-kisan",
+    "category": "income",
+    "level": "Central",
+    "portal_url": "https://pmkisan.gov.in/",
+    "helpline": "155261 / 1800-11-5526",
+    "tags": ["pm kisan", "samman nidhi", "6000", "installment", "dbt", "income", "पीएम किसान", "सन्मान निधी", "६०००", "पीएम किसान", "सम्मान निधि"],
+    "name_en": "PM-KISAN Samman Nidhi",
+    "name_mr": "पीएम-किसान सन्मान निधी योजना",
+    "name_hi": "पीएम-किसान सम्मान निधि योजना",
+    "benefit_badge_en": "₹6,000 / year",
+    "benefit_badge_mr": "₹६,००० / वर्ष",
+    "benefit_badge_hi": "₹6,000 / वर्ष",
+    "deadline_en": "Open year-round · e-KYC mandatory",
+    "deadline_mr": "वर्षभर सुरू · e-KYC अनिवार्य",
+    "deadline_hi": "वर्षभर खुला · e-KYC अनिवार्य",
+    "summary_en": "Direct Benefit Transfer of ₹6,000 per year (three ₹2,000 installments) straight into the bank account of eligible landholding farmer families.",
+    "summary_mr": "पात्र शेतकरी कुटुंबांच्या बँक खात्यात दरवर्षी ₹६,००० (₹२,००० चे ३ हप्ते) थेट जमा केले जातात.",
+    "summary_hi": "पात्र किसान परिवारों के बैंक खाते में प्रतिवर्ष ₹6,000 (₹2,000 की 3 किश्तें) सीधे ट्रांसफर किए जाते हैं।",
+    "eligibility_en": [
+      "Landholding farmer family with cultivable agricultural land recorded in 7/12 & 8A.",
+      "Aadhaar-linked bank account with active DBT seeding and completed e-KYC.",
+      "Income-tax payers and institutional landholders are excluded."
+    ],
+    "eligibility_mr": [
+      "७/१२ व ८अ वर शेतीयोग्य जमीन असलेले पात्र शेतकरी कुटुंब.",
+      "आधार लिंक केलेले DBT सुरू बँक खाते व पूर्ण केलेले e-KYC आवश्यक.",
+      "आयकर भरणारे व्यक्ती व शासकीय कर्मचारी अपात्र."
+    ],
+    "eligibility_hi": [
+      "7/12 व 8A में कृषि योग्य भूमि दर्ज होने वाले किसान परिवार।",
+      "आधार लिंक DBT बैंक खाता और पूर्ण e-KYC अनिवार्य।",
+      "आयकरदाता एवं संवैधानिक पदधारी अपात्र हैं।"
+    ],
+    "documents_en": ["Aadhaar Card", "7/12 Extract & 8A", "Bank Passbook (DBT linked)", "Mobile Number (e-KYC)"],
+    "documents_mr": ["आधार कार्ड", "७/१२ उतारा व ८अ", "बँक पासबुक (DBT लिंक)", "मोबाईल नंबर (e-KYC)"],
+    "documents_hi": ["आधार कार्ड", "7/12 व 8A खतौनी", "बैंक पासबुक (DBT लिंक)", "मोबाइल नंबर (e-KYC)"],
+    "apply_steps_en": [
+      "Complete Farmer Registry / e-KYC on pmkisan.gov.in or at your nearest Maha e-Seva / CSC center.",
+      "Submit land details (7/12 & 8A) and verify bank account Aadhaar seeding.",
+      "Track installment status regularly using your Aadhaar or mobile number."
+    ],
+    "apply_steps_mr": [
+      "pmkisan.gov.in वर किंवा जवळच्या महा ई-सेवा / CSC केंद्रात e-KYC व नोंदणी पूर्ण करा.",
+      "७/१२ व ८अ जमिनीची माहिती जोडून बँक खात्याचे आधार सीडिंग तपासा.",
+      "आधार किंवा मोबाईल नंबरद्वारे हप्त्याची स्थिती वेळोवेळी तपासा."
+    ],
+    "apply_steps_hi": [
+      "pmkisan.gov.in या नजदीकी CSC केंद्र पर e-KYC और नया पंजीकरण पूरा करें।",
+      "जमीन दस्तावेज (7/12 व 8A) दर्ज कर बैंक खाते की आधार सीडिंग जांचें।",
+      "आधार या मोबाइल नंबर से अपनी किश्त की स्थिति नियमित जांचें।"
+    ]
+  },
+  {
+    "id": "namo-shetkari",
+    "category": "income",
+    "level": "Maharashtra",
+    "portal_url": "https://nsmny.mahait.org/",
+    "helpline": "1800-120-8040",
+    "tags": ["namo shetkari", "maharashtra", "6000", "state top up", "dbt", "income", "नमो शेतकरी", "महासन्मान निधी", "महाराष्ट्र", "नमो किसान"],
+    "name_en": "Namo Shetkari Mahasanman Nidhi",
+    "name_mr": "नमो शेतकरी महासन्मान निधी योजना",
+    "name_hi": "नमो शेतकरी महासम्मान निधि योजना",
+    "benefit_badge_en": "+₹6,000 / year",
+    "benefit_badge_mr": "+₹६,००० / वर्ष",
+    "benefit_badge_hi": "+₹6,000 / वर्ष",
+    "deadline_en": "Auto-linked for active PM-KISAN farmers",
+    "deadline_mr": "सक्रिय PM-KISAN लाभार्थ्यांसाठी आपोआप लागू",
+    "deadline_hi": "सक्रिय PM-KISAN किसानों हेतु स्वतः लागू",
+    "summary_en": "Maharashtra Government top-up adding ₹6,000/year over PM-KISAN — giving eligible Jalgaon farmers a combined ₹12,000/year direct support.",
+    "summary_mr": "पीएम-किसान व्यतिरिक्त महाराष्ट्र शासनाकडून दरवर्षी अतिरिक्त ₹६,००० मिळतात — एकूण वार्षिक ₹१२,००० थेट मदत.",
+    "summary_hi": "पीएम-किसान के अतिरिक्त महाराष्ट्र सरकार से प्रतिवर्ष ₹6,000 — कुल ₹12,000 वार्षिक सीधी सहायता।",
+    "eligibility_en": [
+      "Permanent resident of Maharashtra actively registered & approved under PM-KISAN.",
+      "Completed e-KYC, land verification, and Aadhaar-DBT bank seeding.",
+      "Active Farmer ID (AgriStack Maharashtra) recommended for smooth credit."
+    ],
+    "eligibility_mr": [
+      "PM-KISAN मध्ये मंजूर व सक्रिय असलेले महाराष्ट्रातील पात्र शेतकरी.",
+      "e-KYC, भू-नोंदणी पडताळणी व आधार-बँक DBT सीडिंग पूर्ण असावे.",
+      "अडथळ्याशिवाय हप्ते मिळण्यासाठी Farmer ID (AgriStack) तयार ठेवा."
+    ],
+    "eligibility_hi": [
+      "PM-KISAN में स्वीकृत और सक्रिय महाराष्ट्र के पात्र किसान।",
+      "e-KYC, भूमि सत्यापन और आधार-बैंक DBT सीडिंग पूर्ण होना चाहिए।",
+      "सुगम भुगतान हेतु Farmer ID (AgriStack) बना लेना उपयोगी है।"
+    ],
+    "documents_en": ["PM-KISAN Registration ID", "Aadhaar Card", "7/12 & 8A Extract", "DBT Bank Account"],
+    "documents_mr": ["PM-KISAN नोंदणी क्रमांक", "आधार कार्ड", "७/१२ व ८अ उतारा", "DBT बँक खाते"],
+    "documents_hi": ["PM-KISAN पंजीकरण संख्या", "आधार कार्ड", "7/12 व 8A", "DBT बैंक खाता"],
+    "apply_steps_en": [
+      "No separate form is needed if your PM-KISAN account is fully approved and active.",
+      "Verify installment credit status on nsmny.mahait.org under Beneficiary Status.",
+      "If pending, fix e-KYC or land-seeding at your Taluka Krishi Adhikari office / CSC."
+    ],
+    "apply_steps_mr": [
+      "PM-KISAN खाते सक्रिय व मंजूर असल्यास वेगळा अर्ज भरण्याची गरज नाही.",
+      "nsmny.mahait.org वर लाभार्थी स्थिती (Beneficiary Status) मध्ये हप्ता तपासा.",
+      "अडचण असल्यास तालुका कृषी अधिकारी कार्यालय किंवा CSC केंद्रात दुरुस्ती करा."
+    ],
+    "apply_steps_hi": [
+      "यदि PM-KISAN खाता सक्रिय है तो अलग आवेदन की आवश्यकता नहीं है।",
+      "nsmny.mahait.org पर Beneficiary Status में किश्त की स्थिति जांचें।",
+      "समस्या होने पर तालुका कृषि अधिकारी या CSC केंद्र में सुधार कराएं।"
+    ]
+  },
+  {
+    "id": "mahadbt-drip",
+    "category": "irrigation",
+    "level": "Maharashtra",
+    "portal_url": "https://mahadbt.maharashtra.gov.in/",
+    "helpline": "022-49150800",
+    "tags": ["mahadbt", "drip", "sprinkler", "micro irrigation", "pmksy", "subsidy", "banana", "ठिबक", "तुषार", "महाडीबीटी", "अनुदान", "सिंचन", "ड्रिप", "स्प्रिंकलर"],
+    "name_en": "MahaDBT Micro-Irrigation (Drip & Sprinkler)",
+    "name_mr": "महाडीबीटी ठिबक व तुषार सिंचन अनुदान (PMKSY)",
+    "name_hi": "महाडीबीटी ड्रिप एवं स्प्रिंकलर सिंचाई अनुदान",
+    "benefit_badge_en": "75–80% subsidy",
+    "benefit_badge_mr": "७५–८०% अनुदान",
+    "benefit_badge_hi": "75–80% अनुदान",
+    "deadline_en": "Lottery-based rolling windows on MahaDBT",
+    "deadline_mr": "महाडीबीटी पोर्टलवर सोडत पद्धतीने अर्ज सुरू",
+    "deadline_hi": "महाडीबीटी पोर्टल पर लॉटरी प्रणाली से आवेदन",
+    "summary_en": "High subsidy for installing drip irrigation in banana, onion, tomato, and cotton plots — cuts water use by 40% and enables fertigation.",
+    "summary_mr": "केळी, कांदा, टोमॅटो व कापूस पिकासाठी ठिबक/तुषार संचावर मोठे अनुदान — ४०% पाण्याची बचत व थेट खत व्यवस्थापन सोपे.",
+    "summary_hi": "केला, प्याज, टमाटर और कपास में ड्रिप/स्प्रिंकलर पर भारी अनुदान — 40% पानी की बचत और फर्टिगेशन संभव।",
+    "eligibility_en": [
+      "Farmers with own land (7/12 & 8A) and verified water source in Jalgaon district.",
+      "Small/marginal farmers (<2 ha) get up to 80% total subsidy (Central + State top-up).",
+      "Other farmers generally receive up to 75% combined subsidy on approved norms."
+    ],
+    "eligibility_mr": [
+      "स्वतःची शेती (७/१२ व ८अ) आणि विहीर/बोरवेल/पाण्याचा स्रोत असलेले शेतकरी.",
+      "अल्प व अत्यल्प भूधारक शेतकऱ्यांना ८०% पर्यंत एकूण अनुदान मिळते.",
+      "इतर शेतकऱ्यांना मंजूर मापदंडानुसार ७५% पर्यंत अनुदान मिळते."
+    ],
+    "eligibility_hi": [
+      "स्वयं की कृषि भूमि (7/12 व 8A) और सत्यापित सिंचाई जल स्रोत।",
+      "छोटे व सीमांत किसानों को कुल 80% तक अनुदान प्राप्त होता है।",
+      "अन्य किसानों को मानक के अनुसार 75% तक अनुदान मिलता है।"
+    ],
+    "documents_en": ["Aadhaar Card", "7/12 & 8A Extract", "Bank Passbook", "Caste Certificate (if SC/ST)", "Authorized Vendor Quotation (post-selection)"],
+    "documents_mr": ["आधार कार्ड", "७/१२ व ८अ उतारा", "बँक पासबुक", "जात प्रमाणपत्र (लागू असल्यास)", "पूर्वसंमतीनंतर अधिकृत डीलरचे कोटेशन"],
+    "documents_hi": ["आधार कार्ड", "7/12 व 8A", "बैंक पासबुक", "जाति प्रमाणपत्र (यदि लागू)", "चयन के बाद अधिकृत डीलर कोटेशन"],
+    "apply_steps_en": [
+      "Register & apply online under 'Micro Irrigation' at mahadbt.maharashtra.gov.in.",
+      "Wait for SMS lottery selection, then upload vendor invoice & install BEFORE final billing check.",
+      "Subsidy is transferred directly via DBT after Taluka Agriculture Officer field inspection."
+    ],
+    "apply_steps_mr": [
+      "mahadbt.maharashtra.gov.in वर 'सूक्ष्म सिंचन' घटकाखाली ऑनलाइन अर्ज भरा.",
+      "सोडतीत निवड झाल्याचा SMS आल्यावर पूर्वसंमती घेऊनच संच बसवा आणि बिल अपलोड करा.",
+      "कृषी अधिकाऱ्यांच्या मोका तपासणीनंतर अनुदान थेट बँक खात्यात जमा होते."
+    ],
+    "apply_steps_hi": [
+      "mahadbt.maharashtra.gov.in पर 'सूक्ष्म सिंचाई' श्रेणी में ऑनलाइन आवेदन करें।",
+      "लॉटरी चयन का SMS मिलने पर पूर्व स्वीकृति के बाद ही सिस्टम लगवाएं व बिल अपलोड करें।",
+      "कृषि अधिकारी की जांच के बाद अनुदान सीधे बैंक खाते में ट्रांसफर होता है।"
+    ]
+  },
+  {
+    "id": "pmfby-rwbcis",
+    "category": "insurance",
+    "level": "Central",
+    "portal_url": "https://pmfby.gov.in/",
+    "helpline": "14447",
+    "tags": ["pmfby", "rwbcis", "crop insurance", "banana insurance", "weather insurance", "pik vima", "पीक विमा", "केळी विमा", "फसल बीमा"],
+    "name_en": "PMFBY & Banana Weather Insurance (RWBCIS)",
+    "name_mr": "पीक विमा व केळी हवामान आधारित विमा (RWBCIS)",
+    "name_hi": "प्रधानमंत्री फसल बीमा व केला मौसम बीमा",
+    "benefit_badge_en": "Weather & hail cover",
+    "benefit_badge_mr": "वादळ व गारपीट संरक्षण",
+    "benefit_badge_hi": "ओलावृष्टि व मौसम सुरक्षा",
+    "deadline_en": "Seasonal cutoff (Check PMFBY Kharif/Rabi notice)",
+    "deadline_mr": "हंगामी मुदत (केळी/खरीप/रब्बी जाहिरात तपासा)",
+    "deadline_hi": "मौसमी अंतिम तिथि (खरीफ/रबी अधिसूचना देखें)",
+    "summary_en": "Protects Jalgaon banana, cotton, onion, tomato, and maize against unseasonal wind, heatwaves, heavy rain, hailstorms, and drought.",
+    "summary_mr": "वादळी वारे, गारपीट, अतिवृष्टी, जास्त तापमान आणि दुष्काळामुळे होणाऱ्या केळी व इतर पिकांच्या नुकसानापासून संरक्षण.",
+    "summary_hi": "आंधी, ओलावृष्टि, भारी बारिश, लू और सूखे से केला, कपास, प्याज व टमाटर फसलों को सुरक्षा।",
+    "eligibility_en": [
+      "Both loanee (KCC) and non-loanee farmers cultivating notified crops in Jalgaon.",
+      "Tenant/sharecropper farmers can apply with valid land-consent agreements.",
+      "Must enroll before the notified seasonal cut-off date for your revenue circle."
+    ],
+    "eligibility_mr": [
+      "अधिसूचित महसूल मंडळातील कर्जदार व बिगर-कर्जदार दोन्ही शेतकरी पात्र.",
+      "भाडेपट्टीने शेती करणारे शेतकरीही वैध संमतीपत्रासह अर्ज करू शकतात.",
+      "मुदत संपण्यापूर्वी नोंदणी व पीक पेरा दाखला देणे आवश्यक."
+    ],
+    "eligibility_hi": [
+      "अधिसूचित क्षेत्र के ऋणी एवं गैर-ऋणी दोनों किसान पात्र।",
+      "बटाईदार किसान वैध सहमति पत्र के साथ आवेदन कर सकते हैं।",
+      "निर्धारित अंतिम तिथि से पहले पंजीकरण आवश्यक।"
+    ],
+    "documents_en": ["7/12 & 8A Extract", "Crop Sowing Certificate (e-Pik Pahani)", "Aadhaar Card", "Bank Passbook"],
+    "documents_mr": ["७/१२ व ८अ उतारा", "पीक पेरा प्रमाणपत्र (e-Pik Pahani)", "आधार कार्ड", "बँक पासबुक"],
+    "documents_hi": ["7/12 व 8A", "फसल बुवाई प्रमाणपत्र (ई-पीक पाहणी)", "आधार कार्ड", "बैंक पासबुक"],
+    "apply_steps_en": [
+      "Record your exact crop on e-Pik Pahani before enrolling.",
+      "Apply at your cooperative bank, CSC center, or directly on pmfby.gov.in.",
+      "In case of localized wind/hail damage, report within 72 hours via the Crop Insurance app or helpline 14447."
+    ],
+    "apply_steps_mr": [
+      "अर्जापूर्वी e-Pik Pahani ॲपवर तुमच्या पिकाची अचूक नोंद करा.",
+      "सेवा सोसायटी, बँक, CSC केंद्र किंवा pmfby.gov.in वरून विमा भरा.",
+      "गारपीट किंवा वादळाने नुकसान झाल्यास ७२ तासांत 14447 वर किंवा ॲपद्वारे तक्रार नोंदवा."
+    ],
+    "apply_steps_hi": [
+      "आवेदन से पहले ई-पीक पाहणी ऐप पर फसल की सही प्रविष्टि करें।",
+      "बैंक, CSC केंद्र या pmfby.gov.in से बीमा पंजीकरण करें।",
+      "स्थानीय नुकसान होने पर 72 घंटे के भीतर 14447 या ऐप पर सूचना दर्ज करें।"
+    ]
+  },
+  {
+    "id": "magel-tyala-shettale",
+    "category": "irrigation",
+    "level": "Maharashtra",
+    "portal_url": "https://mahadbt.maharashtra.gov.in/",
+    "helpline": "022-49150800",
+    "tags": ["farm pond", "shettale", "water storage", "75000", "drought", "शेततळे", "मागेल त्याला शेततळे", "पाणी साठवण", "खेत तालाब"],
+    "name_en": "Magel Tyala Shettale (Farm Pond Subsidy)",
+    "name_mr": "मागेल त्याला शेततळे योजना",
+    "name_hi": "मागेल त्याला शेततळे (खेत तालाब अनुदान)",
+    "benefit_badge_en": "Up to ₹75,000",
+    "benefit_badge_mr": "₹७५,००० पर्यंत अनुदान",
+    "benefit_badge_hi": "₹75,000 तक अनुदान",
+    "deadline_en": "Open on MahaDBT Portal",
+    "deadline_mr": "महाडीबीटीवर अर्ज प्रक्रिया सुरू",
+    "deadline_hi": "महाडीबीटी पोर्टल पर खुला",
+    "summary_en": "Financial support to excavate a rainwater harvesting farm pond on your own land, safeguarding banana and rabi onion through summer dry spells.",
+    "summary_mr": "शेतात पावसाचे पाणी साठवण्यासाठी शेततळे खोदण्यास आर्थिक अनुदान — उन्हाळी केळी व रब्बी कांद्यासाठी मोठा आधार.",
+    "summary_hi": "वर्षा जल संचयन हेतु खेत तालाब निर्माण पर अनुदान — गर्मी में केला और प्याज फसल के लिए जीवनरक्षक।",
+    "eligibility_en": [
+      "Minimum 0.60 hectare agricultural landholding on 7/12 in farmer's name.",
+      "Land should be technically suitable for pond excavation and not previously funded.",
+      "Applicant must not have availed farm pond subsidy under another state scheme."
+    ],
+    "eligibility_mr": [
+      "शेतकऱ्याच्या नावावर किमान ०.६० हेक्टर (दीड एकर) जमीन असावी.",
+      "जागा तांत्रिकदृष्ट्या शेततळ्यासाठी योग्य असावी.",
+      "यापूर्वी इतर शासकीय योजनेतून शेततळ्याचा लाभ घेतलेला नसावा."
+    ],
+    "eligibility_hi": [
+      "किसान के नाम न्यूनतम 0.60 हेक्टेयर कृषि भूमि होनी चाहिए।",
+      "चयनित भूमि तकनीकी रूप से तालाब निर्माण के उपयुक्त हो।",
+      "पूर्व में किसी अन्य योजना से खेत तालाब लाभ न लिया हो।"
+    ],
+    "documents_en": ["7/12 & 8A Extract", "Aadhaar Card", "Bank Passbook", "Consent of Joint Holders (if any)"],
+    "documents_mr": ["७/१२ व ८अ उतारा", "आधार कार्ड", "बँक पासबुक", "सह-धारकांचे संमतीपत्र (असल्यास)"],
+    "documents_hi": ["7/12 व 8A", "आधार कार्ड", "बैंक पासबुक", "सह-खातेदारों का सहमति पत्र"],
+    "apply_steps_en": [
+      "Apply under 'Farm Pond' on mahadbt.maharashtra.gov.in with desired pond size.",
+      "Obtain work order (karyarambh aadesh) from the Taluka Krishi Adhikari BEFORE digging.",
+      "Submit geo-tagged before/after photos to receive DBT subsidy."
+    ],
+    "apply_steps_mr": [
+      "mahadbt.maharashtra.gov.in वरून शेततळ्याच्या आकाराची निवड करून अर्ज भरा.",
+      "खोदकाम सुरू करण्यापूर्वी तालुका कृषी अधिकाऱ्यांचा कार्यारंभ आदेश नक्की घ्या.",
+      "कामाचे जिओ-टॅग फोटो सादर केल्यानंतर अनुदान बँक खात्यात जमा होते."
+    ],
+    "apply_steps_hi": [
+      "mahadbt.maharashtra.gov.in पर तालाब आकार चुनकर ऑनलाइन आवेदन करें।",
+      "खुदाई शुरू करने से पहले तालुका कृषि अधिकारी का कार्यारंभ आदेश प्राप्त करें।",
+      "जियो-टैग फोटो सत्यापन के बाद अनुदान खाते में भेजा जाता है।"
+    ]
+  },
+  {
+    "id": "pm-kusum-solar",
+    "category": "machinery",
+    "level": "Maharashtra",
+    "portal_url": "https://kusum.mahaurja.com/",
+    "helpline": "1800-233-3435",
+    "tags": ["solar pump", "kusum", "saur pump", "electricity", "90% subsidy", "सौर कृषी पंप", "कुसुम", "सोलर पंप", "मागेल त्याला सौर"],
+    "name_en": "PM-KUSUM / Magel Tyala Saur Krishi Pump",
+    "name_mr": "मागेल त्याला सौर कृषी पंप (PM-KUSUM)",
+    "name_hi": "पीएम-कुसुम / मागेल त्याला सौर कृषि पंप",
+    "benefit_badge_en": "90–95% subsidy",
+    "benefit_badge_mr": "९०–९५% अनुदान",
+    "benefit_badge_hi": "90–95% अनुदान",
+    "deadline_en": "Rolling district quotas on Mahaurja",
+    "deadline_mr": "महाऊर्जा पोर्टलवर जिल्हा निहाय कोटा सुरू",
+    "deadline_hi": "महाऊर्जा पोर्टल पर जिलावार कोटा खुला",
+    "summary_en": "Standalone 3 HP, 5 HP, or 7.5 HP solar water pumps for daytime irrigation without load-shedding or rising diesel bills.",
+    "summary_mr": "भारनियमन व विजेच्या बिलापासून मुक्ती — दिवसा सिंचनासाठी ३ ते ७.५ एचपी सौर कृषी पंपावर मोठे अनुदान.",
+    "summary_hi": "बिजली कटौती और डीजल खर्च से मुक्ति — दिन में सिंचाई हेतु 3 से 7.5 एचपी सोलर पंप पर भारी अनुदान।",
+    "eligibility_en": [
+      "Farmer must have an assured water source (well/borewell/farm pond) without existing grid connection.",
+      "General category farmers pay only 10% share; SC/ST farmers pay only 5% share.",
+      "Pump capacity allowed depends on landholding size."
+    ],
+    "eligibility_mr": [
+      "शेतात विहीर/बोरवेल/शेततळे असावे व सध्या वीज जोडणी नसलेले शेतकरी पात्र.",
+      "सर्वसाधारण शेतकऱ्यांना फक्त १०% आणि अनुसूचित जाती/जमाती शेतकऱ्यांना फक्त ५% रक्कम भरावी लागते.",
+      "जमिनीच्या क्षेत्रानुसार ३/५/७.५ एचपी पंप मिळतो."
+    ],
+    "eligibility_hi": [
+      "खेत में कुआं/बोरवेल/तालाब हो और वर्तमान में बिजली कनेक्शन न हो।",
+      "सामान्य वर्ग के लिए मात्र 10% और SC/ST किसानों के लिए मात्र 5% अंशदान।",
+      "भूमि क्षेत्रफल के अनुसार 3/5/7.5 एचपी क्षमता स्वीकृत होती है।"
+    ],
+    "documents_en": ["7/12 & 8A (water source noted)", "Aadhaar Card", "Bank Passbook", "Caste Certificate (if SC/ST)"],
+    "documents_mr": ["७/१२ व ८अ (पाण्याच्या स्रोतासह)", "आधार कार्ड", "बँक पासबुक", "जात प्रमाणपत्र (लागू असल्यास)"],
+    "documents_hi": ["7/12 व 8A (जल स्रोत दर्ज)", "आधार कार्ड", "बैंक पासबुक", "जाति प्रमाणपत्र (यदि लागू)"],
+    "apply_steps_en": [
+      "Apply online via kusum.mahaurja.com or the MSEDCL solar pump portal.",
+      "Upload 7/12 showing well/borewell and select an empanelled solar vendor after approval.",
+      "Pay the 5% or 10% beneficiary share online — vendor installs pump with 5-year maintenance."
+    ],
+    "apply_steps_mr": [
+      "kusum.mahaurja.com किंवा महावितरण सौर पंप पोर्टलवर ऑनलाइन अर्ज करा.",
+      "पाण्याच्या नोंदीसह ७/१२ अपलोड करून मंजुरीनंतर अधिकृत कंपनी निवडा.",
+      "५% किंवा १०% शेतकरी हिस्सा ऑनलाइन भरल्यावर ५ वर्षांच्या हमीसह पंप बसवला जातो."
+    ],
+    "apply_steps_hi": [
+      "kusum.mahaurja.com या महावितरण सोलर पोर्टल पर आवेदन करें।",
+      "जल स्रोत दर्ज 7/12 अपलोड कर स्वीकृति के बाद अधिकृत कंपनी चुनें।",
+      "5% या 10% किसान हिस्सा जमा करने पर 5 वर्ष वारंटी के साथ पंप लगाया जाता है।"
+    ]
+  },
+  {
+    "id": "kcc-panjabrao",
+    "category": "income",
+    "level": "Central",
+    "portal_url": "https://www.nabard.org/",
+    "helpline": "1800-180-1551",
+    "tags": ["kcc", "loan", "interest", "0%", "credit card", "panjabrao deshmukh", "पीक कर्ज", "किसान क्रेडिट कार्ड", "व्याज सवलत", "केसीसी", "ऋण"],
+    "name_en": "Kisan Credit Card & 0% Interest Subvention",
+    "name_mr": "किसान क्रेडिट कार्ड (KCC) व ०% व्याज सवलत",
+    "name_hi": "किसान क्रेडिट कार्ड (KCC) व 0% ब्याज छूट",
+    "benefit_badge_en": "0% interest up to ₹3L",
+    "benefit_badge_mr": "₹३ लाखापर्यंत ०% व्याज",
+    "benefit_badge_hi": "₹3 लाख तक 0% ब्याज",
+    "deadline_en": "Repay within 12 months for 0% rate",
+    "deadline_mr": "१२ महिन्यांत परतफेडीवर ०% व्याज",
+    "deadline_hi": "12 माह में भुगतान पर 0% ब्याज",
+    "summary_en": "Short-term crop loans for seeds, fertilizer, and labor at effectively 0% interest up to ₹3 lakh (combining Central + Dr. Panjabrao Deshmukh state subvention) on timely repayment.",
+    "summary_mr": "बियाणे, खते व मजुरीसाठी वेळेवर परतफेड केल्यास ₹३ लाखापर्यंत प्रभावी ०% व्याज दराने पीक कर्ज (केंद्र + डॉ. पंजाबराव देशमुख व्याज सवलत).",
+    "summary_hi": "बीज, खाद व मजदूरी के लिए समय पर चुकाने पर ₹3 लाख तक प्रभावी 0% ब्याज पर फसल ऋण।",
+    "eligibility_en": [
+      "All active farmers, tenant cultivators, and SHGs raising seasonal crops.",
+      "Effective 0% rate applies ONLY when repaid within the due date every year.",
+      "Avoids costly private moneylender interest during pre-harvest weeks."
+    ],
+    "eligibility_mr": [
+      "सर्व पात्र शेतकरी व पीक उत्पादक संस्था पात्र.",
+      "दरवर्षी मुदतीत परतफेड केल्यासच प्रभावी ०% व्याज सवलत लागू होते.",
+      "खासगी सावकारी उच्च व्याजापासून संरक्षण मिळते."
+    ],
+    "eligibility_hi": [
+      "सभी सक्रिय किसान व फसल उत्पादक पात्र।",
+      "हर वर्ष समय पर ऋण चुकाने पर ही 0% प्रभावी ब्याज लाभ मिलता है।",
+      "निजी साहूकारी महंगे ब्याज से बचाव होता है।"
+    ],
+    "documents_en": ["7/12 & 8A Extract", "Aadhaar & PAN Card", "2 Passport Photos", "No-Dues / Cooperative Bank Passbook"],
+    "documents_mr": ["७/१२ व ८अ उतारा", "आधार व पॅन कार्ड", "२ पासपोर्ट फोटो", "बँक पासबुक / ना-हरकत प्रमाणपत्र"],
+    "documents_hi": ["7/12 व 8A", "आधार व पैन कार्ड", "2 पासपोर्ट फोटो", "बैंक पासबुक"],
+    "apply_steps_en": [
+      "Visit your local primary agricultural cooperative society (Seva Society) or nationalized bank branch.",
+      "Submit 7/12, Aadhaar, and crop area details using the simplified 1-page KCC form.",
+      "Track renewal dates closely and repay promptly after harvest to preserve 0% interest."
+    ],
+    "apply_steps_mr": [
+      "जवळच्या सेवा सोसायटी, जिल्हा मध्यवर्ती बँक किंवा राष्ट्रीयीकृत बँकेत संपर्क साधा.",
+      "७/१२, आधार व पीक क्षेत्रासह सोपा KCC अर्ज भरा.",
+      "०% व्याजाचा लाभ कायम ठेवण्यासाठी काढणीनंतर वेळेवर परतफेड करा."
+    ],
+    "apply_steps_hi": [
+      "नजदीकी सहकारी समिति या राष्ट्रीयकृत बैंक शाखा में जाएं।",
+      "7/12, आधार व फसल विवरण के साथ सरल KCC फॉर्म भरें।",
+      "0% ब्याज लाभ के लिए कटाई के बाद समय पर ऋण चुकाएं।"
+    ]
+  },
+  {
+    "id": "nhm-horticulture",
+    "category": "horticulture",
+    "level": "Maharashtra",
+    "portal_url": "https://mahadbt.maharashtra.gov.in/",
+    "helpline": "022-49150800",
+    "tags": ["horticulture", "midh", "nhm", "onion chawl", "mulching", "tissue culture", "shade net", "कांदा चाळ", "मल्चिंग", "शेडनेट", "फलोत्पादन", "प्याज भंडार"],
+    "name_en": "Horticulture Mission (Onion Chawl, Mulching & Net House)",
+    "name_mr": "एकात्मिक फलोत्पादन विकास अभियान (कांदा चाळ व मल्चिंग)",
+    "name_hi": "एकीकृत बागवानी विकास मिशन (प्याज भंडार व मल्चिंग)",
+    "benefit_badge_en": "40–50% subsidy",
+    "benefit_badge_mr": "४०–५०% अनुदान",
+    "benefit_badge_hi": "40–50% अनुदान",
+    "deadline_en": "Apply anytime under Horticulture on MahaDBT",
+    "deadline_mr": "महाडीबीटीवर 'फलोत्पादन' घटकाखाली अर्ज करा",
+    "deadline_hi": "महाडीबीटी पर 'बागवानी' श्रेणी में आवेदन करें",
+    "summary_en": "Subsidy support for ventilated Onion Storage Chawls, plastic mulching for tomato/banana, shade-net nurseries, and high-value tissue-culture orchards.",
+    "summary_mr": "कांदा चाळ (साठवणूक गृह), टोमॅटो/केळी मल्चिंग पेपर, शेडनेट रोपवाटिका व फळबाग लागवडीसाठी शासकीय अनुदान.",
+    "summary_hi": "प्याज भंडारण गृह (चॉल), टमाटर/केला मल्चिंग पेपर, शेडनेट नर्सरी और बागवानी विकास पर अनुदान।",
+    "eligibility_en": [
+      "Farmers cultivating horticultural crops (onion, banana, tomato, grapes, etc.) on recorded land.",
+      "Onion chawl subsidy covers 5–25 MT ventilated structures (50% up to prescribed cost norm).",
+      "Plastic mulching supports water retention and weed suppression up to 2 ha per beneficiary."
+    ],
+    "eligibility_mr": [
+      "७/१२ वर स्वतःच्या जमिनीत कांदा, केळी, टोमॅटो आदी फलोत्पादन पिके घेणारे शेतकरी पात्र.",
+      "कांदा चाळीसाठी ५ ते २५ मेट्रिक टन क्षमतेपर्यंत ५०% पर्यंत अनुदान.",
+      "मल्चिंग पेपरसाठी कमाल २ हेक्टर क्षेत्रापर्यंत अनुदान उपलब्ध."
+    ],
+    "eligibility_hi": [
+      "प्याज, केला, टमाटर आदि बागवानी फसलों की खेती करने वाले भूस्वामी किसान।",
+      "प्याज चॉल हेतु 5–25 मीट्रिक टन क्षमता पर मानक अनुसार 50% तक अनुदान।",
+      "मल्चिंग पेपर के लिए अधिकतम 2 हेक्टेयर तक सहायता उपलब्ध।"
+    ],
+    "documents_en": ["7/12 & 8A Extract", "Aadhaar Card", "Bank Passbook", "Approved Structural Plan & Estimate (for Chawl/Net House)"],
+    "documents_mr": ["७/१२ व ८अ उतारा", "आधार कार्ड", "बँक पासबुक", "चाळ/शेडनेटसाठी मंजूर आराखडा व अंदाजपत्रक"],
+    "documents_hi": ["7/12 व 8A", "आधार कार्ड", "बैंक पासबुक", "चॉल/शेडनेट हेतु अनुमानित नक्शा व बजट"],
+    "apply_steps_en": [
+      "Log in to mahadbt.maharashtra.gov.in and choose 'Horticulture' (फलोत्पादन) components.",
+      "Select Onion Storage Structure, Plastic Mulching, or Shade Net House and submit.",
+      "Complete construction/purchase ONLY after receiving official pre-sanction (पूर्वसंमती)."
+    ],
+    "apply_steps_mr": [
+      "mahadbt.maharashtra.gov.in वर लॉगिन करून 'फलोत्पादन' घटक निवडा.",
+      "कांदा चाळ, प्लॅस्टिक मल्चिंग किंवा शेडनेट निवडून ऑनलाइन अर्ज सादर करा.",
+      "अधिकृत पूर्वसंमती मिळाल्यानंतरच बांधकाम किंवा साहित्य खरेदी सुरू करा."
+    ],
+    "apply_steps_hi": [
+      "mahadbt.maharashtra.gov.in पर 'बागवानी' (Horticulture) घटक चुनें।",
+      "प्याज चॉल, प्लास्टिक मल्चिंग या शेडनेट चुनकर आवेदन सबमिट करें।",
+      "आधिकारिक पूर्व स्वीकृति मिलने के बाद ही निर्माण या खरीद शुरू करें।"
+    ]
+  }
+]

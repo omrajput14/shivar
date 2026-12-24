@@ -6,6 +6,8 @@ Endpoints:
     GET /mandi?crop=banana&lang=mr&search=...&state=...&sort=price|distance
     GET /mandi/history?crop=banana&market=Yawal&state=Maharashtra&variety=...&days=30
     GET /api/knowledge/pack?lang=mr|hi|en&crop=all|banana|onion|tomato|cotton|maize
+    GET /api/schemes?lang=mr|hi|en&category=all|income|irrigation|insurance|machinery|horticulture
+    GET /api/soil-rainfall?lat=20.46&lon=75.01&lang=mr|hi|en
     POST /api/scan  (application/json: image_base64, note?, lang? OR multipart/form-data: image, note?, lang?)
     POST /api/ask   (application/json: question, crop?, lang?)
     OPTIONS /api/scan
@@ -24,6 +26,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 import compare  # noqa: E402
+import govt_data  # noqa: E402
 import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
@@ -342,6 +345,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
                 crop = q.get("crop")
                 self._send(200, rag.get_knowledge_pack(lang=lang, crop=crop))
+            elif u.path == "/api/schemes":
+                lang = q.get("lang", "mr")
+                if lang not in names.LANGS:
+                    return self._send(400, {"error": "lang must be en, hi, or mr"})
+                category = q.get("category")
+                self._send(200, govt_data.get_schemes(lang=lang, category=category))
+            elif u.path == "/api/soil-rainfall":
+                lang = q.get("lang", "mr")
+                if lang not in names.LANGS:
+                    return self._send(400, {"error": "lang must be en, hi, or mr"})
+                lat = float(q.get("lat", places.WADE_LAT))
+                lon = float(q.get("lon", places.WADE_LON))
+                self._send(200, govt_data.get_soil_rainfall(lat=lat, lon=lon, lang=lang))
             else:
                 self._send(404, {"error": "not found"})
         except Exception as e:

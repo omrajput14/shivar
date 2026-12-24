@@ -8,6 +8,8 @@ import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
 import com.shivar.krishimitra.data.model.PlantScanResult
+import com.shivar.krishimitra.data.model.SchemesResponse
+import com.shivar.krishimitra.data.model.SoilRainfallResponse
 import com.shivar.krishimitra.data.model.SortMode
 import com.shivar.krishimitra.data.model.WeatherResponse
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +153,24 @@ class ShivarApiClient(
                 Request.Builder().url("$base$path").get().build()
             }
             json.decodeFromString<KnowledgePackResponse>(body)
+        }
+
+    suspend fun fetchSchemes(lang: AppLanguage): SchemesResponse =
+        withContext(Dispatchers.IO) {
+            val path = "/api/schemes?lang=${lang.code}"
+            val body = executeWithFallback(defaultClient) { base ->
+                Request.Builder().url("$base$path").get().build()
+            }
+            json.decodeFromString<SchemesResponse>(body)
+        }
+
+    suspend fun fetchSoilRainfall(lang: AppLanguage): SoilRainfallResponse =
+        withContext(Dispatchers.IO) {
+            val path = "/api/soil-rainfall?lang=${lang.code}"
+            val body = executeWithFallback(defaultClient) { base ->
+                Request.Builder().url("$base$path").get().build()
+            }
+            json.decodeFromString<SoilRainfallResponse>(body)
         }
 
     private fun executeWithFallback(

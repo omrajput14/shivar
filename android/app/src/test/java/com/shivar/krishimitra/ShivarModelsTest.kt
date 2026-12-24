@@ -11,6 +11,8 @@ import com.shivar.krishimitra.data.model.PlannerCrop
 import com.shivar.krishimitra.data.model.PlantScanResult
 import com.shivar.krishimitra.data.model.PlotLogEntry
 import com.shivar.krishimitra.data.model.PlotSaleEntry
+import com.shivar.krishimitra.data.model.SchemesResponse
+import com.shivar.krishimitra.data.model.SoilRainfallResponse
 import com.shivar.krishimitra.data.model.WeatherResponse
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -288,5 +290,63 @@ class ShivarModelsTest {
         assertEquals(1, pack.count)
         assertEquals("abc123", pack.corpusHash)
         assertEquals("banana-sigatoka", pack.articles.first().id)
+    }
+
+    @Test
+    fun parsesSchemesAndSoilRainfallResponses() {
+        val schemesRaw = """
+            {
+              "version": "1.0",
+              "count": 1,
+              "schemes": [
+                {
+                  "id": "mahadbt-drip",
+                  "category": "irrigation",
+                  "level": "Maharashtra",
+                  "name": "महाडीबीटी ठिबक",
+                  "benefit_badge": "८०% अनुदान",
+                  "deadline": "सुरू",
+                  "summary": "ठिबक अनुदान",
+                  "eligibility": ["स्वतःची जमीन"],
+                  "documents": ["७/१२"],
+                  "apply_steps": ["अर्ज करा"],
+                  "portal_url": "https://mahadbt.maharashtra.gov.in/",
+                  "helpline": "022-49150800",
+                  "tags": ["drip"]
+                }
+              ]
+            }
+        """.trimIndent()
+        val sr = json.decodeFromString<SchemesResponse>(schemesRaw)
+        assertEquals(1, sr.count)
+        assertEquals("mahadbt-drip", sr.schemes.first().id)
+
+        val soilRaw = """
+            {
+              "region": "Wade",
+              "rain_30d_mm": 12.5,
+              "annual_normal_mm": 680.0,
+              "soil_moisture_pct": 24.2,
+              "soil_temp_c": 20.6,
+              "moisture_status": "optimal",
+              "field_advisory": "Good",
+              "current_month": 12,
+              "soil": {
+                "region": "Chalisgaon",
+                "soil_type": "Vertisol",
+                "ph_range": "7.4 - 8.2",
+                "source": "ICAR-NBSS&LUP",
+                "portal_url": "https://soilhealth.dac.gov.in/",
+                "nutrients": [{ "nutrient": "N", "level": "Low", "status": "low" }],
+                "tips": ["Add FYM"]
+              },
+              "monthly_normals": [{ "month": 7, "label": "Jul", "normal_mm": 198.0, "season": "kharif" }]
+            }
+        """.trimIndent()
+        val soil = json.decodeFromString<SoilRainfallResponse>(soilRaw)
+        assertEquals(680.0, soil.annualNormalMm, 0.01)
+        assertEquals("optimal", soil.moistureStatus)
+        assertEquals(1, soil.monthlyNormals.size)
+        assertEquals(1, soil.soil.nutrients.size)
     }
 }

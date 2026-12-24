@@ -124,3 +124,17 @@ data class KnowledgePackEntity(
     val jsonPayload: String,
     val fetchedAt: Long,
 )
+
+@Entity(tableName = "schemes_cache")
+data class SchemesCacheEntity(
+    @PrimaryKey val lang: String,
+    val jsonPayload: String,
+    val fetchedAt: Long,
+)
+
+@Entity(tableName = "soil_rainfall_cache")
+data class SoilRainfallCacheEntity(
+    @PrimaryKey val lang: String,
+    val jsonPayload: String,
+    val fetchedAt: Long,
+)

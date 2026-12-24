@@ -18,8 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomTaskEntity::class,
         PriceAlertEntity::class,
         KnowledgePackEntity::class,
+        SchemesCacheEntity::class,
+        SoilRainfallCacheEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class ShivarDatabase : RoomDatabase() {
@@ -32,6 +34,8 @@ abstract class ShivarDatabase : RoomDatabase() {
     abstract fun customTaskDao(): CustomTaskDao
     abstract fun priceAlertDao(): PriceAlertDao
     abstract fun knowledgePackDao(): KnowledgePackDao
+    abstract fun schemesCacheDao(): SchemesCacheDao
+    abstract fun soilRainfallCacheDao(): SoilRainfallCacheDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -70,6 +74,29 @@ abstract class ShivarDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS schemes_cache (
+                        lang TEXT NOT NULL PRIMARY KEY,
+                        jsonPayload TEXT NOT NULL,
+                        fetchedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS soil_rainfall_cache (
+                        lang TEXT NOT NULL PRIMARY KEY,
+                        jsonPayload TEXT NOT NULL,
+                        fetchedAt INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ShivarDatabase? = null
 
@@ -80,7 +107,7 @@ abstract class ShivarDatabase : RoomDatabase() {
                     ShivarDatabase::class.java,
                     "shivar_krishimitra.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

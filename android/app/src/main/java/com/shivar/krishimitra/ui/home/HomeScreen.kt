@@ -42,6 +42,8 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WbSunny
@@ -125,6 +127,7 @@ fun HomeScreen(
     onLangChange: (AppLanguage) -> Unit,
     onNavigateTab: (ShivarTab) -> Unit,
     onSelectMarketCrop: (CropType) -> Unit,
+    onOpenSchemes: (initialTab: Int, schemeId: String?) -> Unit = { _, _ -> },
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
@@ -144,6 +147,12 @@ fun HomeScreen(
     val knowledgePack by remember(repo, lang) {
         repo.observeKnowledgePack(lang)
     }.collectAsState(initial = emptyList())
+    val schemes by remember(repo, lang) {
+        repo.observeSchemes(lang)
+    }.collectAsState(initial = emptyList())
+    val soilRainfall by remember(repo, lang) {
+        repo.observeSoilRainfall(lang)
+    }.collectAsState(initial = null)
 
     val plots by remember(repo) { repo.observePlots() }.collectAsState(initial = emptyList())
     val activePlot = plots.firstOrNull()
@@ -167,6 +176,8 @@ fun HomeScreen(
             async { crop to repo.getMandi(crop, SortMode.DISTANCE, forceRefresh = forceRefresh) }
         }
         val knowledgeJob = async { repo.syncKnowledgePack(lang, forceRefresh = forceRefresh) }
+        val schemesJob = async { repo.syncSchemes(lang, forceRefresh = forceRefresh) }
+        val soilJob = async { repo.syncSoilRainfall(lang, forceRefresh = forceRefresh) }
 
         val wRes = weatherJob.await()
         wRes.getOrNull()?.let { weatherResponse = it }
@@ -177,6 +188,8 @@ fun HomeScreen(
             res.getOrNull()?.let { nextMandi[crop] = it }
         }
         knowledgeJob.await()
+        schemesJob.await()
+        soilJob.await()
         mandiByCrop = nextMandi
         mandiLoading = false
         isRefreshing = false
@@ -444,6 +457,153 @@ fun HomeScreen(
                                         },
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Dedicated Govt Schemes & Jalgaon Soil/Rainfall Section
+                item(key = "schemes_soil_section") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(
+                            title = when (lang) {
+                                AppLanguage.MR -> "शासकीय योजना व जळगाव माती"
+                                AppLanguage.HI -> "सरकारी योजनाएं व मिट्टी"
+                                AppLanguage.EN -> "Govt Schemes & Soil"
+                            },
+                            lang = lang,
+                            actionLabel = strings.seeAll,
+                            onActionClick = { onOpenSchemes(0, null) },
+                        )
+
+                        if (schemes.isNotEmpty()) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(end = 4.dp, top = 2.dp, bottom = 2.dp),
+                            ) {
+                                items(schemes.take(5), key = { it.id }) { scheme ->
+                                    ShivarCard(
+                                        cornerRadius = ShivarRadius.xl,
+                                        padding = 14.dp,
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onOpenSchemes(0, scheme.id)
+                                        },
+                                        modifier = Modifier.width(228.dp),
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                                                        .background(colors.accentTint)
+                                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                                ) {
+                                                    Text(
+                                                        text = scheme.benefitBadge,
+                                                        color = colors.accent,
+                                                        fontFamily = fontFamilyFor(lang),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 11.sp,
+                                                        style = TextStyle(fontFeatureSettings = "tnum"),
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = scheme.name,
+                                                color = colors.text,
+                                                fontFamily = fontFamilyFor(lang),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 14.sp,
+                                                lineHeight = 19.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = scheme.deadline,
+                                                color = colors.textMuted,
+                                                fontFamily = fontFamilyFor(lang),
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Chalisgaon Soil & Rainfall Summary Entry Card
+                        ShivarCard(
+                            cornerRadius = ShivarRadius.xl,
+                            padding = 15.dp,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenSchemes(1, null)
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(ShivarRadius.input))
+                                        .background(colors.obsidian),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Layers,
+                                        contentDescription = null,
+                                        tint = colors.dockActiveDot,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = when (lang) {
+                                            AppLanguage.MR -> "चाळीसगाव माती व पाऊस प्रोफाइल"
+                                            AppLanguage.HI -> "चालीसगांव मिट्टी व वर्षा प्रोफ़ाइल"
+                                            AppLanguage.EN -> "Chalisgaon Soil & Rainfall"
+                                        },
+                                        color = colors.text,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                    )
+                                    val subText = soilRainfall?.let { sr ->
+                                        val mText = sr.soilMoisturePct?.let { "${it.roundToInt()}%" } ?: "—"
+                                        "pH ${sr.soil.phRange} · ${sr.rain30dMm.roundToInt()} mm (30d) · $mText"
+                                    } ?: when (lang) {
+                                        AppLanguage.MR -> "काळी कसदार माती · pH 7.4–8.2 · IMD"
+                                        AppLanguage.HI -> "काली मिट्टी · pH 7.4–8.2 · IMD"
+                                        AppLanguage.EN -> "Black Vertisol · pH 7.4–8.2 · IMD"
+                                    }
+                                    Text(
+                                        text = subText,
+                                        color = colors.textMuted,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontSize = 12.sp,
+                                        style = TextStyle(fontFeatureSettings = "tnum"),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountBalance,
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
