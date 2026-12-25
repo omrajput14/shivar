@@ -20,6 +20,7 @@ Run:
 import argparse
 import gzip
 import json
+import math
 import os
 import signal
 import sys
@@ -46,6 +47,16 @@ import weather  # noqa: E402
 CACHE_DIR = Path(os.environ.get("SHIVAR_CACHE_DIR") or (Path(__file__).parent / ".cache"))
 WEATHER_TTL = 3 * 3600   # 3 hours
 MANDI_TTL = 6 * 3600     # 6 hours
+
+
+def _parse_coords(q: dict) -> tuple[float, float]:
+    lat = float(q.get("lat", places.WADE_LAT))
+    lon = float(q.get("lon", places.WADE_LON))
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        raise ValueError("non-finite coordinates")
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        raise ValueError("coordinates out of bounds")
+    return lat, lon
 
 
 def _cache_get(key: str, ttl: int):
@@ -356,8 +367,10 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self._send(200, monitoring.get_metrics())
             elif u.path == "/weather":
-                lat = float(q.get("lat", places.WADE_LAT))
-                lon = float(q.get("lon", places.WADE_LON))
+                try:
+                    lat, lon = _parse_coords(q)
+                except ValueError:
+                    return self._send(400, {"error": "lat/lon must be valid coordinates"})
                 lang = q.get("lang", "en")
                 if lang not in names.LANGS:
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
@@ -366,8 +379,10 @@ class Handler(BaseHTTPRequestHandler):
                 crop = q.get("crop", "banana")
                 if crop not in msamb.COMMODITIES:
                     return self._send(400, {"error": f"crop must be one of {list(msamb.COMMODITIES)}"})
-                lat = float(q.get("lat", places.WADE_LAT))
-                lon = float(q.get("lon", places.WADE_LON))
+                try:
+                    lat, lon = _parse_coords(q)
+                except ValueError:
+                    return self._send(400, {"error": "lat/lon must be valid coordinates"})
                 sort_by = q.get("sort", "price")
                 if sort_by not in ("price", "distance"):
                     sort_by = "price"
@@ -428,8 +443,10 @@ class Handler(BaseHTTPRequestHandler):
                 lang = q.get("lang", "mr")
                 if lang not in names.LANGS:
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
-                lat = float(q.get("lat", places.WADE_LAT))
-                lon = float(q.get("lon", places.WADE_LON))
+                try:
+                    lat, lon = _parse_coords(q)
+                except ValueError:
+                    return self._send(400, {"error": "lat/lon must be valid coordinates"})
                 self._send(200, govt_data.get_soil_rainfall(lat=lat, lon=lon, lang=lang), cache_control="public, max-age=300")
             else:
                 self._send(404, {"error": "not found"})

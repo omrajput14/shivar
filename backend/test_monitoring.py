@@ -4,6 +4,7 @@ import json
 import sys
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -78,6 +79,20 @@ class MonitoringTests(unittest.TestCase):
                 self.assertIn("text/plain", r.headers.get("Content-Type", ""))
                 text = r.read().decode("utf-8")
                 self.assertIn("shivar_http_requests_total", text)
+
+            bad_coord_paths = [
+                "/weather?lat=nan&lon=75",
+                "/weather?lat=abc",
+                "/mandi?crop=banana&lat=999",
+                "/api/soil-rainfall?lon=-250",
+            ]
+            for path in bad_coord_paths:
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(f"http://127.0.0.1:{port}{path}")
+                self.assertEqual(ctx.exception.code, 400, f"Expected 400 for {path}")
+                err_body = json.loads(ctx.exception.read().decode("utf-8"))
+                self.assertIn("lat/lon", err_body.get("error", ""))
+                ctx.exception.close()
         finally:
             httpd.shutdown()
             httpd.server_close()
