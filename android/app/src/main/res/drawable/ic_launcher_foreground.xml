@@ -1,44 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Upper S-Ribbon (Warm Harvest Cream), mapped to 22 + n*64 safe zone -->
+    <!-- Upper terrace wing (#163300), mapped to safe zone 22 + n*64 -->
     <path
-        android:fillColor="#F7F4EC"
-        android:pathData="M68.72,38.64C61.04,32.88 44.4,32.88 38.0,40.56C33.52,45.68 35.44,52.72 45.04,54.0C52.08,54.64 57.84,52.08 61.68,49.52C54.64,49.52 46.32,48.24 45.68,44.72C45.04,40.88 53.36,39.28 61.04,40.24C64.24,40.688 66.8,40.048 68.72,38.64Z" />
-
-    <!-- Lower S-Ribbon (180-degree twin, Monsoon Emerald gradient) -->
+        android:fillColor="#163300"
+        android:pathData="M39.92,36.08L71.92,36.08L68.72,44.40L50.48,44.40L57.84,51.76L43.76,51.76L36.72,44.40Z" />
+    <!-- Lower terrace wing (180-degree rotational twin, #163300) -->
     <path
-        android:pathData="M39.28,69.36C46.96,75.12 63.6,75.12 70.0,67.44C74.48,62.32 72.56,55.28 62.96,54.0C55.92,53.36 50.16,55.92 46.32,58.48C53.36,58.48 61.68,59.76 62.32,63.28C62.96,67.12 54.64,68.72 46.96,67.76C43.76,67.312 41.2,67.952 39.28,69.36Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="70.64"
-                android:startY="54.0"
-                android:endX="38.64"
-                android:endY="73.2"
-                android:type="linear">
-                <item android:color="#4ADE80" android:offset="0" />
-                <item android:color="#16A34A" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Harvest Gold Seed Point at (70.64, 44.72), radius 2.944 -->
-    <path
-        android:pathData="M70.64,41.776A2.944,2.944 0,1 1,70.639 41.776Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="70.64"
-                android:startY="41.776"
-                android:endX="70.64"
-                android:endY="47.664"
-                android:type="linear">
-                <item android:color="#FBBF24" android:offset="0" />
-                <item android:color="#F59E0B" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:fillColor="#163300"
+        android:pathData="M68.08,71.92L36.08,71.92L39.28,63.60L57.52,63.60L50.16,56.24L64.24,56.24L71.28,63.60Z" />
 </vector>

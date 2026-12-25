@@ -219,20 +219,20 @@ fun FloatingDock(
                 modifier = Modifier
                     .size(54.dp)
                     .shadow(
-                        elevation = 10.dp,
+                        elevation = 8.dp,
                         shape = CircleShape,
-                        ambientColor = colors.accent.copy(alpha = 0.4f),
-                        spotColor = colors.accent.copy(alpha = 0.4f),
+                        ambientColor = colors.obsidian.copy(alpha = 0.25f),
+                        spotColor = colors.obsidian.copy(alpha = 0.25f),
                     )
                     .clip(CircleShape)
-                    .background(if (assistantFocused) colors.accentDark else colors.accent)
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
+                    .background(if (assistantFocused) colors.brightAccentPressed else colors.brightAccent)
+                    .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = strings.tabAssistant,
-                    tint = Color.White,
+                    tint = colors.onBrightAccent,
                     modifier = Modifier.size(25.dp),
                 )
             }

@@ -33,19 +33,26 @@ fun fontFamilyFor(lang: AppLanguage): FontFamily = when (lang) {
 fun shivarTypography(lang: AppLanguage): Typography {
     val family = fontFamilyFor(lang)
     return Typography(
+        displayLarge = TextStyle(
+            fontFamily = family,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 38.sp,
+            lineHeight = 40.sp,
+            letterSpacing = if (lang == AppLanguage.EN) (-1.1).sp else 0.sp,
+        ),
         displaySmall = TextStyle(
             fontFamily = LexendFontFamily,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 32.sp,
-            lineHeight = 38.sp,
-            letterSpacing = (-0.8).sp,
+            lineHeight = 36.sp,
+            letterSpacing = (-0.9).sp,
             fontFeatureSettings = "tnum",
         ),
         headlineMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 27.sp,
-            lineHeight = 33.sp,
+            fontSize = 26.sp,
+            lineHeight = 31.sp,
             letterSpacing = if (lang == AppLanguage.EN) (-0.6).sp else 0.sp,
         ),
         headlineSmall = TextStyle(
@@ -75,8 +82,8 @@ fun shivarTypography(lang: AppLanguage): Typography {
         bodyMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
+            fontSize = 13.5.sp,
+            lineHeight = 20.sp,
         ),
         labelLarge = TextStyle(
             fontFamily = family,

@@ -597,18 +597,14 @@ private fun KrishiMitraHeroCard(
             .fillMaxWidth()
             .shivarPressScale(enabled = true, interactionSource = interaction)
             .shadow(
-                elevation = 10.dp,
+                elevation = 4.dp,
                 shape = heroShape,
-                ambientColor = colors.accent.copy(alpha = 0.28f),
-                spotColor = colors.accent.copy(alpha = 0.28f),
+                ambientColor = colors.obsidian.copy(alpha = 0.16f),
+                spotColor = colors.obsidian.copy(alpha = 0.16f),
             )
             .clip(heroShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(colors.accent, colors.accentDark),
-                ),
-            )
-            .border(1.dp, Color.White.copy(alpha = 0.20f), heroShape)
+            .background(colors.obsidian)
+            .border(1.dp, colors.obsidianBorder, heroShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -626,13 +622,13 @@ private fun KrishiMitraHeroCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.16f)),
+                        .background(colors.brightAccent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = colors.onBrightAccent,
                         modifier = Modifier.size(25.dp),
                     )
                 }
@@ -642,7 +638,7 @@ private fun KrishiMitraHeroCard(
                 ) {
                     Text(
                         text = title,
-                        color = Color.White,
+                        color = colors.obsidianText,
                         fontFamily = fontFamilyFor(lang),
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.5.sp,
@@ -650,7 +646,7 @@ private fun KrishiMitraHeroCard(
                     )
                     Text(
                         text = sub,
-                        color = Color.White.copy(alpha = 0.88f),
+                        color = colors.obsidianMuted,
                         fontFamily = fontFamilyFor(lang),
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
@@ -660,7 +656,7 @@ private fun KrishiMitraHeroCard(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.9f),
+                    tint = colors.brightAccent,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -707,13 +703,14 @@ private fun HeroActionChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = LocalShivarColors.current
     Surface(
         modifier = modifier
             .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(ShivarRadius.pill))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(ShivarRadius.pill),
-        color = if (isPrimary) Color.White else Color.White.copy(alpha = 0.16f),
+        color = if (isPrimary) colors.brightAccent else Color.White.copy(alpha = 0.12f),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -723,13 +720,13 @@ private fun HeroActionChip(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isPrimary) Color(0xFF0F2318) else Color.White,
+                tint = if (isPrimary) colors.onBrightAccent else Color.White,
                 modifier = Modifier.size(14.dp),
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = label,
-                color = if (isPrimary) Color(0xFF0F2318) else Color.White,
+                color = if (isPrimary) colors.onBrightAccent else Color.White,
                 fontFamily = fontFamilyFor(lang),
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,

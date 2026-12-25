@@ -55,9 +55,9 @@ fun ShivarCard(
     val colors = LocalShivarColors.current
     val shape = RoundedCornerShape(cornerRadius)
     val shadowColor = if (colors.isDark) {
-        Color.Black.copy(alpha = 0.38f)
+        Color.Black.copy(alpha = 0.36f)
     } else {
-        Color(0xFF0F2318).copy(alpha = 0.08f)
+        Color(0xFF163300).copy(alpha = 0.05f)
     }
     val interaction = remember { MutableInteractionSource() }
     Surface(
@@ -71,7 +71,7 @@ fun ShivarCard(
                 },
             )
             .shadow(
-                elevation = 6.dp,
+                elevation = if (colors.isDark) 4.dp else 2.dp,
                 shape = shape,
                 ambientColor = shadowColor,
                 spotColor = shadowColor,

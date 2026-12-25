@@ -3,7 +3,6 @@ package com.shivar.krishimitra
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.shivar.krishimitra.core.auth.AuthState
 import com.shivar.krishimitra.core.auth.LocalOnOpenAccount
@@ -62,14 +62,17 @@ fun ShivarApp(
             Box(modifier = Modifier.fillMaxSize()) {
                 when (val state = authState) {
                     AuthState.Loading -> {
-                        val colors = LocalShivarColors.current
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(colors.bg),
+                                .background(Color(0xFF9FE870)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            ShivarLogoMark(sizeDp = 64)
+                            ShivarLogoMark(
+                                sizeDp = 76,
+                                showContainer = false,
+                                inkColor = Color(0xFF163300),
+                            )
                         }
                     }
 
@@ -108,11 +111,7 @@ fun ShivarApp(
                 // Cold-start launch reveal overlaid seamlessly over initial screen
                 AnimatedVisibility(
                     visible = !splashDone,
-                    exit = fadeOut(tween(durationMillis = 180, easing = ShivarMotion.EaseOut)) +
-                        scaleOut(
-                            tween(durationMillis = 180, easing = ShivarMotion.EaseOut),
-                            targetScale = 0.99f,
-                        ),
+                    exit = fadeOut(tween(durationMillis = 180, easing = ShivarMotion.EaseOut)),
                 ) {
                     ShivarSplashScreen(
                         lang = lang,
