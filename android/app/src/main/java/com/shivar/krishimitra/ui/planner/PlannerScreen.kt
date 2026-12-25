@@ -42,7 +42,9 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddAlarm
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -159,6 +161,7 @@ fun PlannerScreen(
     repo: ShivarRepository,
     lang: AppLanguage,
     onLangChange: (AppLanguage) -> Unit,
+    onAskAiPlan: (String) -> Unit = {},
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
@@ -172,6 +175,7 @@ fun PlannerScreen(
     var selectedPlotId by remember { mutableStateOf<String?>(null) }
     var activeSubTab by remember { mutableStateOf(PlannerSubTab.SCHEDULE) }
     var expandedStageIds by remember { mutableStateOf(setOf<String>()) }
+    var showSeasonChecklist by remember { mutableStateOf(false) }
 
     // Android 13+ notification permission state
     var hasNotifPermission by remember {
@@ -343,9 +347,24 @@ fun PlannerScreen(
             }
             val currentStage = stages[currentStageIdx]
 
+            val activePlotFiltersInitial = remember(activePlot.id) {
+                PlotFilterStore.load(context, activePlot.id)
+            }
+            var plotFilters by remember(activePlot.id) {
+                mutableStateOf(activePlotFiltersInitial)
+            }
+            val updatePlotFilters: (PlotPlanFilters) -> Unit = { next ->
+                plotFilters = next
+                PlotFilterStore.save(context, activePlot.id, next)
+            }
+            val seasonSummary = remember(activePlot.crop, activePlot.acres, plotFilters, lang) {
+                PlannerFilters.computeSeasonTotalChecklist(activePlot.crop, activePlot.acres, plotFilters, lang)
+            }
+
             // Collapse non-active stages when switching plots so Schedule stays calm & readable
             LaunchedEffect(activePlot.id, currentStage.id) {
                 expandedStageIds = setOf(currentStage.id)
+                showSeasonChecklist = false
             }
 
             val harvestTs = remember(activePlot.sowingTs, totalDays) {
@@ -436,6 +455,48 @@ fun PlannerScreen(
 
                 when (activeSubTab) {
                     PlannerSubTab.SCHEDULE -> {
+                        item(key = "plan-filters") {
+                            PlotPlanFilterRow(
+                                filters = plotFilters,
+                                lang = lang,
+                                onToggleIrrigation = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    updatePlotFilters(plotFilters.copy(irrigation = plotFilters.irrigation.next()))
+                                },
+                                onToggleSoil = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    updatePlotFilters(plotFilters.copy(soil = plotFilters.soil.next()))
+                                },
+                                onToggleGoal = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    updatePlotFilters(plotFilters.copy(goal = plotFilters.goal.next()))
+                                },
+                            )
+                        }
+
+                        item(key = "season-checklist") {
+                            SeasonBagChecklistCard(
+                                summary = seasonSummary,
+                                acres = activePlot.acres,
+                                filters = plotFilters,
+                                expanded = showSeasonChecklist,
+                                lang = lang,
+                                strings = strings,
+                                onToggleExpand = { showSeasonChecklist = !showSeasonChecklist },
+                                onAskAiPlan = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val prompt = PlannerFilters.buildAiMasterplanPrompt(
+                                        plot = activePlot,
+                                        ageDays = ageDays,
+                                        currentStage = currentStage,
+                                        filters = plotFilters,
+                                        lang = lang,
+                                    )
+                                    onAskAiPlan(prompt)
+                                },
+                            )
+                        }
+
                         if (upcoming48hTask != null) {
                             item(key = "upcoming-banner") {
                                 UpcomingReminderStrip(
@@ -454,6 +515,7 @@ fun PlannerScreen(
                             StageCard(
                                 stage = stage,
                                 acres = activePlot.acres,
+                                filters = plotFilters,
                                 isDone = isDone,
                                 isActive = isActive,
                                 isExpanded = isExpanded,
@@ -896,24 +958,30 @@ fun PlannerScreen(
     // Add / Edit Plot Modal Sheet
     if (showPlotFormSheet) {
         val editing = plotBeingEdited
+        val editFilters = remember(editing?.id) {
+            if (editing != null) PlotFilterStore.load(context, editing.id) else PlotPlanFilters()
+        }
         AddPlotSheet(
             lang = lang,
             existingPlotCount = plots.size,
             initialCrop = editing?.crop ?: plotFormInitialCrop,
+            initialFilters = editFilters,
             editingPlot = editing,
             onDismiss = {
                 showPlotFormSheet = false
                 plotBeingEdited = null
             },
-            onSave = { crop, name, acres, sowingTs ->
+            onSave = { crop, name, acres, sowingTs, savedFilters ->
                 showPlotFormSheet = false
                 plotBeingEdited = null
                 scope.launch {
                     if (editing != null) {
                         repo.updatePlot(editing.id, crop, name, acres, sowingTs)
+                        PlotFilterStore.save(context, editing.id, savedFilters)
                         selectedPlotId = editing.id
                     } else {
                         val created = repo.addPlot(crop = crop, name = name, acres = acres, sowingTs = sowingTs)
+                        PlotFilterStore.save(context, created.id, savedFilters)
                         selectedPlotId = created.id
                         activeSubTab = PlannerSubTab.SCHEDULE
                     }
@@ -1796,9 +1864,256 @@ private fun PlannerSubTabBar(
 }
 
 @Composable
+private fun PlotPlanFilterRow(
+    filters: PlotPlanFilters,
+    lang: AppLanguage,
+    onToggleIrrigation: () -> Unit,
+    onToggleSoil: () -> Unit,
+    onToggleGoal: () -> Unit,
+) {
+    val colors = LocalShivarColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilterTogglePill(
+            label = filters.irrigation.label.get(lang),
+            icon = Icons.Rounded.WaterDrop,
+            highlighted = filters.irrigation == IrrigationMode.DRIP,
+            lang = lang,
+            onClick = onToggleIrrigation,
+        )
+        FilterTogglePill(
+            label = filters.soil.label.get(lang),
+            icon = Icons.Rounded.Science,
+            highlighted = filters.soil == SoilProfileType.BLACK_HEAVY,
+            lang = lang,
+            onClick = onToggleSoil,
+        )
+        FilterTogglePill(
+            label = filters.goal.label.get(lang),
+            icon = Icons.Rounded.AutoAwesome,
+            highlighted = filters.goal == YieldGoalMode.PROGRESSIVE_HIGH,
+            lang = lang,
+            onClick = onToggleGoal,
+        )
+        Text(
+            text = LocalizedText("(बदलण्यासाठी टॅप)", "(बदलें)", "(tap to change)").get(lang),
+            color = colors.textMuted,
+            fontFamily = fontFamilyFor(lang),
+            fontSize = 10.5.sp,
+            modifier = Modifier.padding(start = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun FilterTogglePill(
+    label: String,
+    icon: ImageVector,
+    highlighted: Boolean,
+    lang: AppLanguage,
+    onClick: () -> Unit,
+) {
+    val colors = LocalShivarColors.current
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(ShivarRadius.pill))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(ShivarRadius.pill),
+        color = if (highlighted) colors.accentTint else colors.surface,
+        border = BorderStroke(1.dp, if (highlighted) colors.accent.copy(alpha = 0.35f) else colors.border),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 34.dp)
+                .padding(horizontal = 11.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (highlighted) colors.accent else colors.textMuted,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = label,
+                color = if (highlighted) colors.accentDark else colors.text,
+                fontFamily = fontFamilyFor(lang),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeasonBagChecklistCard(
+    summary: SeasonInputSummary,
+    acres: Double,
+    filters: PlotPlanFilters,
+    expanded: Boolean,
+    lang: AppLanguage,
+    strings: ShivarStrings,
+    onToggleExpand: () -> Unit,
+    onAskAiPlan: () -> Unit,
+) {
+    val colors = LocalShivarColors.current
+    val reducedMotion = rememberReducedMotion()
+    val rot by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(if (reducedMotion) 0 else 200, easing = ShivarMotion.EaseOut),
+        label = "checklistChevron",
+    )
+
+    ShivarCard(
+        backgroundColor = colors.surface,
+        borderColor = colors.accent.copy(alpha = 0.25f),
+        padding = 13.dp,
+        onClick = onToggleExpand,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(ShivarRadius.tag))
+                    .background(colors.accentTint),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Checklist,
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = LocalizedText(
+                        "संपूर्ण हंगाम खत गोणी यादी (${PlannerFinance.formatQty(acres)} ${strings.acresUnit})",
+                        "पूरी फसल खाद बोरी सूची (${PlannerFinance.formatQty(acres)} ${strings.acresUnit})",
+                        "Full-Season Bag Checklist (${PlannerFinance.formatQty(acres)} ${strings.acresUnit})",
+                    ).get(lang),
+                    color = colors.text,
+                    fontFamily = fontFamilyFor(lang),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                )
+                Text(
+                    text = LocalizedText(
+                        "लक्ष्य उत्पादन: ~${PlannerFinance.formatQty(summary.targetYieldQtl)} ${strings.qtl} · ${filters.irrigation.label.get(lang)} + ${filters.goal.label.get(lang)}",
+                        "लक्ष्य उपज: ~${PlannerFinance.formatQty(summary.targetYieldQtl)} ${strings.qtl} · ${filters.irrigation.label.get(lang)}",
+                        "Target: ~${PlannerFinance.formatQty(summary.targetYieldQtl)} ${strings.qtl} · ${filters.irrigation.label.get(lang)} + ${filters.goal.label.get(lang)}",
+                    ).get(lang),
+                    color = colors.textMuted,
+                    fontFamily = fontFamilyFor(lang),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rot },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(tween(ShivarMotion.MediumMs, easing = ShivarMotion.EaseOut)) + fadeIn(),
+            exit = shrinkVertically(tween(ShivarMotion.ExitMs, easing = ShivarMotion.EaseOut)) + fadeOut(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                summary.lines.forEach { (label, value) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(ShivarRadius.tag))
+                            .background(colors.surfaceSubtle)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = label,
+                            color = colors.text,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                        )
+                        Text(
+                            text = value,
+                            color = colors.accentDark,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                        .clickable(onClick = onAskAiPlan),
+                    shape = RoundedCornerShape(ShivarRadius.pill),
+                    color = colors.obsidian,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 42.dp)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = colors.dockActiveDot,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = LocalizedText(
+                                "कृषिमित्र AI सविस्तर प्लॅन घ्या",
+                                "कृषिमित्र AI विस्तृत योजना लें",
+                                "Get Tailored AI Plan in KrishiMitra",
+                            ).get(lang),
+                            color = colors.obsidianText,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun StageCard(
     stage: CropStage,
     acres: Double,
+    filters: PlotPlanFilters,
     isDone: Boolean,
     isActive: Boolean,
     isExpanded: Boolean,
@@ -1810,7 +2125,10 @@ private fun StageCard(
     onSetReminder: () -> Unit,
 ) {
     val colors = LocalShivarColors.current
-    val scaled = remember(stage, acres, lang) { PlannerFinance.scaleDoseForPlot(stage, acres, lang) }
+    val guidance = remember(stage, acres, filters, lang) {
+        PlannerFilters.adaptDoseForFilters(stage, acres, filters, lang)
+    }
+    val scaled = guidance.scaledDose
     val pumpsText = remember(acres, lang) { PlannerFinance.estimatedSprayPumpsText(acres, lang) }
     val borderColor = when {
         sprayBlocked -> colors.amber.copy(alpha = 0.65f)
@@ -1991,6 +2309,56 @@ private fun StageCard(
                                 )
                             }
                         }
+
+                        guidance.methodNote?.let { mNote ->
+                            Text(
+                                text = mNote,
+                                color = colors.text.copy(alpha = 0.85f),
+                                fontFamily = fontFamilyFor(lang),
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                            )
+                        }
+
+                        guidance.soilNote?.let { sNote ->
+                            Text(
+                                text = sNote,
+                                color = colors.accentDark,
+                                fontFamily = fontFamilyFor(lang),
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                            )
+                        }
+                    }
+                }
+
+                // Progressive High-Yield Farmer Practice Tip (ICAR / MPKV / Agrowon growers)
+                guidance.progressiveTip?.let { tip ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(ShivarRadius.input))
+                            .background(colors.positiveSoft)
+                            .padding(horizontal = 11.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = colors.positive,
+                            modifier = Modifier.size(16.dp).padding(top = 1.dp),
+                        )
+                        Text(
+                            text = tip,
+                            color = colors.positive,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            lineHeight = 17.5.sp,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
 
@@ -2041,7 +2409,7 @@ private fun StageCard(
                     }
                 }
 
-                stage.waterRule?.let { rule ->
+                guidance.waterRuleText?.let { ruleText ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2058,7 +2426,7 @@ private fun StageCard(
                             modifier = Modifier.size(15.dp).padding(top = 1.dp),
                         )
                         Text(
-                            text = rule.get(lang),
+                            text = ruleText,
                             color = colors.text,
                             fontFamily = fontFamilyFor(lang),
                             fontWeight = FontWeight.Medium,

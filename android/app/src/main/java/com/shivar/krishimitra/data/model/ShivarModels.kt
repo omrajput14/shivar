@@ -445,6 +445,9 @@ data class FarmPlotContext(
     @SerialName("revenue_inr") val revenueInr: Double,
     @SerialName("sold_qtl") val soldQtl: Double,
     @SerialName("pending_tasks") val pendingTasks: List<String> = emptyList(),
+    val irrigation: String = "",
+    @SerialName("soil_type") val soilType: String = "",
+    @SerialName("yield_goal") val yieldGoal: String = "",
 )
 
 @Serializable

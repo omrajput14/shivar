@@ -59,6 +59,13 @@ GOLDEN_QUERIES: list[tuple[str, str, str | None, str]] = [
     ("scheme-pm-kusum-solar", "सोलर कृषी पंप कुसुम योजना ९० टक्के अनुदान", None, "mr"),
     ("scheme-kcc-panjabrao", "किसान क्रेडिट कार्ड पीक कर्ज शून्य टक्के व्याज", None, "hi"),
     ("chalisgaon-soil-profile", "चाळीसगाव काळी माती सामू pH आणि झिंक कमतरता उपाय", None, "mr"),
+    # Progressive high-yield masterplans
+    ("banana-export-bunch-masterplan", "केळी कमळ तोडणे फण्या विरळणी आणि स्कर्टिंग बॅग ३५ किलो घड", "banana", "mr"),
+    ("onion-high-yield-fertigation", "कांदा १२० सेमी गादीवाफा विक्रमी उत्पादन १५० क्विंटल", "onion", "mr"),
+    ("tomato-high-yield-fertigation", "टोमॅटो सिल्व्हर ब्लॅक मल्चिंग आणि खालचे फुटवे काढणे", "tomato", "mr"),
+    ("cotton-high-yield-fertigation", "कापसाचा शेंडा खुडणे आणि पातेगळ थांबवण्यासाठी उपाय", "cotton", "mr"),
+    ("maize-high-yield-fertigation", "मक्याचे कणीस टोकापर्यंत भरण्यासाठी तुरा येण्यापूर्वी फवारणी", "maize", "mr"),
+    ("jalgaon-soil-bio-unlock", "शेणखतात मायकोरायझा PSB KMB जिवाणू खत मुरवणे", None, "mr"),
 ]
 
 OOD_QUERIES: list[tuple[str, str | None, str]] = [

@@ -56,8 +56,10 @@ _MANDI_KEYWORDS = (
 _SOIL_KEYWORDS = (
     "soil", "moisture", "ph", "vertisol", "black cotton", "organic carbon", "zinc", "iron",
     "fertilizer", "urea", "potash", "dap", "fym", "compost", "salinity", "drainage", "30d",
+    "fertigation", "drip", "furrow", "mycorrhiza", "vam", "bio-fertilizer", "micronutrient",
     "माती", "ओलावा", "सामू", "काळी माती", "खत", "युरिया", "पोटॅश", "झिंक", "लोह", "शेणखत", "निचरा",
-    "मिट्टी", "नमी", "खाद", "यूरिया", "पोटाश", "जिंक", "गोबर", "काली मिट्टी",
+    "ठिबक", "पाटपाणी", "मायकोरायझा", "जिवाणू खत", "संपूर्ण खत",
+    "मिट्टी", "नमी", "खाद", "यूरिया", "पोटाश", "जिंक", "गोबर", "काली मिट्टी", "ड्रिप",
 )
 
 _SCHEME_KEYWORDS = (
@@ -72,8 +74,10 @@ _SCHEME_KEYWORDS = (
 _PLANNER_KEYWORDS = (
     "plot", "planner", "my farm", "my crop", "profit", "expense", "spent", "cost", "task",
     "reminder", "schedule", "harvest", "break-even", "breakeven", "break even", "sell", "rate",
+    "plan", "fertigation", "high yield", "masterplan", "drip", "furrow", "bag", "bags",
     "माझे शेत", "माझी केळी", "माझा कांदा", "प्लॉट", "नफा", "खर्च", "तोडा", "काम", "वेळापत्रक", "विकू",
-    "मेरा खेत", "मेरी फसल", "खर्चा", "मुनाफा", "काम", "तोड़ाई", "बिक्री",
+    "नियोजन", "संपूर्ण खत", "पाटपाणी", "ठिबक", "विक्रमी उत्पादन", "गोणी",
+    "मेरा खेत", "मेरी फसल", "खर्चा", "मुनाफा", "काम", "तोड़ाई", "बिक्री", "योजना", "रिकॉर्ड उपज",
 )
 
 _DEFAULT_SAFETY = {
@@ -106,6 +110,7 @@ _SYSTEM_INSTRUCTION = (
     "- When no image is attached, leave `plant_assessment` as null.\n"
     "- Include 0 to 3 genuinely helpful `suggested_actions` (e.g., `add_planner_task`, `open_markets`, `open_weather`, `open_planner`, `open_schemes`, `open_url`).\n"
     "- Provide 2 to 3 short, natural `follow_up_chips` in the farmer's language that help them continue the conversation.\n"
+    "- When the farmer asks for a fertilizer or crop management plan, tailor doses strictly to their exact acres, crop day, irrigation mode (drip water-soluble grades vs furrow granular + 15L-pump foliar), soil type (heavy black alkaline / medium / light split-N), and yield goal, using Indian statutory bag weights (Urea = 45 kg/bag; DAP/SSP/MOP = 50 kg/bag) and including proven high-yield grower practices (e.g. Banana 8–10 hand thinning & skirting, Onion raised bed + Day-45 N cutoff, Tomato silver-black mulch & lower-sucker pruning, Cotton 90-DAS detopping & Laleya MgSO4, Maize FYM-incubated Zinc, bio-enriched FYM).\n"
     "- Never output unproven folk remedies (like buttermilk/cow urine) for serious fungal/bacterial diseases."
 )
 
@@ -220,6 +225,15 @@ def _sanitize_farm_context(farm_context: Optional[dict]) -> dict:
                 for t in (p.get("pending_tasks") or [])[:4]
                 if str(t).strip()
             ]
+            irrigation = str(p.get("irrigation") or "").strip().lower()
+            if irrigation not in ("drip", "furrow"):
+                irrigation = ""
+            soil_type = str(p.get("soil_type") or "").strip().lower()
+            if soil_type not in ("heavy_black", "medium", "light"):
+                soil_type = ""
+            yield_goal = str(p.get("yield_goal") or "").strip().lower()
+            if yield_goal not in ("high_yield", "balanced"):
+                yield_goal = ""
             plots.append({
                 "name": name or crop.title(),
                 "crop": crop,
@@ -229,6 +243,9 @@ def _sanitize_farm_context(farm_context: Optional[dict]) -> dict:
                 "revenue_inr": round(revenue, 0),
                 "sold_qtl": round(sold_qtl, 1),
                 "pending_tasks": tasks,
+                "irrigation": irrigation,
+                "soil_type": soil_type,
+                "yield_goal": yield_goal,
             })
     pref = rag._normalize_crop(farm_context.get("preferred_crop"))
     return {"plots": plots, "preferred_crop": pref}
@@ -421,9 +438,17 @@ def _build_live_context(
     plots = farm_context.get("plots") or []
     if plots:
         for p in plots:
+            filter_parts = []
+            if p.get("irrigation"):
+                filter_parts.append(f"irrigation={p['irrigation']}")
+            if p.get("soil_type"):
+                filter_parts.append(f"soil={p['soil_type']}")
+            if p.get("yield_goal"):
+                filter_parts.append(f"goal={p['yield_goal']}")
+            filter_suffix = (" | " + " | ".join(filter_parts)) if filter_parts else ""
             prompt_lines.append(
                 f"Farmer Plot: '{p['name']}' | crop={p['crop']} | {p['acres']} acres | "
-                f"day {p['days_since_sowing']} | spent={_fmt_inr(p['spent_inr'])} | "
+                f"day {p['days_since_sowing']}{filter_suffix} | spent={_fmt_inr(p['spent_inr'])} | "
                 f"sales_rev={_fmt_inr(p['revenue_inr'])} ({p['sold_qtl']} qtl sold) | "
                 f"pending_tasks={', '.join(p['pending_tasks']) or 'none'}."
             )

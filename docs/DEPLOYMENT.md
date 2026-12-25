@@ -79,7 +79,7 @@ Put Caddy, Nginx, or Cloudflare Tunnel in front of port `8080` for HTTPS. Persis
 
 ## 5. Monitoring & Observability
 
-- **Health probe:** `GET /health` → returns `status`, `uptime_sec`, `gemini_configured`, `rag_docs` (33), `last_sync_at`, `last_sync_ok`, and `circuits_open`.
+- **Health probe:** `GET /health` → returns `status`, `uptime_sec`, `gemini_configured`, `rag_docs` (39), `last_sync_at`, `last_sync_ok`, and `circuits_open`.
 - **JSON metrics:** `GET /metrics` → request counts, 4xx/5xx totals, background sync stats, upstream `circuits` state (`closed`/`open`/`half_open`), and per-endpoint `p50_ms` / `p95_ms`.
 - **Prometheus format:** `GET /metrics?format=prom` (or `Accept: text/plain`) → Prometheus counters and gauges (`shivar_http_requests_total`, `shivar_sync_runs_total`, etc.).
 - **Structured logs:** `SHIVAR_LOG_FORMAT=json` (default) emits 1-line JSON access/error logs to stdout for CloudWatch Logs or `docker logs`.

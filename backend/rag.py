@@ -195,6 +195,23 @@ _TERM_EXPANSIONS: dict[str, list[str]] = {
     "काली मिट्टी": ["vertisol", "black cotton soil", "chalisgaon", "ph"],
     "सामू": ["ph", "alkaline", "vertisol", "soil"],
     "चाळीसगाव": ["chalisgaon", "jalgaon", "vertisol", "soil"],
+    # Progressive high-yield practices & bio-inputs
+    "कमळ": ["male bud", "denavelling", "export", "bunch"],
+    "कमळ तोडणे": ["male bud", "denavelling", "hand thinning", "banana"],
+    "फण्या": ["hand thinning", "hands", "export", "banana"],
+    "स्कर्टिंग": ["skirting bag", "bunch cover", "export", "banana"],
+    "शेंडा खुडणे": ["detopping", "shenda khudne", "boll load", "cotton"],
+    "पातेगळ": ["square drop", "pategal", "boron", "cotton"],
+    "गादीवाफा": ["raised bed", "broad bed", "gadiwafa", "onion"],
+    "फुटवे": ["sucker pruning", "mulching", "tomato"],
+    "मल्चिंग": ["mulching", "silver black mulch", "tomato"],
+    "मायकोरायझा": ["mycorrhiza", "vam", "bio-fertilizer", "enriched fym"],
+    "जिवाणू खत": ["bio-fertilizer", "psb", "kmb", "enriched fym", "mycorrhiza"],
+    "समृद्ध शेणखत": ["enriched fym", "bio-fertilizer", "trichoderma", "psb"],
+    "ग्रेड २": ["grade 2", "micronutrient", "chelated"],
+    "ग्रेड-२": ["grade 2", "micronutrient", "chelated"],
+    "टोकापर्यंत": ["tip filling", "cob", "pre-tasseling", "maize"],
+    "अॅझोस्पिरिलम": ["azospirillum", "maize", "bio-fertilizer"],
 }
 
 _GENERAL_INTENT_KEYWORDS = (
@@ -215,6 +232,7 @@ _STOPWORDS = {
     "काय", "कसे", "कशी", "कधी", "आहे", "आणि", "वर", "त्या", "माझ्या", "कोणते", "द्यावे",
     "करावे", "करावा", "पडलाय", "पडलेत", "झाला", "आला", "आलेत", "येत",
     "क्या", "कैसे", "कब", "है", "हैं", "और", "पर", "मेरा", "मेरे", "में", "के", "की", "का",
+    "करें", "करे", "आज",
 }
 
 _DEFAULT_ASK_SAFETY = {

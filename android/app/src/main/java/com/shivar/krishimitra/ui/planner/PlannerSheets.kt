@@ -251,9 +251,10 @@ fun AddPlotSheet(
     lang: AppLanguage,
     existingPlotCount: Int,
     initialCrop: PlannerCrop = PlannerCrop.BANANA,
+    initialFilters: PlotPlanFilters = PlotPlanFilters(),
     editingPlot: FarmPlot? = null,
     onDismiss: () -> Unit,
-    onSave: (crop: PlannerCrop, name: String, acres: Double, sowingTs: Long) -> Unit,
+    onSave: (crop: PlannerCrop, name: String, acres: Double, sowingTs: Long, filters: PlotPlanFilters) -> Unit,
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
@@ -273,6 +274,7 @@ fun AddPlotSheet(
             editingPlot?.sowingTs ?: (System.currentTimeMillis() - 15L * DAY_MS),
         )
     }
+    var selectedFilters by remember { mutableStateOf(initialFilters) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     val parsedAcres = acresText.toDoubleOrNull()?.takeIf { it > 0.0 }
@@ -541,13 +543,77 @@ fun AddPlotSheet(
                 }
             }
 
+            // Field Filters: Irrigation | Soil | Goal (tailors fertilizer & AI plan!)
+            FieldLabel(
+                text = LocalizedText("सिंचन पद्धत", "सिंचाई प्रणाली", "Irrigation mode").get(lang),
+                lang = lang,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IrrigationMode.entries.forEach { mode ->
+                    PresetPill(
+                        label = mode.label.get(lang),
+                        selected = selectedFilters.irrigation == mode,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedFilters = selectedFilters.copy(irrigation = mode)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            FieldLabel(
+                text = LocalizedText("जमीन प्रकार", "मिट्टी का प्रकार", "Soil type").get(lang),
+                lang = lang,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SoilProfileType.entries.forEach { soil ->
+                    PresetPill(
+                        label = soil.label.get(lang),
+                        selected = selectedFilters.soil == soil,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedFilters = selectedFilters.copy(soil = soil)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            FieldLabel(
+                text = LocalizedText("प्लॅन उद्दिष्ट", "योजना लक्ष्य", "Plan goal").get(lang),
+                lang = lang,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                YieldGoalMode.entries.forEach { goal ->
+                    PresetPill(
+                        label = goal.label.get(lang),
+                        selected = selectedFilters.goal == goal,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedFilters = selectedFilters.copy(goal = goal)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
             Button(
                 onClick = {
                     val safeAcres = (parsedAcres ?: 1.0).coerceAtLeast(0.1)
                     val cleanName = plotName.trim().ifBlank {
                         AgronomySchedules.defaultPlotName(selectedCrop, existingPlotCount, lang)
                     }
-                    onSave(selectedCrop, cleanName, safeAcres, sowingTs)
+                    onSave(selectedCrop, cleanName, safeAcres, sowingTs, selectedFilters)
                 },
                 enabled = parsedAcres != null,
                 colors = ButtonDefaults.buttonColors(

@@ -11,7 +11,12 @@ import com.shivar.krishimitra.data.sync.ReminderKind
 import com.shivar.krishimitra.data.sync.ReminderMeta
 import com.shivar.krishimitra.data.sync.ReminderScheduler
 import com.shivar.krishimitra.ui.planner.AgronomySchedules
+import com.shivar.krishimitra.ui.planner.IrrigationMode
+import com.shivar.krishimitra.ui.planner.PlannerFilters
 import com.shivar.krishimitra.ui.planner.PlannerFinance
+import com.shivar.krishimitra.ui.planner.PlotPlanFilters
+import com.shivar.krishimitra.ui.planner.SoilProfileType
+import com.shivar.krishimitra.ui.planner.YieldGoalMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -220,6 +225,73 @@ class PlannerFinanceTest {
         val empty = ReminderScheduler.parseMeta(null, fallbackIsSpray = false)
         assertEquals(ReminderKind.OTHER, empty.kind)
         assertFalse(empty.alertsEnabled)
+    }
+
+    @Test
+    fun filtersAdaptDripVsFurrowAndLightVsBlackSoil() {
+        val bananaB2 = AgronomySchedules.stagesFor(PlannerCrop.BANANA).first { it.id == "b2" }
+        val bananaB1 = AgronomySchedules.stagesFor(PlannerCrop.BANANA).first { it.id == "b1" }
+        val bananaB5 = AgronomySchedules.stagesFor(PlannerCrop.BANANA).first { it.id == "b5" }
+
+        // Furrow irrigation converts drip-only water-soluble grade guidance
+        val furrowFilters = PlotPlanFilters(
+            irrigation = IrrigationMode.FURROW,
+            soil = SoilProfileType.LIGHT,
+            goal = YieldGoalMode.PROGRESSIVE_HIGH,
+        )
+        val furrowB2 = PlannerFilters.adaptDoseForFilters(bananaB2, 1.0, furrowFilters, AppLanguage.EN)
+        assertTrue(furrowB2.methodNote?.contains("Furrow alternative") == true)
+        assertTrue(furrowB2.waterRuleText?.contains("Furrow watering") == true)
+        assertTrue(furrowB2.soilNote?.contains("Light soil tip") == true)
+
+        // Light soil boosts basal FYM by +25% (8.0 -> 10.0 t/acre)
+        val lightB1 = PlannerFilters.adaptDoseForFilters(bananaB1, 1.0, furrowFilters, AppLanguage.EN)
+        assertEquals(10.0, lightB1.scaledDose?.compostTons ?: 0.0, 0.01)
+
+        // Progressive high-yield tip appears for Banana b5 (denavelling/hands/skirting)
+        val progB5 = PlannerFilters.adaptDoseForFilters(
+            bananaB5,
+            1.0,
+            PlotPlanFilters(goal = YieldGoalMode.PROGRESSIVE_HIGH),
+            AppLanguage.MR,
+        )
+        assertTrue(progB5.progressiveTip?.contains("कमळ") == true)
+        assertTrue(progB5.progressiveTip?.contains("स्कर्टिंग") == true)
+
+        // Balanced goal suppresses progressive tip
+        val balB5 = PlannerFilters.adaptDoseForFilters(
+            bananaB5,
+            1.0,
+            PlotPlanFilters(goal = YieldGoalMode.BALANCED_COST),
+            AppLanguage.MR,
+        )
+        assertNull(balB5.progressiveTip)
+    }
+
+    @Test
+    fun seasonTotalChecklistSums45KgUreaAnd50KgStandardBagsAcrossAllStages() {
+        // Banana G-9 per acre across b1..b6: Urea = 90+90+90+45 = 315 kg -> 7 bags (45 kg)
+        // For 2.0 acres: Urea = 630 kg -> 14 bags (45 kg), SSP = 300 kg -> 6 bags (50 kg)
+        val filters = PlotPlanFilters(
+            irrigation = IrrigationMode.DRIP,
+            soil = SoilProfileType.BLACK_HEAVY,
+            goal = YieldGoalMode.PROGRESSIVE_HIGH,
+        )
+        val summary = PlannerFilters.computeSeasonTotalChecklist(
+            crop = PlannerCrop.BANANA,
+            acres = 2.0,
+            filters = filters,
+            lang = AppLanguage.EN,
+        )
+        assertEquals(630.0, summary.totalScaled.ureaKg, 0.01)
+        assertEquals(14.0, summary.totalScaled.ureaBags, 0.01)
+        assertEquals(300.0, summary.totalScaled.sspKg, 0.01)
+        assertEquals(6.0, summary.totalScaled.sspBags, 0.01)
+        assertEquals(100.0, summary.totalScaled.dapKg, 0.01)
+        assertEquals(2.0, summary.totalScaled.dapBags, 0.01)
+        // 240 * 2.0 * 1.15 = 552 qtl target yield
+        assertEquals(552.0, summary.targetYieldQtl, 0.01)
+        assertTrue(summary.lines.any { it.second.contains("14 bags · 45kg") })
     }
 
     @Test

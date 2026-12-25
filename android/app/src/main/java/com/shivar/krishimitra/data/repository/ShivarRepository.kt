@@ -49,6 +49,7 @@ import com.shivar.krishimitra.data.sync.ReminderKind
 import com.shivar.krishimitra.data.sync.ReminderMeta
 import com.shivar.krishimitra.data.sync.ReminderScheduler
 import com.shivar.krishimitra.ui.assistant.ChatOfflineEngine
+import com.shivar.krishimitra.ui.planner.PlotFilterStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -345,6 +346,7 @@ class ShivarRepository(
             val sales = db.plotSaleDao().getAllForPlot(p.id)
             val tasks = db.customTaskDao().getAllForPlot(p.id).filter { !it.done }
             val days = ((now - p.sowingTs) / DAY_MS).coerceAtLeast(0L).toInt()
+            val filters = PlotFilterStore.load(appContext, p.id)
             FarmPlotContext(
                 name = p.name,
                 crop = p.crop,
@@ -354,6 +356,9 @@ class ShivarRepository(
                 revenueInr = sales.sumOf { it.qtlSold * it.ratePerQtl },
                 soldQtl = sales.sumOf { it.qtlSold },
                 pendingTasks = tasks.take(4).map { it.title },
+                irrigation = filters.irrigation.wire,
+                soilType = filters.soil.wire,
+                yieldGoal = filters.goal.wire,
             )
         }
         FarmContextPayload(
