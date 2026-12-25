@@ -185,8 +185,8 @@ fun AppHeader(
                                         Modifier.shadow(
                                             elevation = 2.dp,
                                             shape = RoundedCornerShape(ShivarRadius.pill),
-                                            ambientColor = Color(0xFF0F2318).copy(alpha = 0.08f),
-                                            spotColor = Color(0xFF0F2318).copy(alpha = 0.08f),
+                                            ambientColor = colors.obsidian.copy(alpha = 0.08f),
+                                            spotColor = colors.obsidian.copy(alpha = 0.08f),
                                         )
                                     } else {
                                         Modifier

@@ -220,9 +220,9 @@ fun ScanResultCard(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to Color(0xFF0F2318).copy(alpha = 0.34f),
+                                0.0f to colors.obsidian.copy(alpha = 0.34f),
                                 0.45f to Color.Transparent,
-                                1.0f to Color(0xFF0F2318).copy(alpha = 0.88f),
+                                1.0f to colors.obsidian.copy(alpha = 0.88f),
                             ),
                         ),
                     ),
@@ -281,12 +281,12 @@ fun ScanResultCard(
                         Icon(
                             imageVector = if (isSpeakingHere) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
                             contentDescription = if (isSpeakingHere) strings.stopReading else strings.readAloud,
-                            tint = if (isSpeakingHere) Color.White else Color(0xFF0F2318),
+                            tint = if (isSpeakingHere) Color.White else colors.onBrightAccent,
                             modifier = Modifier.size(17.dp),
                         )
                         Text(
                             text = if (isSpeakingHere) strings.stopReading else strings.readAloud,
-                            color = if (isSpeakingHere) Color.White else Color(0xFF0F2318),
+                            color = if (isSpeakingHere) Color.White else colors.onBrightAccent,
                             fontFamily = fontFamilyFor(lang),
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,

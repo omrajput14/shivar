@@ -955,7 +955,7 @@ private fun SoilLiveHeroCard(
             .clip(RoundedCornerShape(ShivarRadius.hero))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF0F2318), Color(0xFF143825)),
+                    colors = listOf(colors.obsidian, colors.obsidianSoft),
                 ),
             )
             .padding(18.dp),
@@ -1090,10 +1090,11 @@ private fun HeroMiniTile(
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
+        val colors = LocalShivarColors.current
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color(0xFF4ADE80),
+            tint = colors.brightAccent,
             modifier = Modifier.size(16.dp),
         )
         Text(

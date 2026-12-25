@@ -805,17 +805,13 @@ private fun FieldBriefingHeroCard(
     val shape = RoundedCornerShape(ShivarRadius.hero)
 
     val gradient = Brush.verticalGradient(
-        colors = if (colors.isDark) {
-            listOf(colors.obsidianSoft, colors.obsidian)
-        } else {
-            listOf(Color(0xFF143523), colors.obsidian)
-        },
+        colors = listOf(colors.obsidianSoft, colors.obsidian),
     )
 
     val (sprayDotColor, sprayPillBg, sprayPillTextColor) = when (today?.sprayStatus) {
         "rain" -> Triple(Color(0xFFF87171), Color(0x33DC2626), Color(0xFFFECACA))
         "wind" -> Triple(Color(0xFFFBBF24), Color(0x33D97706), Color(0xFFFDE68A))
-        else -> Triple(Color(0xFF4ADE80), Color(0x2E22C55E), Color(0xFFDCFCE7))
+        else -> Triple(colors.brightAccent, Color(0x2E9FE870), Color(0xFFECFCE2))
     }
 
     Surface(

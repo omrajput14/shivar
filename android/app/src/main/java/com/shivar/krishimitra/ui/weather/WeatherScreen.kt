@@ -343,11 +343,12 @@ private fun WeatherHeroCard(
     val isWindy = today.sprayStatus == "wind"
     val isHot = today.tempMax >= 37.0
 
+    val colors = LocalShivarColors.current
     // Gradient adapts to today's spray status & atmospheric condition
     val gradientColors = when {
         isRainy -> listOf(Color(0xFF1E293B), Color(0xFF284252)) // Deep Slate-Pine
         isWindy || isHot -> listOf(Color(0xFF5C280D), Color(0xFF92400E)) // Warm Amber-Pine
-        else -> listOf(Color(0xFF0F2318), Color(0xFF14532D)) // Deep Pine-Emerald
+        else -> listOf(colors.obsidian, colors.obsidianSoft)
     }
 
     val conditionLabel = when {
@@ -365,7 +366,7 @@ private fun WeatherHeroCard(
     }
 
     val verdictDotColor = when {
-        today.isSpraySafe -> Color(0xFF4ADE80)
+        today.isSpraySafe -> colors.brightAccent
         isRainy -> Color(0xFF60A5FA)
         else -> Color(0xFFFBBF24)
     }
@@ -425,7 +426,7 @@ private fun WeatherHeroCard(
                     Icon(
                         imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
                         contentDescription = if (isSpeaking) strings.stopReading else strings.readAloud,
-                        tint = if (isSpeaking) Color.White else Color(0xFF0F2318),
+                        tint = if (isSpeaking) Color.White else colors.onBrightAccent,
                         modifier = Modifier.size(20.dp),
                     )
                 }

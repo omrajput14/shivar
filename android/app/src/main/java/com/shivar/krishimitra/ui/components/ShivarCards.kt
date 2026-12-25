@@ -106,7 +106,7 @@ fun ShivarHeroCard(
 ) {
     val colors = LocalShivarColors.current
     val shape = RoundedCornerShape(ShivarRadius.hero)
-    val shadowColor = Color(0xFF0A1B12).copy(alpha = 0.28f)
+    val shadowColor = colors.obsidian.copy(alpha = 0.24f)
     val interaction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier

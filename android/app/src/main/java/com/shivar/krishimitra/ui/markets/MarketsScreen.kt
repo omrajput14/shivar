@@ -1024,11 +1024,7 @@ private fun BestMarketHeroCard(
     val strings = AppStrings.forLang(lang)
     val shape = RoundedCornerShape(ShivarRadius.hero)
     val gradient = Brush.verticalGradient(
-        colors = if (colors.isDark) {
-            listOf(colors.obsidianSoft, colors.obsidian)
-        } else {
-            listOf(Color(0xFF143523), colors.obsidian)
-        },
+        colors = listOf(colors.obsidianSoft, colors.obsidian),
     )
 
     Surface(
@@ -1116,7 +1112,7 @@ private fun BestMarketHeroCard(
                             ),
                             color = when {
                                 trNeg -> Color(0xFFFECACA)
-                                trPos -> Color(0xFF4ADE80)
+                                trPos -> colors.brightAccent
                                 else -> colors.obsidianMuted
                             },
                         )

@@ -961,7 +961,7 @@ private fun WelcomeCompanionPanel(
                 .clip(RoundedCornerShape(ShivarRadius.hero))
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(colors.obsidian, Color(0xFF143523)),
+                        colors = listOf(colors.obsidian, colors.obsidianSoft),
                     ),
                 )
                 .padding(20.dp),
