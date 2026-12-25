@@ -3,6 +3,12 @@ package com.shivar.krishimitra.ui.planner
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +37,6 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Payments
@@ -66,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -103,9 +109,11 @@ import com.shivar.krishimitra.ui.components.ShivarHeroCard
 import com.shivar.krishimitra.ui.components.StatusPill
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.ShivarSpace
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -1491,15 +1499,32 @@ private fun StageCard(
                 )
             }
 
+            val stageReducedMotion = rememberReducedMotion()
+            val stageChevronRot by animateFloatAsState(
+                targetValue = if (isExpanded) 180f else 0f,
+                animationSpec = tween(
+                    durationMillis = if (stageReducedMotion) 0 else 200,
+                    easing = ShivarMotion.EaseOut,
+                ),
+                label = "stageChevronRot",
+            )
             Icon(
-                imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                imageVector = Icons.Rounded.ExpandMore,
                 contentDescription = null,
                 tint = colors.textMuted,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = stageChevronRot },
             )
         }
 
-        AnimatedVisibility(visible = isExpanded) {
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = expandVertically(tween(ShivarMotion.MediumMs, easing = ShivarMotion.EaseOut)) +
+                fadeIn(tween(180, easing = ShivarMotion.EaseOut)),
+            exit = shrinkVertically(tween(ShivarMotion.ExitMs, easing = ShivarMotion.EaseOut)) +
+                fadeOut(tween(140, easing = ShivarMotion.EaseOut)),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

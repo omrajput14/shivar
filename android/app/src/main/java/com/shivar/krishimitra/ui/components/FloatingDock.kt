@@ -1,11 +1,12 @@
 package com.shivar.krishimitra.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,8 +57,10 @@ import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.ui.navigation.ShivarTab
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.shivarPressScale
 
 private data class DockIconPair(val active: ImageVector, val idle: ImageVector)
 
@@ -127,7 +129,16 @@ fun FloatingDock(
                     } else {
                         val focused = activeTab == tab
                         val iconPair = iconForTab(tab)
-                        val tint = if (focused) Color.White else Color(0xFF8E95A0)
+                        val tint by animateColorAsState(
+                            targetValue = if (focused) Color.White else Color(0xFF8E95A0),
+                            animationSpec = tween(ShivarMotion.FastMs, easing = ShivarMotion.EaseOut),
+                            label = "dockIconTint",
+                        )
+                        val dotColor by animateColorAsState(
+                            targetValue = if (focused) colors.dockActiveDot else Color.Transparent,
+                            animationSpec = tween(ShivarMotion.FastMs, easing = ShivarMotion.EaseOut),
+                            label = "dockActiveDotColor",
+                        )
                         Column(
                             modifier = Modifier
                                 .weight(1f)
@@ -168,7 +179,7 @@ fun FloatingDock(
                                 modifier = Modifier
                                     .size(4.dp)
                                     .clip(CircleShape)
-                                    .background(if (focused) colors.dockActiveDot else Color.Transparent),
+                                    .background(dotColor),
                             )
                         }
                     }
@@ -179,15 +190,13 @@ fun FloatingDock(
         // Raised circular Monsoon Emerald KrishiMitra AI button
         val assistantFocused = activeTab == ShivarTab.ASSISTANT
         val interaction = remember { MutableInteractionSource() }
-        val isPressed by interaction.collectIsPressedAsState()
-        val scale by animateFloatAsState(if (isPressed) 0.94f else 1f, label = "assistantBtnScale")
 
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset(y = (-22).dp)
                 .size(64.dp)
-                .scale(scale)
+                .shivarPressScale(enabled = true, interactionSource = interaction)
                 .clip(CircleShape)
                 .background(colors.bg)
                 .semantics {
@@ -216,7 +225,8 @@ fun FloatingDock(
                         spotColor = colors.accent.copy(alpha = 0.4f),
                     )
                     .clip(CircleShape)
-                    .background(if (assistantFocused) colors.accentDark else colors.accent),
+                    .background(if (assistantFocused) colors.accentDark else colors.accent)
+                    .border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

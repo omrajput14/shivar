@@ -1,10 +1,9 @@
 package com.shivar.krishimitra.ui.splash
 
 import android.app.Activity
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,15 +24,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -41,40 +36,31 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.ui.components.ShivarLogoMark
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val EaseOutStrong = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
-
 /**
- * Choreographed cold-start launch sequence (~1.15s) grounded in Shivar's identity:
- *  1) Terraced soil furrows sweep across
- *  2) Botanical twin sprout leaves unfurl upward
- *  3) Warm golden harvest sun rises with soft dawn halo
- *  4) Shivar / शिवार wordmark & location tagline settle cleanly
+ * Confident, tightened cold-start launch reveal (~650ms) built around
+ * "The Sculpted Shivar Monogram":
+ *  - Frame 0 is immediately legible (never a blank frame)
+ *  - Two contoured field ribbons converge symmetrically along the furrow
+ *  - Harvest Gold seed point settles into the negative-space pocket
+ *  - Clean Shivar / शिवार wordmark rises gently (`8.dp -> 0`)
  *
- * Strictly obeys /animate rules: strong ease-out, GPU graphicsLayer transforms,
- * never scale(0), and reduced-motion support.
+ * Strictly obeys `better-motion`: strong ease-out, GPU-only graphicsLayer,
+ * concentric radii (outer 32.dp = inner 22.dp + 10.dp padding), reduced motion.
  */
 @Composable
 fun ShivarSplashScreen(
     lang: AppLanguage,
     onFinished: () -> Unit,
 ) {
-    val context = LocalContext.current
     val density = LocalDensity.current
     val view = LocalView.current
-
-    val reducedMotion = remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
-    }
+    val reducedMotion = rememberReducedMotion()
 
     DisposableEffect(view) {
         val window = (view.context as? Activity)?.window
@@ -88,41 +74,33 @@ fun ShivarSplashScreen(
         }
     }
 
-    val markAlpha = remember { Animatable(0.92f) }
-    val markScale = remember { Animatable(if (reducedMotion) 1f else 0.94f) }
-    val furrowProgress = remember { Animatable(if (reducedMotion) 1f else 0.25f) }
-    val sproutProgress = remember { Animatable(if (reducedMotion) 1f else 0.15f) }
-    val sunProgress = remember { Animatable(if (reducedMotion) 1f else 0.1f) }
+    val markAlpha = remember { Animatable(0.94f) }
+    val markScale = remember { Animatable(if (reducedMotion) 1f else 0.96f) }
+    val lockProgress = remember { Animatable(if (reducedMotion) 1f else 0.30f) }
+    val seedProgress = remember { Animatable(if (reducedMotion) 1f else 0.20f) }
     val wordAlpha = remember { Animatable(if (reducedMotion) 1f else 0.35f) }
-    val wordOffsetPx = remember { Animatable(if (reducedMotion) 0f else with(density) { 10.dp.toPx() }) }
+    val wordOffsetPx = remember { Animatable(if (reducedMotion) 0f else with(density) { 8.dp.toPx() }) }
     val footerAlpha = remember { Animatable(if (reducedMotion) 1f else 0.35f) }
 
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) {
-            launch { markAlpha.animateTo(1f, tween(180, easing = EaseOutStrong)) }
-            delay(520)
+            launch { markAlpha.animateTo(1f, tween(180, easing = ShivarMotion.EaseOut)) }
+            delay(260)
             onFinished()
         } else {
-            // 1) Emblem settles + soil furrows sweep cleanly from frame 0
-            launch { markAlpha.animateTo(1f, tween(220, easing = EaseOutStrong)) }
-            launch { markScale.animateTo(1f, tween(320, easing = EaseOutStrong)) }
-            launch { furrowProgress.animateTo(1f, tween(360, easing = EaseOutStrong)) }
+            // 0–280ms: Monogram settles and terraced field ribbons converge
+            launch { markAlpha.animateTo(1f, tween(200, easing = ShivarMotion.EaseOut)) }
+            launch { markScale.animateTo(1f, tween(260, easing = ShivarMotion.EaseOut)) }
+            launch { lockProgress.animateTo(1f, tween(280, easing = ShivarMotion.EaseOut)) }
 
-            // 2) Twin sprout leaves unfurl upward
-            delay(140)
-            launch { sproutProgress.animateTo(1f, tween(380, easing = EaseOutStrong)) }
+            // 100ms delay: Harvest Gold seed point + wordmark lock in cleanly
+            delay(100)
+            launch { seedProgress.animateTo(1f, tween(200, easing = ShivarMotion.EaseOut)) }
+            launch { wordAlpha.animateTo(1f, tween(220, easing = ShivarMotion.EaseOut)) }
+            launch { wordOffsetPx.animateTo(0f, tween(220, easing = ShivarMotion.EaseOut)) }
+            launch { footerAlpha.animateTo(1f, tween(200, easing = ShivarMotion.EaseOut)) }
 
-            // 3) Golden harvest sun rises behind crown
-            delay(180)
-            launch { sunProgress.animateTo(1f, tween(360, easing = EaseOutStrong)) }
-
-            // 4) Wordmark & subtitle settle sharply
-            delay(120)
-            launch { wordAlpha.animateTo(1f, tween(260, easing = EaseOutStrong)) }
-            launch { wordOffsetPx.animateTo(0f, tween(280, easing = EaseOutStrong)) }
-            launch { footerAlpha.animateTo(1f, tween(260, easing = EaseOutStrong)) }
-
-            delay(620)
+            delay(320)
             onFinished()
         }
     }
@@ -130,58 +108,35 @@ fun ShivarSplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0A1B12)),
+            .background(Color(0xFF08150E)),
         contentAlignment = Alignment.Center,
     ) {
-        // Soft dawn horizon backdrop behind the emblem
+        // Minimal Botanical Obsidian gradient with subtle ambient crown glow (no noisy contours)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             drawRect(
                 brush = Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFF08160F),
-                        0.46f to Color(0xFF10301E),
-                        0.72f to Color(0xFF153E26),
-                        1.0f to Color(0xFF08160F),
+                        0.0f to Color(0xFF08150E),
+                        0.5f to Color(0xFF0F2418),
+                        1.0f to Color(0xFF08150E),
                     ),
                 ),
             )
 
-            // Warm sunrise glow rising with sunProgress
-            val glowAlpha = 0.08f + 0.16f * sunProgress.value
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFFF59E0B).copy(alpha = glowAlpha),
-                        Color(0xFF4ADE80).copy(alpha = 0.09f),
+                        Color(0xFF4ADE80).copy(alpha = 0.08f * lockProgress.value),
+                        Color(0xFFFBBF24).copy(alpha = 0.03f * seedProgress.value),
                         Color.Transparent,
                     ),
-                    center = Offset(w * 0.50f, h * 0.44f),
-                    radius = w * 0.72f,
+                    center = Offset(w * 0.50f, h * 0.45f),
+                    radius = w * 0.62f,
                 ),
-                radius = w * 0.72f,
-                center = Offset(w * 0.50f, h * 0.44f),
-            )
-
-            // Subtle sweeping field contours along bottom edge
-            val hill = Path().apply {
-                moveTo(0f, h * 0.79f)
-                cubicTo(w * 0.30f, h * 0.73f, w * 0.68f, h * 0.85f, w, h * 0.77f)
-                lineTo(w, h)
-                lineTo(0f, h)
-                close()
-            }
-            drawPath(hill, color = Color(0xFF0E291A).copy(alpha = 0.88f))
-
-            val contour = Path().apply {
-                moveTo(0f, h * 0.79f)
-                cubicTo(w * 0.30f, h * 0.73f, w * 0.68f, h * 0.85f, w, h * 0.77f)
-            }
-            drawPath(
-                contour,
-                color = Color(0xFFFCD34D).copy(alpha = 0.16f * furrowProgress.value),
-                style = Stroke(width = 2.2f, cap = StrokeCap.Round),
+                radius = w * 0.62f,
+                center = Offset(w * 0.50f, h * 0.45f),
             )
         }
 
@@ -190,28 +145,33 @@ fun ShivarSplashScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(horizontal = 32.dp),
         ) {
-            // Soft outer halo cradling the Dawn Sprout emblem
-            Box(
+            // Concentric housing: outer 32.dp = inner 22.dp (96 * 0.23) + 10.dp padding
+            Surface(
                 modifier = Modifier
                     .graphicsLayer {
                         alpha = markAlpha.value
                         scaleX = markScale.value
                         scaleY = markScale.value
                     }
-                    .size(124.dp)
-                    .clip(RoundedCornerShape(36.dp))
-                    .background(Color.White.copy(alpha = 0.06f)),
-                contentAlignment = Alignment.Center,
+                    .size(116.dp),
+                shape = RoundedCornerShape(32.dp),
+                color = Color.White.copy(alpha = 0.05f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
             ) {
-                ShivarLogoMark(
-                    sizeDp = 104,
-                    furrowProgress = furrowProgress.value,
-                    sproutProgress = sproutProgress.value,
-                    sunProgress = sunProgress.value,
-                )
+                Box(
+                    modifier = Modifier.padding(10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ShivarLogoMark(
+                        sizeDp = 96,
+                        cornerRadiusFraction = 0.23f,
+                        lockProgress = lockProgress.value,
+                        seedProgress = seedProgress.value,
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -227,11 +187,11 @@ fun ShivarSplashScreen(
                         AppLanguage.HI -> "शिवार"
                         AppLanguage.EN -> "Shivar"
                     },
-                    color = Color.White,
+                    color = Color(0xFFF7F4EC),
                     fontFamily = fontFamilyFor(lang),
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     letterSpacing = if (lang == AppLanguage.EN) (-0.8).sp else 0.sp,
                 )
                 Text(
@@ -240,10 +200,10 @@ fun ShivarSplashScreen(
                         AppLanguage.HI -> "कृषि मित्र · आपका खेती साथी"
                         AppLanguage.EN -> "KrishiMitra · Farm Companion"
                     },
-                    color = Color(0xFF86EFAC).copy(alpha = 0.88f),
+                    color = Color(0xFFA1B8AA),
                     fontFamily = fontFamilyFor(lang),
                     fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
+                    fontSize = 13.5.sp,
                 )
             }
         }
@@ -254,7 +214,7 @@ fun ShivarSplashScreen(
                 AppLanguage.HI -> "वाडे · चालीसगांव · जलगांव"
                 AppLanguage.EN -> "Wade · Chalisgaon · Jalgaon"
             },
-            color = Color.White.copy(alpha = 0.56f),
+            color = Color(0xFFF7F4EC).copy(alpha = 0.48f),
             fontFamily = fontFamilyFor(lang),
             fontSize = 12.sp,
             modifier = Modifier

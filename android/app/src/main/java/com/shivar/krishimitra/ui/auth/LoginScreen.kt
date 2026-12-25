@@ -1,13 +1,10 @@
 package com.shivar.krishimitra.ui.auth
 
 import android.app.Activity
-import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,7 +16,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,28 +91,13 @@ import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.ui.components.ShivarLogoMark
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.rememberReducedMotion
+import com.shivar.krishimitra.ui.theme.shivarPressScale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-// Exact /animate motion curves (never weak built-in EaseOut or ease-in on entrances)
-private val EaseOutStrong = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
-private val EaseInOutStrong = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
-
-@Composable
-private fun rememberReducedMotion(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        }.getOrDefault(false)
-    }
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -163,23 +144,23 @@ fun LoginScreen(
 
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) {
-            launch { markAlpha.animateTo(1f, tween(180, easing = EaseOutStrong)) }
-            launch { titleAlpha.animateTo(1f, tween(180, easing = EaseOutStrong)) }
-            launch { chipsAlpha.animateTo(1f, tween(180, easing = EaseOutStrong)) }
-            launch { sheetAlpha.animateTo(1f, tween(180, easing = EaseOutStrong)) }
+            launch { markAlpha.animateTo(1f, tween(180, easing = ShivarMotion.EaseOut)) }
+            launch { titleAlpha.animateTo(1f, tween(180, easing = ShivarMotion.EaseOut)) }
+            launch { chipsAlpha.animateTo(1f, tween(180, easing = ShivarMotion.EaseOut)) }
+            launch { sheetAlpha.animateTo(1f, tween(180, easing = ShivarMotion.EaseOut)) }
         } else {
-            launch { markAlpha.animateTo(1f, tween(220, easing = EaseOutStrong)) }
-            launch { markScale.animateTo(1f, tween(260, easing = EaseOutStrong)) }
-            launch { markDraw.animateTo(1f, tween(440, easing = EaseOutStrong)) }
+            launch { markAlpha.animateTo(1f, tween(220, easing = ShivarMotion.EaseOut)) }
+            launch { markScale.animateTo(1f, tween(260, easing = ShivarMotion.EaseOut)) }
+            launch { markDraw.animateTo(1f, tween(340, easing = ShivarMotion.EaseOut)) }
             delay(55)
-            launch { titleAlpha.animateTo(1f, tween(240, easing = EaseOutStrong)) }
-            launch { titleOffsetPx.animateTo(0f, tween(260, easing = EaseOutStrong)) }
+            launch { titleAlpha.animateTo(1f, tween(240, easing = ShivarMotion.EaseOut)) }
+            launch { titleOffsetPx.animateTo(0f, tween(260, easing = ShivarMotion.EaseOut)) }
             delay(55)
-            launch { chipsAlpha.animateTo(1f, tween(220, easing = EaseOutStrong)) }
-            launch { chipsOffsetPx.animateTo(0f, tween(240, easing = EaseOutStrong)) }
+            launch { chipsAlpha.animateTo(1f, tween(220, easing = ShivarMotion.EaseOut)) }
+            launch { chipsOffsetPx.animateTo(0f, tween(240, easing = ShivarMotion.EaseOut)) }
             delay(55)
-            launch { sheetAlpha.animateTo(1f, tween(240, easing = EaseOutStrong)) }
-            launch { sheetOffsetPx.animateTo(0f, tween(280, easing = EaseOutStrong)) }
+            launch { sheetAlpha.animateTo(1f, tween(240, easing = ShivarMotion.EaseOut)) }
+            launch { sheetOffsetPx.animateTo(0f, tween(280, easing = ShivarMotion.EaseOut)) }
         }
     }
 
@@ -250,12 +231,12 @@ fun LoginScreen(
                             val active = code == lang
                             val pillBg by animateColorAsState(
                                 targetValue = if (active) Color.White else Color.Transparent,
-                                animationSpec = tween(180, easing = EaseInOutStrong),
+                                animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
                                 label = "langPillBg",
                             )
                             val pillText by animateColorAsState(
                                 targetValue = if (active) Color(0xFF0F2318) else Color.White.copy(alpha = 0.78f),
-                                animationSpec = tween(180, easing = EaseInOutStrong),
+                                animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
                                 label = "langPillText",
                             )
                             Box(
@@ -291,26 +272,30 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    // Unified Dawn Sprout Shivar Logo Mark with soft glass halo
-                    Box(
+                    // Concentric housing: outer 28.dp = inner 20.dp (72 * 0.278) + 8.dp padding
+                    Surface(
                         modifier = Modifier
                             .graphicsLayer {
                                 alpha = markAlpha.value
                                 scaleX = markScale.value
                                 scaleY = markScale.value
                             }
-                            .size(92.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .padding(8.dp),
-                        contentAlignment = Alignment.Center,
+                            .size(88.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        color = Color.White.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
                     ) {
-                        ShivarLogoMark(
-                            sizeDp = 76,
-                            furrowProgress = markDraw.value,
-                            sproutProgress = ((markDraw.value - 0.12f) / 0.88f).coerceIn(0f, 1f),
-                            sunProgress = ((markDraw.value - 0.25f) / 0.75f).coerceIn(0f, 1f),
-                        )
+                        Box(
+                            modifier = Modifier.padding(8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ShivarLogoMark(
+                                sizeDp = 72,
+                                cornerRadiusFraction = 0.278f,
+                                lockProgress = markDraw.value,
+                                seedProgress = ((markDraw.value - 0.22f) / 0.78f).coerceIn(0f, 1f),
+                            )
+                        }
                     }
 
                     // Display Title & 1-line tagline
@@ -324,8 +309,8 @@ fun LoginScreen(
                         AnimatedContent(
                             targetState = lang,
                             transitionSpec = {
-                                fadeIn(tween(180, easing = EaseOutStrong)) togetherWith
-                                    fadeOut(tween(120, easing = EaseOutStrong))
+                                fadeIn(tween(180, easing = ShivarMotion.EaseOut)) togetherWith
+                                    fadeOut(tween(120, easing = ShivarMotion.EaseOut))
                             },
                             label = "heroBrandCrossfade",
                         ) { activeLang ->
@@ -450,8 +435,8 @@ fun LoginScreen(
                     AnimatedContent(
                         targetState = lang,
                         transitionSpec = {
-                            fadeIn(tween(180, easing = EaseOutStrong)) togetherWith
-                                fadeOut(tween(120, easing = EaseOutStrong))
+                            fadeIn(tween(180, easing = ShivarMotion.EaseOut)) togetherWith
+                                fadeOut(tween(120, easing = ShivarMotion.EaseOut))
                         },
                         label = "sheetTextCrossfade",
                         modifier = Modifier.fillMaxWidth(),
@@ -524,10 +509,10 @@ fun LoginScreen(
                     // Symmetric animated error banner
                     AnimatedVisibility(
                         visible = errorMessage != null,
-                        enter = slideInVertically(tween(180, easing = EaseOutStrong)) { if (reducedMotion) 0 else it / 4 } +
-                            fadeIn(tween(180, easing = EaseOutStrong)),
-                        exit = slideOutVertically(tween(150, easing = EaseOutStrong)) { if (reducedMotion) 0 else it / 4 } +
-                            fadeOut(tween(150, easing = EaseOutStrong)),
+                        enter = slideInVertically(tween(180, easing = ShivarMotion.EaseOut)) { if (reducedMotion) 0 else it / 4 } +
+                            fadeIn(tween(180, easing = ShivarMotion.EaseOut)),
+                        exit = slideOutVertically(tween(150, easing = ShivarMotion.EaseOut)) { if (reducedMotion) 0 else it / 4 } +
+                            fadeOut(tween(150, easing = ShivarMotion.EaseOut)),
                     ) {
                         errorMessage?.let { err ->
                             Surface(
@@ -563,26 +548,17 @@ fun LoginScreen(
 
                     // Tactile GPU-scaled Continue with Google CTA
                     val interaction = remember { MutableInteractionSource() }
-                    val isPressed by interaction.collectIsPressedAsState()
-                    val pressScale by animateFloatAsState(
-                        targetValue = if (isPressed && !reducedMotion) 0.97f else 1f,
-                        animationSpec = tween(120, easing = EaseOutStrong),
-                        label = "googleBtnPress",
-                    )
 
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
-                            .graphicsLayer {
-                                scaleX = pressScale
-                                scaleY = pressScale
-                            }
+                            .shivarPressScale(enabled = !signingIn, interactionSource = interaction)
                             .shadow(
                                 elevation = if (colors.isDark) 4.dp else 8.dp,
                                 shape = RoundedCornerShape(ShivarRadius.pill),
-                                ambientColor = Color.Black.copy(alpha = 0.14f),
-                                spotColor = Color.Black.copy(alpha = 0.14f),
+                                ambientColor = Color(0xFF0F2318).copy(alpha = 0.14f),
+                                spotColor = Color(0xFF0F2318).copy(alpha = 0.14f),
                             )
                             .clip(RoundedCornerShape(ShivarRadius.pill))
                             .clickable(
@@ -612,8 +588,8 @@ fun LoginScreen(
                         AnimatedContent(
                             targetState = signingIn,
                             transitionSpec = {
-                                fadeIn(tween(180, easing = EaseOutStrong)) togetherWith
-                                    fadeOut(tween(120, easing = EaseOutStrong))
+                                fadeIn(tween(180, easing = ShivarMotion.EaseOut)) togetherWith
+                                    fadeOut(tween(120, easing = ShivarMotion.EaseOut))
                             },
                             label = "ctaContent",
                             modifier = Modifier.fillMaxSize(),

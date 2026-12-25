@@ -1,10 +1,12 @@
 package com.shivar.krishimitra.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -14,12 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,10 +33,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.shivarPressScale
 
 @Composable
 fun ShivarCard(
@@ -46,19 +52,42 @@ fun ShivarCard(
     padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = LocalShivarColors.current
     val shape = RoundedCornerShape(cornerRadius)
-    val shadowAlpha = if (LocalShivarColors.current.isDark) 0.36f else 0.06f
+    val shadowColor = if (colors.isDark) {
+        Color.Black.copy(alpha = 0.38f)
+    } else {
+        Color(0xFF0F2318).copy(alpha = 0.08f)
+    }
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.shivarPressScale(enabled = true, interactionSource = interaction)
+                } else {
+                    Modifier
+                },
+            )
             .shadow(
                 elevation = 6.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = shadowAlpha),
-                spotColor = Color.Black.copy(alpha = shadowAlpha),
+                ambientColor = shadowColor,
+                spotColor = shadowColor,
             )
             .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         shape = shape,
         color = backgroundColor,
         border = BorderStroke(1.dp, borderColor),
@@ -77,17 +106,36 @@ fun ShivarHeroCard(
 ) {
     val colors = LocalShivarColors.current
     val shape = RoundedCornerShape(ShivarRadius.hero)
+    val shadowColor = Color(0xFF0A1B12).copy(alpha = 0.28f)
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.shivarPressScale(enabled = true, interactionSource = interaction)
+                } else {
+                    Modifier
+                },
+            )
             .shadow(
                 elevation = 12.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.22f),
-                spotColor = Color.Black.copy(alpha = 0.22f),
+                ambientColor = shadowColor,
+                spotColor = shadowColor,
             )
             .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         shape = shape,
         color = backgroundColor,
         border = BorderStroke(1.dp, colors.obsidianBorder),
@@ -196,14 +244,32 @@ fun ActionChip(
     icon: ImageVector? = null,
 ) {
     val colors = LocalShivarColors.current
-    val bg = if (selected) colors.obsidian else colors.surface
-    val fg = if (selected) colors.obsidianText else colors.text
-    val border = if (selected) colors.obsidian else colors.border
+    val interaction = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.obsidian else colors.surface,
+        animationSpec = tween(ShivarMotion.FastMs, easing = ShivarMotion.EaseOut),
+        label = "actionChipBg",
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) colors.obsidianText else colors.text,
+        animationSpec = tween(ShivarMotion.FastMs, easing = ShivarMotion.EaseOut),
+        label = "actionChipFg",
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) colors.obsidian else colors.border,
+        animationSpec = tween(ShivarMotion.FastMs, easing = ShivarMotion.EaseOut),
+        label = "actionChipBorder",
+    )
 
     Surface(
         modifier = modifier
+            .shivarPressScale(enabled = true, interactionSource = interaction)
             .clip(RoundedCornerShape(ShivarRadius.pill))
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            ),
         shape = RoundedCornerShape(ShivarRadius.pill),
         color = bg,
         border = BorderStroke(1.dp, border),

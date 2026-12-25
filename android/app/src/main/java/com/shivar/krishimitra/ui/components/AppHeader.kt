@@ -1,5 +1,7 @@
 package com.shivar.krishimitra.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +50,7 @@ import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.ui.auth.UserAvatarButton
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
 
@@ -162,25 +166,34 @@ fun AppHeader(
                 ) {
                     AppLanguage.entries.forEach { code ->
                         val active = code == lang
+                        val pillBg by animateColorAsState(
+                            targetValue = if (active) colors.surface else Color.Transparent,
+                            animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
+                            label = "headerLangPillBg",
+                        )
+                        val pillText by animateColorAsState(
+                            targetValue = if (active) colors.text else colors.textMuted,
+                            animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
+                            label = "headerLangPillText",
+                        )
                         Box(
                             modifier = Modifier
                                 .heightIn(min = 32.dp)
                                 .widthIn(min = 38.dp)
                                 .then(
                                     if (active) {
-                                        Modifier
-                                            .shadow(
-                                                elevation = 2.dp,
-                                                shape = RoundedCornerShape(ShivarRadius.pill),
-                                                ambientColor = Color.Black.copy(alpha = 0.08f),
-                                                spotColor = Color.Black.copy(alpha = 0.08f),
-                                            )
-                                            .background(colors.surface, RoundedCornerShape(ShivarRadius.pill))
+                                        Modifier.shadow(
+                                            elevation = 2.dp,
+                                            shape = RoundedCornerShape(ShivarRadius.pill),
+                                            ambientColor = Color(0xFF0F2318).copy(alpha = 0.08f),
+                                            spotColor = Color(0xFF0F2318).copy(alpha = 0.08f),
+                                        )
                                     } else {
                                         Modifier
                                     },
                                 )
                                 .clip(RoundedCornerShape(ShivarRadius.pill))
+                                .background(pillBg, RoundedCornerShape(ShivarRadius.pill))
                                 .semantics { selected = active }
                                 .clickable(role = Role.Tab) {
                                     if (!active) {
@@ -193,7 +206,7 @@ fun AppHeader(
                         ) {
                             Text(
                                 text = code.compactLabel,
-                                color = if (active) colors.text else colors.textMuted,
+                                color = pillText,
                                 fontFamily = fontFamilyFor(code),
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 11.5.sp,

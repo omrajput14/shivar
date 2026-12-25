@@ -8,7 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,6 +108,7 @@ import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.ShivarSpace
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.shivarPressScale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -587,23 +590,31 @@ private fun KrishiMitraHeroCard(
         AppLanguage.EN -> if (offlineGuidesCount > 0) "Guides ($offlineGuidesCount)" else "Guides"
     }
 
+    val interaction = remember { MutableInteractionSource() }
+    val heroShape = RoundedCornerShape(ShivarRadius.hero)
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .shivarPressScale(enabled = true, interactionSource = interaction)
             .shadow(
                 elevation = 10.dp,
-                shape = RoundedCornerShape(ShivarRadius.card),
+                shape = heroShape,
                 ambientColor = colors.accent.copy(alpha = 0.28f),
                 spotColor = colors.accent.copy(alpha = 0.28f),
             )
-            .clip(RoundedCornerShape(ShivarRadius.card))
+            .clip(heroShape)
             .background(
                 Brush.linearGradient(
                     colors = listOf(colors.accent, colors.accentDark),
                 ),
             )
-            .clickable(onClick = onAskClick)
-            .padding(18.dp),
+            .border(1.dp, Color.White.copy(alpha = 0.20f), heroShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onAskClick,
+            )
+            .padding(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
@@ -614,7 +625,7 @@ private fun KrishiMitraHeroCard(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Color.White.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {

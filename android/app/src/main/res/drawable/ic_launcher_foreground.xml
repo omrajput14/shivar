@@ -1,57 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle inner emerald depth circle -->
+    <!-- Upper S-Ribbon (Warm Harvest Cream), mapped to 22 + n*64 safe zone -->
     <path
-        android:fillColor="#173D26"
-        android:fillAlpha="0.55"
-        android:pathData="M54,28a26,26 0,1 0,0.01 0z" />
-    <!-- Warm Harvest Rising Sun glow -->
+        android:fillColor="#F7F4EC"
+        android:pathData="M68.72,38.64C61.04,32.88 44.4,32.88 38.0,40.56C33.52,45.68 35.44,52.72 45.04,54.0C52.08,54.64 57.84,52.08 61.68,49.52C54.64,49.52 46.32,48.24 45.68,44.72C45.04,40.88 53.36,39.28 61.04,40.24C64.24,40.688 66.8,40.048 68.72,38.64Z" />
+
+    <!-- Lower S-Ribbon (180-degree twin, Monsoon Emerald gradient) -->
     <path
-        android:fillColor="#FCD34D"
-        android:fillAlpha="0.22"
-        android:pathData="M54,25a13,13 0,1 0,0.01 0z" />
-    <!-- Golden Harvest Sun disc -->
+        android:pathData="M39.28,69.36C46.96,75.12 63.6,75.12 70.0,67.44C74.48,62.32 72.56,55.28 62.96,54.0C55.92,53.36 50.16,55.92 46.32,58.48C53.36,58.48 61.68,59.76 62.32,63.28C62.96,67.12 54.64,68.72 46.96,67.76C43.76,67.312 41.2,67.952 39.28,69.36Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="70.64"
+                android:startY="54.0"
+                android:endX="38.64"
+                android:endY="73.2"
+                android:type="linear">
+                <item android:color="#4ADE80" android:offset="0" />
+                <item android:color="#16A34A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Harvest Gold Seed Point at (70.64, 44.72), radius 2.944 -->
     <path
-        android:fillColor="#FBBF24"
-        android:pathData="M54,30.5a6.8,6.8 0,1 0,0.01 0z" />
-    <!-- Central sprout stem -->
-    <path
-        android:pathData="M54,67.5C53.8,60 54,52 54,47.5"
-        android:strokeWidth="3.6"
-        android:strokeColor="#FAF8F2"
-        android:strokeLineCap="round" />
-    <!-- Left Monsoon Emerald leaf -->
-    <path
-        android:fillColor="#22C55E"
-        android:pathData="M53.5,58.5C42.5,58 35,51.2 34.3,41.8C43.5,41.5 51,47.8 53.5,57Z" />
-    <path
-        android:pathData="M51.5,56.2Q44.5,51 39.2,46"
-        android:strokeWidth="1.4"
-        android:strokeColor="#400F2318"
-        android:strokeLineCap="round" />
-    <!-- Right Warm Harvest Cream leaf -->
-    <path
-        android:fillColor="#FAF8F2"
-        android:pathData="M54.5,57C65,56.5 72.2,50.5 73.2,43.5C64.8,43.2 57.5,47.8 54.5,55.5Z" />
-    <path
-        android:pathData="M56.2,54.8Q63,50.2 68.5,46.6"
-        android:strokeWidth="1.4"
-        android:strokeColor="#5C15803D"
-        android:strokeLineCap="round" />
-    <!-- Upper terraced furrow arc -->
-    <path
-        android:pathData="M31.5,70.5C44.5,63.8 63.5,63.8 76.5,70.5"
-        android:strokeWidth="4.2"
-        android:strokeColor="#FAF8F2"
-        android:strokeLineCap="round" />
-    <!-- Lower terraced furrow arc -->
-    <path
-        android:pathData="M38,78C47.5,73 60.5,73 70,78"
-        android:strokeWidth="3.6"
-        android:strokeColor="#4ADE80"
-        android:strokeLineCap="round" />
+        android:pathData="M70.64,41.776A2.944,2.944 0,1 1,70.639 41.776Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="70.64"
+                android:startY="41.776"
+                android:endX="70.64"
+                android:endY="47.664"
+                android:type="linear">
+                <item android:color="#FBBF24" android:offset="0" />
+                <item android:color="#F59E0B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

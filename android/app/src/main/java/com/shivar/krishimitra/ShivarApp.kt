@@ -1,9 +1,9 @@
 package com.shivar.krishimitra
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,10 +33,9 @@ import com.shivar.krishimitra.ui.components.ShivarLogoMark
 import com.shivar.krishimitra.ui.navigation.ShivarNavGraph
 import com.shivar.krishimitra.ui.splash.ShivarSplashScreen
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarTheme
 import kotlinx.coroutines.launch
-
-private val SplashExitEasing = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 
 @Composable
 fun ShivarApp(
@@ -106,10 +105,14 @@ fun ShivarApp(
                     }
                 }
 
-                // Cold-start botanical launch splash overlaid seamlessly over initial screen
+                // Cold-start launch reveal overlaid seamlessly over initial screen
                 AnimatedVisibility(
                     visible = !splashDone,
-                    exit = fadeOut(tween(durationMillis = 260, easing = SplashExitEasing)),
+                    exit = fadeOut(tween(durationMillis = 180, easing = ShivarMotion.EaseOut)) +
+                        scaleOut(
+                            tween(durationMillis = 180, easing = ShivarMotion.EaseOut),
+                            targetScale = 0.99f,
+                        ),
                 ) {
                     ShivarSplashScreen(
                         lang = lang,

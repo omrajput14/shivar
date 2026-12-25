@@ -9,10 +9,16 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -138,6 +144,7 @@ import com.shivar.krishimitra.ui.scan.ScanViewfinderCard
 import com.shivar.krishimitra.ui.scan.rememberScanCameraState
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.ShivarSpace
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
@@ -567,51 +574,73 @@ fun KrishiMitraScreen(
                     }
                 } else {
                     itemsIndexed(messages, key = { _, msg -> msg.id }) { idx, msg ->
-                        if (msg.role == "user") {
-                            UserChatBubble(message = msg, lang = lang)
-                        } else {
-                            val isLatest = idx == messages.lastIndex
-                            AssistantCompanionBubble(
-                                message = msg,
-                                lang = lang,
-                                isLatest = isLatest,
-                                isSpeaking = isSpeaking,
-                                addedTaskKeys = addedTaskKeys,
-                                onToggleSpeak = {
-                                    if (isSpeaking) {
-                                        tts?.stop()
-                                    } else {
-                                        val resp = msg.response
-                                        val script = buildList {
-                                            resp?.plantAssessment?.let { pa ->
-                                                add("${pa.cropName}. ${pa.diagnosis}. ${pa.whyItHappened}")
-                                            }
-                                            add(resp?.answer ?: msg.text)
-                                            resp?.actionSteps?.takeIf { it.isNotEmpty() }?.let {
-                                                add(it.joinToString(". "))
-                                            }
-                                            resp?.safetyNote?.takeIf { it.isNotBlank() }?.let { add(it) }
-                                        }.joinToString(". ")
-                                        tts?.speak(script, lang)
-                                    }
-                                },
-                                onActionClick = { act, actIdx ->
-                                    handleAction(act, "${msg.id}-$actIdx")
-                                },
-                                onFollowUpClick = { follow -> sendNow(follow) },
-                                onOpenUrl = { url ->
-                                    if (url.startsWith("https://")) {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        Box(
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(200, easing = ShivarMotion.EaseOut),
+                                placementSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                                fadeOutSpec = tween(ShivarMotion.ExitMs, easing = ShivarMotion.EaseOut),
+                            ),
+                        ) {
+                            if (msg.role == "user") {
+                                UserChatBubble(message = msg, lang = lang)
+                            } else {
+                                val isLatest = idx == messages.lastIndex
+                                AssistantCompanionBubble(
+                                    message = msg,
+                                    lang = lang,
+                                    isLatest = isLatest,
+                                    isSpeaking = isSpeaking,
+                                    addedTaskKeys = addedTaskKeys,
+                                    onToggleSpeak = {
+                                        if (isSpeaking) {
+                                            tts?.stop()
+                                        } else {
+                                            val resp = msg.response
+                                            val script = buildList {
+                                                resp?.plantAssessment?.let { pa ->
+                                                    add("${pa.cropName}. ${pa.diagnosis}. ${pa.whyItHappened}")
+                                                }
+                                                add(resp?.answer ?: msg.text)
+                                                resp?.actionSteps?.takeIf { it.isNotEmpty() }?.let {
+                                                    add(it.joinToString(". "))
+                                                }
+                                                resp?.safetyNote?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                            }.joinToString(". ")
+                                            tts?.speak(script, lang)
                                         }
-                                    }
-                                },
-                            )
+                                    },
+                                    onActionClick = { act, actIdx ->
+                                        handleAction(act, "${msg.id}-$actIdx")
+                                    },
+                                    onFollowUpClick = { follow -> sendNow(follow) },
+                                    onOpenUrl = { url ->
+                                        if (url.startsWith("https://")) {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                            }
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                     if (isSending) {
                         item(key = "thinking") {
-                            ThinkingBubble(lang = lang)
+                            Box(
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = tween(200, easing = ShivarMotion.EaseOut),
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMedium,
+                                    ),
+                                    fadeOutSpec = tween(ShivarMotion.ExitMs, easing = ShivarMotion.EaseOut),
+                                ),
+                            ) {
+                                ThinkingBubble(lang = lang)
+                            }
                         }
                     }
                 }
@@ -627,7 +656,13 @@ fun KrishiMitraScreen(
                     .then(if (isImeVisible) Modifier.navigationBarsPadding() else Modifier),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AnimatedVisibility(visible = stagedPhoto != null) {
+                AnimatedVisibility(
+                    visible = stagedPhoto != null,
+                    enter = expandVertically(tween(200, easing = ShivarMotion.EaseOut)) +
+                        fadeIn(tween(180, easing = ShivarMotion.EaseOut)),
+                    exit = shrinkVertically(tween(ShivarMotion.ExitMs, easing = ShivarMotion.EaseOut)) +
+                        fadeOut(tween(140, easing = ShivarMotion.EaseOut)),
+                ) {
                     stagedPhoto?.let { photo ->
                         Surface(
                             shape = RoundedCornerShape(ShivarRadius.input),
