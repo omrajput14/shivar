@@ -101,6 +101,9 @@ interface CustomTaskDao {
     @Query("SELECT * FROM custom_tasks WHERE done = 0 ORDER BY dueTs ASC")
     fun observeAllPending(): Flow<List<CustomTaskEntity>>
 
+    @Query("SELECT * FROM custom_tasks WHERE done = 0 ORDER BY dueTs ASC")
+    suspend fun getAllPending(): List<CustomTaskEntity>
+
     @Query("SELECT * FROM custom_tasks WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): CustomTaskEntity?
 

@@ -45,6 +45,8 @@ import com.shivar.krishimitra.data.model.WeatherResponse
 import com.shivar.krishimitra.data.remote.ShivarApiClient
 import com.shivar.krishimitra.data.sync.PriceAlertChecker
 import com.shivar.krishimitra.data.sync.PriceAlertHit
+import com.shivar.krishimitra.data.sync.ReminderKind
+import com.shivar.krishimitra.data.sync.ReminderMeta
 import com.shivar.krishimitra.data.sync.ReminderScheduler
 import com.shivar.krishimitra.ui.assistant.ChatOfflineEngine
 import kotlinx.coroutines.Dispatchers
@@ -685,25 +687,10 @@ class ShivarRepository(
             }
         }
 
-    suspend fun ensureDefaultPlotSeeded(lang: AppLanguage = AppLanguage.MR) =
-        withContext(Dispatchers.IO) {
-            if (db.farmPlotDao().count() > 0) return@withContext
-            val defaultName = when (lang) {
-                AppLanguage.MR -> "वाडे ग्रँड नैन केळी (उदा.)"
-                AppLanguage.HI -> "वाडे ग्रैंड नैन केला (उदा.)"
-                AppLanguage.EN -> "Grand Naine Banana — Wade"
-            }
-            val now = System.currentTimeMillis()
-            val seedPlot = FarmPlotEntity(
-                id = "seed-banana-wade",
-                crop = PlannerCrop.BANANA.wireName,
-                name = defaultName,
-                acres = 2.0,
-                sowingTs = now - 78L * DAY_MS,
-                doneStageIdsCsv = "b1,b2",
-            )
-            db.farmPlotDao().upsert(seedPlot)
-        }
+    suspend fun ensureDefaultPlotSeeded(lang: AppLanguage = AppLanguage.MR) {
+        // Intentionally no-op: never auto-spawn a fake example plot after a farmer deletes theirs.
+        return
+    }
 
     fun observePlots(): Flow<List<FarmPlot>> =
         db.farmPlotDao().observeAll().map { rows -> rows.map { it.toModel() } }
@@ -718,12 +705,32 @@ class ShivarRepository(
             id = "plot-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(6)}",
             crop = crop,
             name = name.trim().ifBlank { crop.wireName.replaceFirstChar { it.uppercase() } },
-            acres = acres.coerceAtLeast(0.25),
+            acres = acres.coerceAtLeast(0.1),
             sowingTs = sowingTs,
             doneStageIds = emptyList(),
         )
         db.farmPlotDao().upsert(plot.toEntity())
         plot
+    }
+
+    suspend fun updatePlot(
+        plotId: String,
+        crop: PlannerCrop,
+        name: String,
+        acres: Double,
+        sowingTs: Long,
+    ): FarmPlot? = withContext(Dispatchers.IO) {
+        val existing = db.farmPlotDao().getById(plotId) ?: return@withContext null
+        val cropChanged = existing.crop != crop.wireName
+        val updated = existing.copy(
+            crop = crop.wireName,
+            name = name.trim().ifBlank { crop.wireName.replaceFirstChar { it.uppercase() } },
+            acres = acres.coerceAtLeast(0.1),
+            sowingTs = sowingTs,
+            doneStageIdsCsv = if (cropChanged) "" else existing.doneStageIdsCsv,
+        )
+        db.farmPlotDao().upsert(updated)
+        updated.toModel()
     }
 
     suspend fun deletePlot(id: String) = withContext(Dispatchers.IO) {
@@ -826,22 +833,39 @@ class ShivarRepository(
         dueTs: Long,
         isSpray: Boolean = false,
         reminderBody: String = "",
+        kind: ReminderKind = if (isSpray) ReminderKind.SPRAY else ReminderKind.OTHER,
+        repeatDays: Int = 0,
+        alertsEnabled: Boolean = true,
     ): CustomTask = withContext(Dispatchers.IO) {
         val cleanTitle = title.trim()
-        val notificationId = ReminderScheduler.scheduleFarmReminder(
-            context = appContext,
-            title = cleanTitle,
-            body = reminderBody.ifBlank { cleanTitle },
-            dueTs = dueTs,
+        val taskId = "task-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(6)}"
+        val alarmCode = ReminderScheduler.newAlarmCode(taskId)
+        val effectiveSpray = isSpray || kind == ReminderKind.SPRAY
+        val meta = ReminderMeta(
+            alarmCode = alarmCode,
+            kind = kind,
+            repeatDays = repeatDays.coerceAtLeast(0),
+            alertsEnabled = alertsEnabled,
         )
+        val encodedMeta = meta.encode()
+        if (alertsEnabled) {
+            ReminderScheduler.scheduleAlarm(
+                context = appContext,
+                alarmCode = alarmCode,
+                taskId = taskId,
+                title = cleanTitle,
+                body = reminderBody.ifBlank { cleanTitle },
+                triggerAtMs = dueTs,
+            )
+        }
         val task = CustomTask(
-            id = "task-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(6)}",
+            id = taskId,
             plotId = plotId,
             title = cleanTitle,
             dueTs = dueTs,
             done = false,
-            isSpray = isSpray,
-            notificationId = notificationId,
+            isSpray = effectiveSpray,
+            notificationId = encodedMeta,
         )
         db.customTaskDao().upsert(
             CustomTaskEntity(
@@ -860,10 +884,48 @@ class ShivarRepository(
     suspend fun toggleCustomTask(id: String) = withContext(Dispatchers.IO) {
         val entity = db.customTaskDao().getById(id) ?: return@withContext
         val newDone = !entity.done
+        val meta = ReminderScheduler.parseMeta(entity.notificationId, entity.isSpray)
         if (newDone) {
             ReminderScheduler.cancelFarmReminder(appContext, entity.notificationId)
+            db.customTaskDao().upsert(entity.copy(done = true))
+            // Auto-schedule next cycle when a repeating spray/fertilizer task is completed
+            if (meta.repeatDays > 0) {
+                val baseTs = maxOf(entity.dueTs, System.currentTimeMillis())
+                val cal = java.util.Calendar.getInstance().apply {
+                    timeInMillis = entity.dueTs
+                }
+                val nextDateMs = baseTs + meta.repeatDays.toLong() * DAY_MS
+                val nextDueTs = ReminderScheduler.computeTriggerTimestamp(
+                    baseDateMs = nextDateMs,
+                    hourOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY),
+                    minute = cal.get(java.util.Calendar.MINUTE),
+                )
+                val plotName = db.farmPlotDao().getById(entity.plotId)?.name.orEmpty()
+                addCustomTask(
+                    plotId = entity.plotId,
+                    title = entity.title,
+                    dueTs = nextDueTs,
+                    isSpray = entity.isSpray,
+                    reminderBody = plotName.ifBlank { entity.title },
+                    kind = meta.kind,
+                    repeatDays = meta.repeatDays,
+                    alertsEnabled = meta.alertsEnabled,
+                )
+            }
+        } else {
+            db.customTaskDao().upsert(entity.copy(done = false))
+            if (meta.alertsEnabled && entity.dueTs > System.currentTimeMillis()) {
+                val plotName = db.farmPlotDao().getById(entity.plotId)?.name.orEmpty()
+                ReminderScheduler.scheduleAlarm(
+                    context = appContext,
+                    alarmCode = meta.alarmCode,
+                    taskId = entity.id,
+                    title = entity.title,
+                    body = plotName.ifBlank { entity.title },
+                    triggerAtMs = entity.dueTs,
+                )
+            }
         }
-        db.customTaskDao().upsert(entity.copy(done = newDone))
     }
 
     suspend fun deleteCustomTask(id: String) = withContext(Dispatchers.IO) {
