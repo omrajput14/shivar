@@ -35,7 +35,7 @@ if ! docker inspect "$CONTAINER" >/dev/null 2>&1; then
 fi
 
 echo "Creating online SQLite snapshots from ${CONTAINER}:${CACHE_DIR}..."
-docker exec "$CONTAINER" python - "$CACHE_DIR" "$TMP_CONTAINER" <<'PY'
+docker exec -i "$CONTAINER" python - "$CACHE_DIR" "$TMP_CONTAINER" <<'PY'
 import os
 import sqlite3
 import sys
