@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -215,6 +216,7 @@ fun AppHeader(
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 11.5.sp,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -239,6 +241,7 @@ fun AppHeader(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     if (title != null) {
+                        val isLargeFont = LocalDensity.current.fontScale > 1.35f
                         Text(
                             text = title,
                             modifier = Modifier.fillMaxWidth(),
@@ -248,7 +251,7 @@ fun AppHeader(
                             fontSize = 27.sp,
                             lineHeight = 33.sp,
                             letterSpacing = if (lang == AppLanguage.EN) (-0.6).sp else 0.sp,
-                            maxLines = 2,
+                            maxLines = if (isLargeFont) 3 else 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

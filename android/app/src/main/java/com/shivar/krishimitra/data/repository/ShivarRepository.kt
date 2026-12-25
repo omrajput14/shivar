@@ -84,7 +84,7 @@ class ShivarRepository(
         }
 
         try {
-            val remote = api.fetchMandi(crop, sort)
+            val remote = api.fetchMandi(crop, sort, bypassCache = forceRefresh)
             val encoded = json.encodeToString(remote)
             cacheDao.upsert(
                 MandiCacheEntity(
@@ -229,7 +229,7 @@ class ShivarRepository(
         }
 
         try {
-            val remote = api.fetchWeather(lang)
+            val remote = api.fetchWeather(lang, bypassCache = forceRefresh)
             cacheDao.upsert(
                 WeatherCacheEntity(
                     lang = lang.code,
@@ -563,7 +563,7 @@ class ShivarRepository(
             if (decoded != null) return@withContext Result.success(decoded)
         }
         try {
-            val remote = api.fetchKnowledgePack(lang)
+            val remote = api.fetchKnowledgePack(lang, bypassCache = forceRefresh)
             dao.upsert(
                 KnowledgePackEntity(
                     lang = lang.code,
@@ -609,7 +609,7 @@ class ShivarRepository(
             if (decoded != null) return@withContext Result.success(decoded)
         }
         try {
-            val remote = api.fetchSchemes(lang)
+            val remote = api.fetchSchemes(lang, bypassCache = forceRefresh)
             dao.upsert(
                 SchemesCacheEntity(
                     lang = lang.code,
@@ -654,7 +654,7 @@ class ShivarRepository(
             if (decoded != null) return@withContext Result.success(decoded.copy(cached = true, offline = false))
         }
         try {
-            val remote = api.fetchSoilRainfall(lang)
+            val remote = api.fetchSoilRainfall(lang, bypassCache = forceRefresh)
             dao.upsert(
                 SoilRainfallCacheEntity(
                     lang = lang.code,

@@ -399,10 +399,13 @@ fun MarketDetailSheet(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Bottom,
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
                                 Text(
                                     text = when (lang) {
                                         AppLanguage.MR -> "अंदाजित भाडे"
@@ -422,9 +425,12 @@ fun MarketDetailSheet(
                                         fontSize = 12.5.sp,
                                         fontFeatureSettings = "tnum",
                                     ),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Column(
+                                modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.End,
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {

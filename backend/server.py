@@ -18,6 +18,7 @@ Run:
     backend/.venv/bin/python backend/server.py --warm   # pre-populate cache without starting server
 """
 import argparse
+import collections
 import gzip
 import json
 import math
@@ -47,6 +48,50 @@ import weather  # noqa: E402
 CACHE_DIR = Path(os.environ.get("SHIVAR_CACHE_DIR") or (Path(__file__).parent / ".cache"))
 WEATHER_TTL = 3 * 3600   # 3 hours
 MANDI_TTL = 6 * 3600     # 6 hours
+
+AI_RATE_LIMIT = int(os.environ.get("SHIVAR_AI_RATE_LIMIT", "20"))
+AI_RATE_WINDOW_SEC = int(os.environ.get("SHIVAR_AI_RATE_WINDOW_SEC", "60"))
+
+
+class RateLimiter:
+    """Thread-safe sliding-window per-IP rate limiter for Gemini-backed endpoints."""
+
+    def __init__(self, max_requests: int = 20, window_sec: int = 60, time_fn=time.monotonic):
+        self.max_requests = max_requests
+        self.window_sec = window_sec
+        self._time_fn = time_fn
+        self._lock = threading.Lock()
+        self._buckets: dict[str, collections.deque] = {}
+
+    def allow(self, key: str) -> tuple[bool, int]:
+        if self.max_requests <= 0:
+            return True, 0
+        now = self._time_fn()
+        cutoff = now - self.window_sec
+        with self._lock:
+            dq = self._buckets.get(key)
+            if dq is None:
+                dq = collections.deque()
+                self._buckets[key] = dq
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= self.max_requests:
+                retry_after = max(1, int(math.ceil(dq[0] + self.window_sec - now)))
+                return False, retry_after
+            dq.append(now)
+            # Opportunistically prune stale empty buckets when table grows large
+            if len(self._buckets) > 2048:
+                stale = [k for k, v in self._buckets.items() if not v or v[-1] <= cutoff]
+                for k in stale:
+                    del self._buckets[k]
+            return True, 0
+
+    def reset(self):
+        with self._lock:
+            self._buckets.clear()
+
+
+AI_RATE_LIMITER = RateLimiter(max_requests=AI_RATE_LIMIT, window_sec=AI_RATE_WINDOW_SEC)
 
 
 def _parse_coords(q: dict) -> tuple[float, float]:
@@ -166,7 +211,24 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
-    def _send_raw(self, code: int, body: bytes, content_type: str, cache_control: Optional[str] = None):
+    def _client_ip(self) -> str:
+        xff = self.headers.get("X-Forwarded-For") or ""
+        if xff:
+            first = xff.split(",", 1)[0].strip()
+            if first:
+                return first
+        if self.client_address:
+            return str(self.client_address[0])
+        return "unknown"
+
+    def _send_raw(
+        self,
+        code: int,
+        body: bytes,
+        content_type: str,
+        cache_control: Optional[str] = None,
+        extra_headers: Optional[dict[str, str]] = None,
+    ):
         accept_enc = (self.headers.get("Accept-Encoding") or "").lower()
         use_gzip = code == 200 and len(body) >= 512 and "gzip" in accept_enc
         wire_body = gzip.compress(body, compresslevel=6) if use_gzip else body
@@ -177,6 +239,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Vary", "Accept-Encoding")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", cache_control or "no-store")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
         self.send_header("Content-Length", str(len(wire_body)))
         self._send_cors_headers()
         self.end_headers()
@@ -184,9 +249,21 @@ class Handler(BaseHTTPRequestHandler):
         elapsed_ms = (time.perf_counter() - getattr(self, "_req_t0", time.perf_counter())) * 1000.0
         monitoring.record_request(self.command or "GET", self.path or "/", code, elapsed_ms)
 
-    def _send(self, code: int, payload, cache_control: Optional[str] = None):
+    def _send(
+        self,
+        code: int,
+        payload,
+        cache_control: Optional[str] = None,
+        extra_headers: Optional[dict[str, str]] = None,
+    ):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self._send_raw(code, body, "application/json; charset=utf-8", cache_control=cache_control)
+        self._send_raw(
+            code,
+            body,
+            "application/json; charset=utf-8",
+            cache_control=cache_control,
+            extra_headers=extra_headers,
+        )
 
     def do_OPTIONS(self):
         self._req_t0 = time.perf_counter()
@@ -272,6 +349,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self._req_t0 = time.perf_counter()
         u = urlparse(self.path)
+        if u.path in ("/api/chat", "/api/scan", "/api/ask"):
+            allowed, retry_after = AI_RATE_LIMITER.allow(self._client_ip())
+            if not allowed:
+                self.close_connection = True
+                return self._send(
+                    429,
+                    {
+                        "error": "rate_limited",
+                        "message": "Too many requests. Please wait a moment and try again.",
+                        "retry_after_sec": retry_after,
+                    },
+                    extra_headers={"Retry-After": str(retry_after)},
+                )
         if u.path == "/api/chat":
             try:
                 body = self._read_request_body(scanner.MAX_JSON_BODY_BYTES)

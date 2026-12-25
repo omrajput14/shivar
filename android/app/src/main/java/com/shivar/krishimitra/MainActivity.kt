@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
             ShivarApp(
                 repository = app.repository,
                 languageStore = app.languageStore,
+                themeStore = app.themeStore,
                 tts = app.tts,
                 authManager = app.authManager,
             )

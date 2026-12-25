@@ -97,6 +97,64 @@ class MonitoringTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
 
+    def test_rate_limiter_window_expiry(self):
+        now = [100.0]
+        limiter = server.RateLimiter(max_requests=2, window_sec=60, time_fn=lambda: now[0])
+        self.assertEqual(limiter.allow("1.2.3.4"), (True, 0))
+        now[0] = 110.0
+        self.assertEqual(limiter.allow("1.2.3.4"), (True, 0))
+        allowed, retry = limiter.allow("1.2.3.4")
+        self.assertFalse(allowed)
+        self.assertEqual(retry, 50)
+        # Separate IP unaffected
+        self.assertEqual(limiter.allow("5.6.7.8"), (True, 0))
+        # After window expires, first IP allowed again
+        now[0] = 161.0
+        self.assertEqual(limiter.allow("1.2.3.4"), (True, 0))
+
+    def test_ai_endpoints_per_ip_rate_limiting(self):
+        orig = server.AI_RATE_LIMITER
+        server.AI_RATE_LIMITER = server.RateLimiter(max_requests=2, window_sec=60)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        try:
+            def post_ask(ip: str):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/ask",
+                    data=b"{}",
+                    method="POST",
+                    headers={"Content-Type": "application/json", "X-Forwarded-For": ip},
+                )
+                try:
+                    with urllib.request.urlopen(req) as r:
+                        return r.status, r.headers, json.loads(r.read().decode("utf-8"))
+                except urllib.error.HTTPError as e:
+                    body = json.loads(e.read().decode("utf-8"))
+                    hdrs = e.headers
+                    code = e.code
+                    e.close()
+                    return code, hdrs, body
+
+            s1, _, _ = post_ask("203.0.113.10")
+            s2, _, _ = post_ask("203.0.113.10")
+            self.assertEqual(s1, 400)
+            self.assertEqual(s2, 400)
+
+            s3, h3, b3 = post_ask("203.0.113.10")
+            self.assertEqual(s3, 429)
+            self.assertEqual(b3.get("error"), "rate_limited")
+            self.assertTrue(h3.get("Retry-After"))
+
+            # Different client IP is not blocked
+            s_other, _, _ = post_ask("203.0.113.20")
+            self.assertEqual(s_other, 400)
+        finally:
+            server.AI_RATE_LIMITER = orig
+            httpd.shutdown()
+            httpd.server_close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

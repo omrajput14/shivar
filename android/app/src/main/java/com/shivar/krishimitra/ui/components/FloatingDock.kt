@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -85,6 +87,8 @@ fun FloatingDock(
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
     val haptics = LocalHapticFeedback.current
+    val fontScale = LocalDensity.current.fontScale
+    val dockLabelSize = (10f / (fontScale.coerceAtLeast(1f) / 1.3f).coerceAtLeast(1f)).coerceAtLeast(7.5f).sp
 
     fun labelFor(tab: ShivarTab): String = when (tab) {
         ShivarTab.HOME -> strings.tabHome
@@ -104,7 +108,7 @@ fun FloatingDock(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .heightIn(min = 64.dp)
                 .shadow(
                     elevation = 16.dp,
                     shape = RoundedCornerShape(ShivarRadius.pill),
@@ -142,7 +146,7 @@ fun FloatingDock(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp)
+                                .heightIn(min = 54.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .semantics {
                                     selected = focused
@@ -169,9 +173,10 @@ fun FloatingDock(
                                 color = tint,
                                 fontFamily = fontFamilyFor(lang),
                                 fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                fontSize = dockLabelSize,
+                                lineHeight = (dockLabelSize.value + 3f).sp,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(modifier = Modifier.height(2.dp))

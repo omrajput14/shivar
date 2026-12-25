@@ -3,6 +3,7 @@ package com.shivar.krishimitra
 import android.app.Application
 import com.shivar.krishimitra.core.auth.ShivarAuthManager
 import com.shivar.krishimitra.core.i18n.LanguageStore
+import com.shivar.krishimitra.core.theme.ThemeStore
 import com.shivar.krishimitra.core.tts.ShivarTts
 import com.shivar.krishimitra.data.local.ShivarDatabase
 import com.shivar.krishimitra.data.remote.ShivarApiClient
@@ -17,6 +18,9 @@ class ShivarApplication : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     lateinit var languageStore: LanguageStore
+        private set
+
+    lateinit var themeStore: ThemeStore
         private set
 
     lateinit var database: ShivarDatabase
@@ -37,8 +41,9 @@ class ShivarApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         languageStore = LanguageStore(this)
+        themeStore = ThemeStore(this)
         database = ShivarDatabase.getInstance(this)
-        apiClient = ShivarApiClient()
+        apiClient = ShivarApiClient(cacheDir = cacheDir)
         repository = ShivarRepository(this, database, apiClient)
         tts = ShivarTts(this)
         authManager = ShivarAuthManager(this)

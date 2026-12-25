@@ -23,10 +23,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
+import okhttp3.Cache
+import okhttp3.CacheControl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -40,6 +43,7 @@ class ShivarApiException(
 class ShivarApiClient(
     private val primaryBaseUrl: String = PRIMARY_BASE_URL,
     private val fallbackBaseUrl: String = FALLBACK_BASE_URL,
+    cacheDir: File? = null,
 ) {
     val json: Json = Json {
         ignoreUnknownKeys = true
@@ -52,6 +56,11 @@ class ShivarApiClient(
         .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
         .writeTimeout(12, TimeUnit.SECONDS)
+        .apply {
+            if (cacheDir != null) {
+                cache(Cache(File(cacheDir, "http_cache"), HTTP_CACHE_MAX_BYTES))
+            }
+        }
         .build()
 
     private val scanClient = OkHttpClient.Builder()
@@ -66,10 +75,15 @@ class ShivarApiClient(
     suspend fun fetchMandi(
         crop: CropType,
         sort: SortMode = SortMode.PRICE,
+        bypassCache: Boolean = false,
     ): MandiResponse = withContext(Dispatchers.IO) {
         val path = "/mandi?crop=${crop.wireName}&sort=${sort.wireName}"
         val body = executeWithFallback(defaultClient) { base ->
-            Request.Builder().url("$base$path").get().build()
+            Request.Builder()
+                .url("$base$path")
+                .apply { if (bypassCache) cacheControl(CacheControl.FORCE_NETWORK) }
+                .get()
+                .build()
         }
         json.decodeFromString<MandiResponse>(body)
     }
@@ -80,6 +94,7 @@ class ShivarApiClient(
         state: String? = null,
         varietyKey: String? = null,
         days: Int = 30,
+        bypassCache: Boolean = false,
     ): MandiHistoryResponse = withContext(Dispatchers.IO) {
         val params = buildList {
             add("crop=${encodeParam(crop.wireName)}")
@@ -90,7 +105,11 @@ class ShivarApiClient(
         }.joinToString("&")
         val path = "/mandi/history?$params"
         val body = executeWithFallback(defaultClient) { base ->
-            Request.Builder().url("$base$path").get().build()
+            Request.Builder()
+                .url("$base$path")
+                .apply { if (bypassCache) cacheControl(CacheControl.FORCE_NETWORK) }
+                .get()
+                .build()
         }
         json.decodeFromString<MandiHistoryResponse>(body)
     }
@@ -98,10 +117,17 @@ class ShivarApiClient(
     private fun encodeParam(value: String): String =
         URLEncoder.encode(value.trim(), "UTF-8")
 
-    suspend fun fetchWeather(lang: AppLanguage): WeatherResponse = withContext(Dispatchers.IO) {
+    suspend fun fetchWeather(
+        lang: AppLanguage,
+        bypassCache: Boolean = false,
+    ): WeatherResponse = withContext(Dispatchers.IO) {
         val path = "/weather?lang=${lang.code}"
         val body = executeWithFallback(defaultClient) { base ->
-            Request.Builder().url("$base$path").get().build()
+            Request.Builder()
+                .url("$base$path")
+                .apply { if (bypassCache) cacheControl(CacheControl.FORCE_NETWORK) }
+                .get()
+                .build()
         }
         json.decodeFromString<WeatherResponse>(body)
     }
@@ -181,29 +207,50 @@ class ShivarApiClient(
         json.decodeFromString<ChatAssistantResponse>(body)
     }
 
-    suspend fun fetchKnowledgePack(lang: AppLanguage): KnowledgePackResponse =
+    suspend fun fetchKnowledgePack(
+        lang: AppLanguage,
+        bypassCache: Boolean = false,
+    ): KnowledgePackResponse =
         withContext(Dispatchers.IO) {
             val path = "/api/knowledge/pack?lang=${lang.code}"
             val body = executeWithFallback(defaultClient) { base ->
-                Request.Builder().url("$base$path").get().build()
+                Request.Builder()
+                    .url("$base$path")
+                    .apply { if (bypassCache) cacheControl(CacheControl.FORCE_NETWORK) }
+                    .get()
+                    .build()
             }
             json.decodeFromString<KnowledgePackResponse>(body)
         }
 
-    suspend fun fetchSchemes(lang: AppLanguage): SchemesResponse =
+    suspend fun fetchSchemes(
+        lang: AppLanguage,
+        bypassCache: Boolean = false,
+    ): SchemesResponse =
         withContext(Dispatchers.IO) {
             val path = "/api/schemes?lang=${lang.code}"
             val body = executeWithFallback(defaultClient) { base ->
-                Request.Builder().url("$base$path").get().build()
+                Request.Builder()
+                    .url("$base$path")
+                    .apply { if (bypassCache) cacheControl(CacheControl.FORCE_NETWORK) }
+                    .get()
+                    .build()
             }
             json.decodeFromString<SchemesResponse>(body)
         }
 
-    suspend fun fetchSoilRainfall(lang: AppLanguage): SoilRainfallResponse =
+    suspend fun fetchSoilRainfall(
+        lang: AppLanguage,
+        bypassCache: Boolean = false,
+    ): SoilRainfallResponse =
         withContext(Dispatchers.IO) {
             val path = "/api/soil-rainfall?lang=${lang.code}"
             val body = executeWithFallback(defaultClient) { base ->
-                Request.Builder().url("$base$path").get().build()
+                Request.Builder()
+                    .url("$base$path")
+                    .apply { if (bypassCache) cacheControl(CacheControl.FORCE_NETWORK) }
+                    .get()
+                    .build()
             }
             json.decodeFromString<SoilRainfallResponse>(body)
         }
@@ -258,5 +305,6 @@ class ShivarApiClient(
     companion object {
         val PRIMARY_BASE_URL: String = BuildConfig.API_BASE_URL.trimEnd('/')
         const val FALLBACK_BASE_URL = "http://10.0.2.2:8080"
+        const val HTTP_CACHE_MAX_BYTES = 10L * 1024L * 1024L
     }
 }

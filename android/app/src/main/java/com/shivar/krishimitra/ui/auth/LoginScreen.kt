@@ -36,7 +36,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -144,6 +147,8 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotion()
     val view = LocalView.current
+    val fontScale = LocalDensity.current.fontScale
+    val isLargeFont = fontScale > 1.35f
     val isDark = colors.isDark
 
     // Status bar icons match the crisp white (Light) or deep forest (Dark) background
@@ -308,21 +313,23 @@ fun LoginScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Crisp container in dark mode so white-backed painterly sculptures stay intentional
+                val artSize = if (isLargeFont) 168.dp else 256.dp
                 Box(
                     modifier = if (isDark) {
                         Modifier
-                            .size(252.dp)
+                            .size(if (isLargeFont) 168.dp else 252.dp)
                             .clip(RoundedCornerShape(36.dp))
                             .background(Color.White)
                             .border(1.dp, colors.border, RoundedCornerShape(36.dp))
                             .padding(10.dp)
                     } else {
-                        Modifier.size(256.dp)
+                        Modifier.size(artSize)
                     },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -334,7 +341,7 @@ fun LoginScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(if (isLargeFont) 18.dp else 32.dp))
 
                 AnimatedContent(
                     targetState = lang,
@@ -469,7 +476,7 @@ fun LoginScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .shivarPressScale(enabled = true, interactionSource = continueInteraction)
                         .clip(RoundedCornerShape(ShivarRadius.pill))
                         .clickable(
@@ -491,7 +498,10 @@ fun LoginScreen(
                     shape = RoundedCornerShape(ShivarRadius.pill),
                     color = colors.brightAccent,
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             text = when (lang) {
                                 AppLanguage.MR -> "पुढे चला"
@@ -502,6 +512,7 @@ fun LoginScreen(
                             fontFamily = fontFamilyFor(lang),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -547,7 +558,7 @@ fun LoginScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                         .shivarPressScale(enabled = !signingIn, interactionSource = googleInteraction)
                         .clip(RoundedCornerShape(ShivarRadius.pill))
                         .clickable(
@@ -577,12 +588,12 @@ fun LoginScreen(
                                 fadeOut(tween(120, easing = ShivarMotion.EaseOut))
                         },
                         label = "ctaContent",
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth(),
                     ) { loading ->
                         Row(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 20.dp),
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
                         ) {

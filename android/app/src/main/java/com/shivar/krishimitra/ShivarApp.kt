@@ -1,13 +1,16 @@
 package com.shivar.krishimitra
 
+import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,11 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.shivar.krishimitra.core.auth.AuthState
 import com.shivar.krishimitra.core.auth.LocalOnOpenAccount
 import com.shivar.krishimitra.core.auth.LocalShivarUser
 import com.shivar.krishimitra.core.auth.ShivarAuthManager
 import com.shivar.krishimitra.core.i18n.LanguageStore
+import com.shivar.krishimitra.core.theme.ThemePreference
+import com.shivar.krishimitra.core.theme.ThemeStore
 import com.shivar.krishimitra.core.tts.LocalShivarTts
 import com.shivar.krishimitra.core.tts.ShivarTts
 import com.shivar.krishimitra.data.repository.ShivarRepository
@@ -41,15 +48,32 @@ import kotlinx.coroutines.launch
 fun ShivarApp(
     repository: ShivarRepository,
     languageStore: LanguageStore,
+    themeStore: ThemeStore,
     tts: ShivarTts,
     authManager: ShivarAuthManager,
 ) {
     val lang by languageStore.language.collectAsState()
+    val themePref by themeStore.preference.collectAsState()
+    val systemDark = isSystemInDarkTheme()
+    val useDarkTheme = when (themePref) {
+        ThemePreference.SYSTEM -> systemDark
+        ThemePreference.LIGHT -> false
+        ThemePreference.DARK -> true
+    }
     val authState by authManager.authState.collectAsState()
     val context = LocalContext.current
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     var showAccountSheet by remember { mutableStateOf(false) }
     var splashDone by rememberSaveable { mutableStateOf(false) }
+
+    DisposableEffect(view, useDarkTheme) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = !useDarkTheme
+        controller?.isAppearanceLightNavigationBars = !useDarkTheme
+        onDispose {}
+    }
 
     val signedInUser = (authState as? AuthState.SignedIn)?.user
 
@@ -58,7 +82,7 @@ fun ShivarApp(
         LocalShivarUser provides signedInUser,
         LocalOnOpenAccount provides if (signedInUser != null) ({ showAccountSheet = true }) else null,
     ) {
-        ShivarTheme(lang = lang) {
+        ShivarTheme(lang = lang, darkTheme = useDarkTheme) {
             Box(modifier = Modifier.fillMaxSize()) {
                 when (val state = authState) {
                     AuthState.Loading -> {
@@ -96,6 +120,8 @@ fun ShivarApp(
                             AccountSheet(
                                 user = state.user,
                                 lang = lang,
+                                themePreference = themePref,
+                                onThemeChange = { themeStore.setPreference(it) },
                                 onDismiss = { showAccountSheet = false },
                                 onSignOut = {
                                     showAccountSheet = false
