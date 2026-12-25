@@ -1,6 +1,7 @@
 package com.shivar.krishimitra
 
 import android.app.Application
+import com.shivar.krishimitra.core.auth.ShivarAuthManager
 import com.shivar.krishimitra.core.i18n.LanguageStore
 import com.shivar.krishimitra.core.tts.ShivarTts
 import com.shivar.krishimitra.data.local.ShivarDatabase
@@ -30,6 +31,9 @@ class ShivarApplication : Application() {
     lateinit var tts: ShivarTts
         private set
 
+    lateinit var authManager: ShivarAuthManager
+        private set
+
     override fun onCreate() {
         super.onCreate()
         languageStore = LanguageStore(this)
@@ -37,6 +41,7 @@ class ShivarApplication : Application() {
         apiClient = ShivarApiClient()
         repository = ShivarRepository(this, database, apiClient)
         tts = ShivarTts(this)
+        authManager = ShivarAuthManager(this)
 
         ReminderScheduler.ensureNotificationChannel(this)
         ReminderScheduler.schedulePeriodicSync(this)

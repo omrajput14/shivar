@@ -14,6 +14,12 @@ val rawApiBaseUrl = (
         ?: "http://127.0.0.1:8080"
 ).trim().trimEnd('/')
 
+val rawGoogleWebClientId = (
+    project.findProperty("shivarGoogleWebClientId") as String?
+        ?: System.getenv("SHIVAR_GOOGLE_WEB_CLIENT_ID")
+        ?: ""
+).trim()
+
 val keystoreProps = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
     if (propFile.exists()) {
@@ -48,6 +54,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$rawApiBaseUrl\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$rawGoogleWebClientId\"")
     }
 
     signingConfigs {
@@ -97,6 +104,13 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -130,4 +144,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

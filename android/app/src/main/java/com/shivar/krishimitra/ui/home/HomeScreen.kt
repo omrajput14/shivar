@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shivar.krishimitra.core.auth.LocalShivarUser
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.core.tts.LocalShivarTts
@@ -205,11 +206,21 @@ fun HomeScreen(
         loadAll(forceRefresh = false)
     }
 
+    val currentUser = LocalShivarUser.current
     val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val greeting = when {
+    val baseGreeting = when {
         hour < 12 -> strings.greetingMorning
         hour < 17 -> strings.greetingAfternoon
         else -> strings.greetingEvening
+    }
+    val greeting = if (currentUser != null && currentUser.firstName.isNotBlank()) {
+        when (lang) {
+            AppLanguage.MR -> "नमस्कार, ${currentUser.firstName}"
+            AppLanguage.HI -> "नमस्ते, ${currentUser.firstName}"
+            AppLanguage.EN -> "$baseGreeting, ${currentUser.firstName}"
+        }
+    } else {
+        baseGreeting
     }
     val dateLine = remember(lang) {
         val fmt = SimpleDateFormat("EEEE, d MMMM", lang.locale)

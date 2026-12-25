@@ -41,8 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shivar.krishimitra.core.auth.LocalOnOpenAccount
+import com.shivar.krishimitra.core.auth.LocalShivarUser
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
+import com.shivar.krishimitra.ui.auth.UserAvatarButton
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
@@ -175,53 +178,69 @@ fun AppHeader(
 
             Spacer(modifier = Modifier.size(8.dp))
 
+            val currentUser = LocalShivarUser.current
+            val onOpenAccount = LocalOnOpenAccount.current
+
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(ShivarRadius.pill))
-                    .background(colors.surfaceSubtle)
-                    .padding(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppLanguage.entries.forEach { code ->
-                    val active = code == lang
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .widthIn(min = 38.dp)
-                            .then(
-                                if (active) {
-                                    Modifier
-                                        .shadow(
-                                            elevation = 2.dp,
-                                            shape = RoundedCornerShape(ShivarRadius.pill),
-                                            ambientColor = Color.Black.copy(alpha = 0.08f),
-                                            spotColor = Color.Black.copy(alpha = 0.08f),
-                                        )
-                                        .background(colors.surface, RoundedCornerShape(ShivarRadius.pill))
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .clip(RoundedCornerShape(ShivarRadius.pill))
-                            .semantics { selected = active }
-                            .clickable(role = Role.Tab) {
-                                if (!active) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onLangChange(code)
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                        .background(colors.surfaceSubtle)
+                        .padding(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppLanguage.entries.forEach { code ->
+                        val active = code == lang
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .widthIn(min = 38.dp)
+                                .then(
+                                    if (active) {
+                                        Modifier
+                                            .shadow(
+                                                elevation = 2.dp,
+                                                shape = RoundedCornerShape(ShivarRadius.pill),
+                                                ambientColor = Color.Black.copy(alpha = 0.08f),
+                                                spotColor = Color.Black.copy(alpha = 0.08f),
+                                            )
+                                            .background(colors.surface, RoundedCornerShape(ShivarRadius.pill))
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clip(RoundedCornerShape(ShivarRadius.pill))
+                                .semantics { selected = active }
+                                .clickable(role = Role.Tab) {
+                                    if (!active) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onLangChange(code)
+                                    }
                                 }
-                            }
-                            .padding(horizontal = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = code.compactLabel,
-                            color = if (active) colors.text else colors.textMuted,
-                            fontFamily = fontFamilyFor(code),
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 11.5.sp,
-                            maxLines = 1,
-                        )
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = code.compactLabel,
+                                color = if (active) colors.text else colors.textMuted,
+                                fontFamily = fontFamilyFor(code),
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                            )
+                        }
                     }
+                }
+
+                if (currentUser != null && onOpenAccount != null) {
+                    UserAvatarButton(
+                        user = currentUser,
+                        onClick = onOpenAccount,
+                        size = 34.dp,
+                    )
                 }
             }
         }

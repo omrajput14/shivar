@@ -30,3 +30,8 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 -keep class androidx.camera.** { *; }
+
+# Firebase Auth & Android Credential Manager
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.**

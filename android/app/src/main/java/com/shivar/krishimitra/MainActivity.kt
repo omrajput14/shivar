@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
                 repository = app.repository,
                 languageStore = app.languageStore,
                 tts = app.tts,
+                authManager = app.authManager,
             )
         }
     }
