@@ -274,6 +274,15 @@ object ChatOfflineEngine {
 
     private fun detectCropType(low: String): CropType? = when {
         low.contains("banana") || low.contains("केळ") || low.contains("केल") -> CropType.BANANA
+        low.contains("cotton") || low.contains("काप") || low.contains("कपास") -> CropType.COTTON
+        low.contains("maize") || low.contains("corn") || low.contains("मक") -> CropType.MAIZE
+        low.contains("bajra") || low.contains("millet") || low.contains("बाजर") -> CropType.BAJRA
+        low.contains("jowar") || low.contains("sorghum") || low.contains("dadar") || low.contains("ज्वार") || low.contains("दादर") -> CropType.JOWAR
+        low.contains("soybean") || low.contains("soyabean") || low.contains("सोयाबीन") -> CropType.SOYBEAN
+        low.contains("gram") || low.contains("chickpea") || low.contains("harbhara") || low.contains("chana") || low.contains("हरभर") || low.contains("चना") -> CropType.GRAM
+        low.contains("wheat") || low.contains("lokwan") || low.contains("गहू") || low.contains("गव्हा") || low.contains("गेहूं") -> CropType.WHEAT
+        low.contains("tur") || low.contains("arhar") || low.contains("तूर") || low.contains("तुरी") || low.contains("तुअर") || low.contains("अरहर") -> CropType.TUR
+        low.contains("brinjal") || low.contains("eggplant") || low.contains("bharit") || low.contains("वांग") || low.contains("भरीत") || low.contains("बैंगन") -> CropType.BRINJAL
         low.contains("onion") || low.contains("कांद") || low.contains("प्याज") -> CropType.ONION
         low.contains("tomato") || low.contains("टोम") || low.contains("टमाट") -> CropType.TOMATO
         else -> null

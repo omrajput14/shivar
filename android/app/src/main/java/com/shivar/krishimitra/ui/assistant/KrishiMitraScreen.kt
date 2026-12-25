@@ -161,6 +161,8 @@ fun KrishiMitraScreen(
     onOpenSchemes: (initialTab: Int, schemeId: String?) -> Unit,
     initialLaunchCamera: Boolean = false,
     onConsumedLaunchCamera: () -> Unit = {},
+    initialAutoPrompt: String? = null,
+    onConsumedAutoPrompt: () -> Unit = {},
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
@@ -270,6 +272,14 @@ fun KrishiMitraScreen(
                 lang = lang,
             )
             isSending = false
+        }
+    }
+
+    LaunchedEffect(initialAutoPrompt) {
+        val prompt = initialAutoPrompt?.trim().orEmpty()
+        if (prompt.isNotEmpty() && !isSending) {
+            onConsumedAutoPrompt()
+            sendNow(overrideText = prompt)
         }
     }
 

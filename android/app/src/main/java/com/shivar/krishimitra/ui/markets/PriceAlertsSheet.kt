@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -272,14 +273,15 @@ fun PriceAlertsSheet(
 
                         // Crop selector
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             CropType.entries.forEach { crop ->
                                 val active = crop == draftCrop
                                 Surface(
                                     modifier = Modifier
-                                        .weight(1f)
                                         .heightIn(min = 40.dp)
                                         .clip(RoundedCornerShape(ShivarRadius.pill))
                                         .clickable {
@@ -289,7 +291,10 @@ fun PriceAlertsSheet(
                                     shape = RoundedCornerShape(ShivarRadius.pill),
                                     color = if (active) colors.obsidian else colors.surface,
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         Text(
                                             text = strings.cropLabel(crop),
                                             color = if (active) colors.obsidianText else colors.text,

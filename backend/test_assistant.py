@@ -100,6 +100,9 @@ def _mock_soil(lat=20.46, lon=75.01, lang="mr"):
 
 
 class AssistantTests(unittest.TestCase):
+    def setUp(self):
+        server.AI_RATE_LIMITER.reset()
+
     def test_intent_detection(self):
         farm = {"plots": [{"name": "वाडे केळी", "crop": "banana", "acres": 2.0}], "preferred_crop": "banana"}
         i1 = assistant.detect_intents("माझ्या केळीचा आजचा बाजारभाव आणि नफा सांगा", [], False, farm)
@@ -247,6 +250,41 @@ class AssistantTests(unittest.TestCase):
         with self.assertRaises(scanner.ScanError) as ctx:
             assistant.chat_with_krishimitra(message="   ", lang="mr", client=FakeClient(None))
         self.assertEqual(ctx.exception.status, 400)
+
+    def test_plot_field_filters_sanitized_and_passed_to_prompt(self):
+        fake_obj = assistant.ChatResponseInternal(
+            answer="पाटपाणी आणि हलक्या जमिनीनुसार युरिया विभागून द्या.",
+            action_steps=["शेणखत २५% जास्त वापरा."],
+            follow_up_chips=["फवारणी प्रमाण सांगा"],
+        )
+        client = FakeClient(fake_obj)
+        farm = {
+            "plots": [
+                {
+                    "name": "चाळीसगाव केळी",
+                    "crop": "banana",
+                    "acres": 2.0,
+                    "days_since_sowing": 45,
+                    "spent_inr": 15000,
+                    "revenue_inr": 0,
+                    "sold_qtl": 0,
+                    "irrigation": "furrow",
+                    "soil_type": "light",
+                    "yield_goal": "high_yield",
+                }
+            ]
+        }
+        assistant.chat_with_krishimitra(
+            message="माझ्या केळीसाठी संपूर्ण खत नियोजन द्या",
+            lang="mr",
+            farm_context=farm,
+            client=client,
+            use_embeddings=False,
+        )
+        sent_prompt = str(client.last_contents)
+        self.assertIn("irrigation=furrow", sent_prompt)
+        self.assertIn("soil=light", sent_prompt)
+        self.assertIn("goal=high_yield", sent_prompt)
 
     def test_http_chat_endpoint(self):
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)

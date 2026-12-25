@@ -27,6 +27,7 @@ import signal
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Optional
@@ -34,6 +35,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 import assistant  # noqa: E402
+import circuit_breaker  # noqa: E402
 import compare  # noqa: E402
 import govt_data  # noqa: E402
 import monitoring  # noqa: E402
@@ -51,6 +53,19 @@ MANDI_TTL = 6 * 3600     # 6 hours
 
 AI_RATE_LIMIT = int(os.environ.get("SHIVAR_AI_RATE_LIMIT", "20"))
 AI_RATE_WINDOW_SEC = int(os.environ.get("SHIVAR_AI_RATE_WINDOW_SEC", "60"))
+LOG_FORMAT = os.environ.get("SHIVAR_LOG_FORMAT", "json").strip().lower()
+
+
+def log_event(level: str, event: str, **fields) -> None:
+    """Emit structured 1-line JSON (or text) logs for CloudWatch / docker logs."""
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fmt = (os.environ.get("SHIVAR_LOG_FORMAT") or LOG_FORMAT).strip().lower()
+    if fmt == "text":
+        extras = " ".join(f"{k}={v}" for k, v in fields.items())
+        print(f"{ts} [{level.upper()}] {event} {extras}".strip(), file=sys.stderr, flush=True)
+        return
+    record = {"ts": ts, "level": level.lower(), "event": event, **fields}
+    print(json.dumps(record, ensure_ascii=False), file=sys.stdout, flush=True)
 
 
 class RateLimiter:
@@ -123,12 +138,14 @@ def _cache_set(key: str, data):
 
 
 def get_weather_cached(lat: float, lon: float, lang: str):
-    key = f"weather_{lat:.2f}_{lon:.2f}_{lang}"
+    key = f"weather_v2_{lat:.2f}_{lon:.2f}_{lang}"
     cached, fresh = _cache_get(key, WEATHER_TTL)
     if fresh and cached is not None:
         return {**cached, "cached": True, "stale_cache": False}
     try:
-        data = weather.fetch_weather(lat=lat, lon=lon, lang=lang)
+        data = circuit_breaker.get_breaker(
+            "open_meteo_weather", failure_threshold=3, recovery_timeout_sec=300.0
+        ).call(weather.fetch_weather, lat=lat, lon=lon, lang=lang)
         data["fetched_at"] = int(time.time())
         _cache_set(key, data)
         return {**data, "cached": False, "stale_cache": False}
@@ -206,6 +223,9 @@ def get_mandi_cached(crop: str, search=None, state=None, lat=places.WADE_LAT, lo
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return
+
     def _send_cors_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -247,7 +267,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(wire_body)
         elapsed_ms = (time.perf_counter() - getattr(self, "_req_t0", time.perf_counter())) * 1000.0
-        monitoring.record_request(self.command or "GET", self.path or "/", code, elapsed_ms)
+        method = self.command or "GET"
+        path_only = urlparse(self.path or "/").path
+        monitoring.record_request(method, self.path or "/", code, elapsed_ms)
+        level = "error" if code >= 500 else ("warn" if code >= 400 else "info")
+        log_event(
+            level,
+            "http_request",
+            method=method,
+            path=path_only,
+            status=code,
+            latency_ms=round(elapsed_ms, 1),
+            ip=self._client_ip(),
+            gzip=use_gzip,
+        )
 
     def _send(
         self,
@@ -272,7 +305,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
         elapsed_ms = (time.perf_counter() - self._req_t0) * 1000.0
+        path_only = urlparse(self.path or "/").path
         monitoring.record_request("OPTIONS", self.path or "/", 204, elapsed_ms)
+        log_event(
+            "info",
+            "http_request",
+            method="OPTIONS",
+            path=path_only,
+            status=204,
+            latency_ms=round(elapsed_ms, 1),
+            ip=self._client_ip(),
+            gzip=False,
+        )
 
     def _read_request_body(self, max_bytes: int) -> bytes:
         transfer_encoding = (self.headers.get("Transfer-Encoding") or "").lower()
@@ -389,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send(400, {"error": "invalid_request", "message": scanner.msg("invalid_request")})
             except Exception as e:
-                print(f"[chat] unexpected error: {e!r}", file=sys.stderr, flush=True)
+                log_event("error", "chat_error", error=repr(e))
                 self._send(502, {"error": "upstream_error", "message": scanner.msg("upstream_error")})
             return
 
@@ -409,7 +453,7 @@ class Handler(BaseHTTPRequestHandler):
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send(400, {"error": "invalid_request", "message": scanner.msg("invalid_request")})
             except Exception as e:
-                print(f"[ask] unexpected error: {e!r}", file=sys.stderr, flush=True)
+                log_event("error", "ask_error", error=repr(e))
                 self._send(502, {"error": "upstream_error", "message": scanner.msg("upstream_error")})
             return
 
@@ -431,7 +475,7 @@ class Handler(BaseHTTPRequestHandler):
         except scanner.ScanError as e:
             self._send(e.status, {"error": e.code, "message": e.message})
         except Exception as e:
-            print(f"[scan] unexpected error: {e!r}", file=sys.stderr, flush=True)
+            log_event("error", "scan_error", error=repr(e))
             self._send(
                 502,
                 {"error": "upstream_error", "message": scanner.msg("upstream_error")},
@@ -546,10 +590,19 @@ class Handler(BaseHTTPRequestHandler):
 
 def warm_cache():
     for lang in names.LANGS:
-        get_weather_cached(places.WADE_LAT, places.WADE_LON, lang)
+        try:
+            get_weather_cached(places.WADE_LAT, places.WADE_LON, lang)
+        except Exception as e:
+            log_event("warn", "warm_cache_skip", target=f"weather:{lang}", error=repr(e))
     for crop in msamb.COMMODITIES:
-        get_mandi_cached(crop)
-    govt_data.get_soil_rainfall(places.WADE_LAT, places.WADE_LON, "mr")
+        try:
+            get_mandi_cached(crop)
+        except Exception as e:
+            log_event("warn", "warm_cache_skip", target=f"mandi:{crop}", error=repr(e))
+    try:
+        govt_data.get_soil_rainfall(places.WADE_LAT, places.WADE_LON, "mr")
+    except Exception as e:
+        log_event("warn", "warm_cache_skip", target="soil_rainfall", error=repr(e))
 
 
 def start_background_sync(interval_minutes: int) -> Optional[threading.Event]:
@@ -564,10 +617,10 @@ def start_background_sync(interval_minutes: int) -> Optional[threading.Event]:
             try:
                 warm_cache()
                 monitoring.record_sync(True, "ok")
-                print("[sync] background cache warm succeeded", file=sys.stderr, flush=True)
+                log_event("info", "bg_sync", status="ok")
             except Exception as e:
                 monitoring.record_sync(False, str(e))
-                print(f"[sync] background cache warm failed: {e!r}", file=sys.stderr, flush=True)
+                log_event("error", "bg_sync", status="failed", error=repr(e))
             stop_event.wait(interval_sec)
 
     thread = threading.Thread(target=_loop, name="shivar-bg-sync", daemon=True)
@@ -595,7 +648,7 @@ if __name__ == "__main__":
         stop_sync = start_background_sync(a.sync_interval_min)
 
         def _handle_shutdown(signum, _frame):
-            print(f"[server] received signal {signum}, shutting down cleanly", file=sys.stderr, flush=True)
+            log_event("info", "server_shutdown", signal=signum)
             if stop_sync is not None:
                 stop_sync.set()
             threading.Thread(target=httpd.shutdown, daemon=True).start()
@@ -603,7 +656,14 @@ if __name__ == "__main__":
         signal.signal(signal.SIGTERM, _handle_shutdown)
         signal.signal(signal.SIGINT, _handle_shutdown)
 
-        print(f"KrishiMitra API listening on http://{a.host}:{a.port} (sync={a.sync_interval_min}m, cache={CACHE_DIR})", flush=True)
+        log_event(
+            "info",
+            "server_start",
+            host=a.host,
+            port=a.port,
+            sync_interval_min=a.sync_interval_min,
+            cache_dir=str(CACHE_DIR),
+        )
         try:
             httpd.serve_forever()
         finally:

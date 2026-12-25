@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+import circuit_breaker
 import places
 
 SCHEMES_PATH = Path(__file__).parent / "knowledge" / "schemes.json"
@@ -124,7 +125,9 @@ def _cached_live_metrics(lat: float, lon: float) -> tuple[dict, bool]:
             cached = None
 
     try:
-        fresh = _fetch_open_meteo_soil_rain(lat, lon)
+        fresh = circuit_breaker.get_breaker(
+            "open_meteo_soil", failure_threshold=3, recovery_timeout_sec=300.0
+        ).call(_fetch_open_meteo_soil_rain, lat, lon)
         cache_file.write_text(json.dumps(fresh), encoding="utf-8")
         return fresh, False
     except Exception:

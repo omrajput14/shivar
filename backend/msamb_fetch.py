@@ -21,7 +21,20 @@ GRID = BASE + "/ApmcDetail/DataGridBind?commodityCode={code}&apmcCode="
 UA = "Mozilla/5.0 (KrishiMitra open-source farmer app)"
 
 # MSAMB commodity codes (seen in the site's dropdown)
-COMMODITIES = {"onion": "08035", "banana": "07014", "tomato": "08071"}
+COMMODITIES = {
+    "banana": "07014",
+    "cotton": "01001",
+    "maize": "02015",
+    "bajra": "02002",
+    "jowar": "02011",
+    "soybean": "04017",
+    "gram": "03006",
+    "wheat": "02009",
+    "tur": "03020",
+    "onion": "08035",
+    "tomato": "08071",
+    "brinjal": "08078",
+}
 
 # Marathi market-name fragments for our region
 DEFAULT_MARKETS = {

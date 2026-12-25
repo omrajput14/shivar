@@ -21,7 +21,40 @@ Copy `.env.example` to `.env` for local/VPS use (never commit `.env`):
 
 ---
 
-## 2. Option A — Render Deploy (Recommended, 1-Click HTTPS)
+## 2. Option A — AWS Mumbai (`ap-south-1`) EC2 / Lightsail (Recommended for Persistent SQLite)
+
+Best low-cost production setup for persistent `mandi_history.db`, `rag_vectors.db`, automatic HTTPS, and `zstd`/`gzip` compression via Caddy.
+
+1. Launch an Ubuntu 22.04/24.04 **EC2 `t3.micro` (Free Tier)** or **Lightsail (`$5/mo`)** instance in **Mumbai (`ap-south-1`)**. Open inbound TCP ports **80** and **443** (plus **22** for SSH) in the security group/firewall.
+2. Install Docker + Docker Compose plugin and AWS CLI on the server, clone this repo, and create `.env`:
+   ```bash
+   cp .env.example .env
+   # Set GEMINI_API_KEY, DATA_GOV_IN_KEY, and SHIVAR_DOMAIN=api.yourdomain.in
+   ```
+3. Point your domain's DNS `A` record at the instance IP (leave `SHIVAR_DOMAIN` unset for plain HTTP on port 80 while testing). Caddy automatically provisions Let's Encrypt HTTPS and serves `zstd`/`gzip` compression via `deploy/Caddyfile`.
+4. Deploy with automatic health-check verification and rollback:
+   ```bash
+   chmod +x scripts/deploy_aws.sh scripts/backup_sqlite_s3.sh
+   ./scripts/deploy_aws.sh
+   ```
+   If `GET /health` fails to report `"status": "ok"` within 30s, the script prints the last 50 log lines and automatically rolls back to the previous `shivar-api:latest` image.
+5. Schedule daily online SQLite backups to an S3 bucket in `ap-south-1` (attach an IAM role with `s3:PutObject` on the bucket prefix):
+   ```cron
+   # 02:30 IST daily (21:00 UTC)
+   0 21 * * * SHIVAR_BACKUP_BUCKET=your-shivar-backups AWS_REGION=ap-south-1 /home/ubuntu/shivar/scripts/backup_sqlite_s3.sh >> /var/log/shivar-backup.log 2>&1
+   ```
+6. Inspect structured JSON logs and metrics:
+   ```bash
+   docker logs -f shivar-krishimitra-api
+   curl -s http://127.0.0.1:8080/health
+   curl -s http://127.0.0.1:8080/metrics
+   ```
+
+> **Note on caching & Redis:** Shivar already uses a 3-layer cache (on-device Room SQLite, OkHttp 10 MB HTTP disk cache, and backend persistent disk/SQLite cache with 3h–6h TTLs + permanent RAG embeddings). Redis is intentionally omitted until you run 2+ backend instances behind a load balancer.
+
+---
+
+## 3. Option B — Render Deploy (1-Click Managed HTTPS)
 
 1. Push the repository to GitHub.
 2. In Render, choose **New → Blueprint** and point it to this repo — it reads `render.yaml` automatically.
@@ -31,7 +64,7 @@ Copy `.env.example` to `.env` for local/VPS use (never commit `.env`):
 
 ---
 
-## 3. Option B — Self-Hosted Docker / VPS
+## 4. Option C — Simple Local Docker
 
 ```bash
 cp .env.example .env
@@ -44,15 +77,16 @@ Put Caddy, Nginx, or Cloudflare Tunnel in front of port `8080` for HTTPS. Persis
 
 ---
 
-## 4. Monitoring & Observability
+## 5. Monitoring & Observability
 
-- **Health probe:** `GET /health` → returns `status`, `uptime_sec`, `gemini_configured`, `rag_docs` (33), `last_sync_at`, and `last_sync_ok`.
-- **JSON metrics:** `GET /metrics` → request counts, 4xx/5xx totals, background sync stats, and per-endpoint `p50_ms` / `p95_ms`.
+- **Health probe:** `GET /health` → returns `status`, `uptime_sec`, `gemini_configured`, `rag_docs` (39), `last_sync_at`, `last_sync_ok`, and `circuits_open`.
+- **JSON metrics:** `GET /metrics` → request counts, 4xx/5xx totals, background sync stats, upstream `circuits` state (`closed`/`open`/`half_open`), and per-endpoint `p50_ms` / `p95_ms`.
 - **Prometheus format:** `GET /metrics?format=prom` (or `Accept: text/plain`) → Prometheus counters and gauges (`shivar_http_requests_total`, `shivar_sync_runs_total`, etc.).
+- **Structured logs:** `SHIVAR_LOG_FORMAT=json` (default) emits 1-line JSON access/error logs to stdout for CloudWatch Logs or `docker logs`.
 
 ---
 
-## 5. Building a Signed Release Android APK
+## 6. Building a Signed Release Android APK
 
 ### Create a permanent release keystore (one time — keep safe & backed up!)
 

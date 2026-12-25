@@ -23,13 +23,27 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import circuit_breaker  # noqa: E402
 import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
 import price_history  # noqa: E402
 
 AGMARKNET_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
-AGMARKNET_NAME = {"banana": "Banana", "onion": "Onion", "tomato": "Tomato"}
+AGMARKNET_NAME = {
+    "banana": "Banana",
+    "cotton": "Cotton",
+    "maize": "Maize",
+    "bajra": "Bajra(Pearl Millet/Cumbu)",
+    "jowar": "Jowar(Sorghum)",
+    "soybean": "Soyabean",
+    "gram": "Bengal Gram(Gram)(Whole)",
+    "wheat": "Wheat",
+    "tur": "Arhar (Tur/Red Gram)(Whole)",
+    "onion": "Onion",
+    "tomato": "Tomato",
+    "brinjal": "Brinjal",
+}
 STALE_DAYS = 3  # older than this => flagged as old data
 
 
@@ -123,18 +137,38 @@ def trend(rows, row):
 
 def build(crop, search=None, state=None, lat=places.WADE_LAT, lon=places.WADE_LON, sort_by="price"):
     rows, notes = [], []
+    upstream_errors = 0
     try:
-        rows += from_msamb(crop)
+        rows += circuit_breaker.get_breaker(
+            "msamb", failure_threshold=3, recovery_timeout_sec=300.0
+        ).call(from_msamb, crop)
+    except circuit_breaker.CircuitOpenError:
+        upstream_errors += 1
+        notes.append("MSAMB circuit open (serving fallback)")
     except Exception as e:  # keep going if one source is down
+        upstream_errors += 1
         notes.append(f"MSAMB unavailable: {e}")
     key = load_key()
     if key:
         try:
-            rows += from_agmarknet(crop, key, state if state and state != "Maharashtra" else None)
+            rows += circuit_breaker.get_breaker(
+                "agmarknet", failure_threshold=3, recovery_timeout_sec=300.0
+            ).call(
+                from_agmarknet,
+                crop,
+                key,
+                state if state and state != "Maharashtra" else None,
+            )
+        except circuit_breaker.CircuitOpenError:
+            upstream_errors += 1
+            notes.append("Agmarknet circuit open (serving fallback)")
         except Exception as e:
+            upstream_errors += 1
             notes.append(f"Agmarknet unavailable: {e}")
     else:
         notes.append("NO_KEY")
+    if not rows and upstream_errors > 0:
+        raise RuntimeError("; ".join(notes))
     # Persist all fetched daily snapshots before filtering/deduplicating
     try:
         price_history.record_rows(crop, rows)

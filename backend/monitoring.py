@@ -8,6 +8,7 @@ from collections import deque
 from pathlib import Path
 from typing import Optional
 
+import circuit_breaker
 import scanner
 
 SERVICE_NAME = "shivar-krishimitra"
@@ -79,6 +80,9 @@ def get_health(rag_doc_count: int, cache_dir: Path) -> dict:
     with _LOCK:
         last_sync_at = _LAST_SYNC_AT
         last_sync_ok = _LAST_SYNC_OK
+    circuits_open = sum(
+        1 for c in circuit_breaker.snapshot_all().values() if c["state"] == "open"
+    )
     return {
         "status": "ok",
         "service": SERVICE_NAME,
@@ -89,6 +93,7 @@ def get_health(rag_doc_count: int, cache_dir: Path) -> dict:
         "cache_dir": str(cache_dir),
         "last_sync_at": last_sync_at,
         "last_sync_ok": last_sync_ok,
+        "circuits_open": circuits_open,
     }
 
 
@@ -122,6 +127,7 @@ def get_metrics() -> dict:
             "last_sync_at": _LAST_SYNC_AT,
             "last_sync_ok": _LAST_SYNC_OK,
             "last_sync_detail": _LAST_SYNC_DETAIL,
+            "circuits": circuit_breaker.snapshot_all(),
             "endpoints": endpoints,
         }
 

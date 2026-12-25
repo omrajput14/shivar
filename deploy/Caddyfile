@@ -1,0 +1,15 @@
+{$SHIVAR_DOMAIN::80} {
+    encode zstd gzip
+
+    header {
+        -Server
+        Referrer-Policy "no-referrer"
+    }
+
+    reverse_proxy api:8080 {
+        header_up X-Real-IP {remote_host}
+        health_uri /health
+        health_interval 30s
+        health_timeout 5s
+    }
+}

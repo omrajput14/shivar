@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -813,58 +814,39 @@ private fun AnimatedCropSegmentedSwitcher(
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
     val crops = CropType.entries
+    val listState = rememberLazyListState()
     val selectedIndex = crops.indexOf(selectedCrop).coerceAtLeast(0)
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(ShivarRadius.pill))
-            .background(colors.surfaceSubtle)
-            .padding(4.dp),
+    LaunchedEffect(selectedIndex) {
+        listState.animateScrollToItem(selectedIndex)
+    }
+
+    LazyRow(
+        state = listState,
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val segWidth = maxWidth / crops.size
-        val indicatorOffset by animateDpAsState(
-            targetValue = segWidth * selectedIndex,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMediumLow,
-                dampingRatio = Spring.DampingRatioNoBouncy,
-            ),
-            label = "cropSegmentOffset",
-        )
-
-        Box(
-            modifier = Modifier
-                .offset(x = indicatorOffset)
-                .width(segWidth)
-                .fillMaxHeight()
-                .shadow(
-                    elevation = 3.dp,
-                    shape = RoundedCornerShape(ShivarRadius.pill),
-                    ambientColor = Color.Black.copy(alpha = 0.08f),
-                    spotColor = Color.Black.copy(alpha = 0.08f),
-                )
-                .clip(RoundedCornerShape(ShivarRadius.pill))
-                .background(colors.surface),
-        )
-
-        Row(modifier = Modifier.fillMaxSize()) {
-            crops.forEach { crop ->
-                val active = crop == selectedCrop
+        items(crops, key = { it.wireName }) { crop ->
+            val active = crop == selectedCrop
+            Surface(
+                modifier = Modifier
+                    .heightIn(min = 42.dp)
+                    .clip(RoundedCornerShape(ShivarRadius.pill))
+                    .clickable { onSelect(crop) },
+                shape = RoundedCornerShape(ShivarRadius.pill),
+                color = if (active) colors.obsidian else colors.surfaceSubtle,
+                border = if (active) null else BorderStroke(1.dp, colors.border),
+            ) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(ShivarRadius.pill))
-                        .clickable { onSelect(crop) },
+                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = strings.cropLabel(crop),
-                        color = if (active) colors.text else colors.textMuted,
+                        color = if (active) colors.obsidianText else colors.text,
                         fontFamily = fontFamilyFor(lang),
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 14.sp,
+                        fontSize = 13.5.sp,
                         maxLines = 1,
                     )
                 }

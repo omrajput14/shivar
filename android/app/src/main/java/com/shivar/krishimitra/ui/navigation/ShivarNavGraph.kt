@@ -67,6 +67,7 @@ fun ShivarNavGraph(
     var schemesRoute by remember { mutableStateOf<SchemesRoute?>(null) }
     var lastSchemesRoute by remember { mutableStateOf(SchemesRoute()) }
     var launchCameraOnAssistant by remember { mutableStateOf(false) }
+    var pendingAssistantPrompt by remember { mutableStateOf<String?>(null) }
 
     if (schemesRoute != null) {
         lastSchemesRoute = schemesRoute!!
@@ -127,18 +128,28 @@ fun ShivarNavGraph(
                     },
                     initialLaunchCamera = launchCameraOnAssistant,
                     onConsumedLaunchCamera = { launchCameraOnAssistant = false },
+                    initialAutoPrompt = pendingAssistantPrompt,
+                    onConsumedAutoPrompt = { pendingAssistantPrompt = null },
                 )
 
                 ShivarTab.WEATHER -> WeatherScreen(
                     repo = repo,
                     lang = lang,
                     onLangChange = onLangChange,
+                    onAskAssistant = { prompt ->
+                        pendingAssistantPrompt = prompt
+                        activeTab = ShivarTab.ASSISTANT
+                    },
                 )
 
                 ShivarTab.PLANNER -> PlannerScreen(
                     repo = repo,
                     lang = lang,
                     onLangChange = onLangChange,
+                    onAskAiPlan = { prompt ->
+                        pendingAssistantPrompt = prompt
+                        activeTab = ShivarTab.ASSISTANT
+                    },
                 )
             }
         }

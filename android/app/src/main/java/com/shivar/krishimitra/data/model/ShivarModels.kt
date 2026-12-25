@@ -10,8 +10,17 @@ import kotlin.math.roundToLong
 
 enum class CropType(val wireName: String) {
     BANANA("banana"),
+    COTTON("cotton"),
+    MAIZE("maize"),
+    BAJRA("bajra"),
+    JOWAR("jowar"),
+    SOYBEAN("soybean"),
+    GRAM("gram"),
+    WHEAT("wheat"),
+    TUR("tur"),
     ONION("onion"),
-    TOMATO("tomato");
+    TOMATO("tomato"),
+    BRINJAL("brinjal");
 
     companion object {
         fun fromWire(value: String?): CropType =
@@ -21,10 +30,17 @@ enum class CropType(val wireName: String) {
 
 enum class PlannerCrop(val wireName: String) {
     BANANA("banana"),
+    COTTON("cotton"),
+    MAIZE("maize"),
+    BAJRA("bajra"),
+    JOWAR("jowar"),
+    SOYBEAN("soybean"),
+    GRAM("gram"),
+    WHEAT("wheat"),
+    TUR("tur"),
     ONION("onion"),
     TOMATO("tomato"),
-    COTTON("cotton"),
-    MAIZE("maize");
+    BRINJAL("brinjal");
 
     companion object {
         fun fromWire(value: String?): PlannerCrop =
@@ -34,10 +50,17 @@ enum class PlannerCrop(val wireName: String) {
             val s = text.lowercase()
             return when {
                 s.contains("banana") || s.contains("केळ") || s.contains("केल") -> BANANA
-                s.contains("onion") || s.contains("कांद") || s.contains("प्याज") -> ONION
-                s.contains("tomato") || s.contains("टोम") || s.contains("टमाट") -> TOMATO
                 s.contains("cotton") || s.contains("काप") || s.contains("कपास") -> COTTON
                 s.contains("maize") || s.contains("corn") || s.contains("मक") -> MAIZE
+                s.contains("bajra") || s.contains("millet") || s.contains("बाजर") -> BAJRA
+                s.contains("jowar") || s.contains("sorghum") || s.contains("dadar") || s.contains("ज्वार") || s.contains("दादर") -> JOWAR
+                s.contains("soybean") || s.contains("soyabean") || s.contains("सोयाबीन") -> SOYBEAN
+                s.contains("gram") || s.contains("chickpea") || s.contains("harbhara") || s.contains("chana") || s.contains("हरभर") || s.contains("चना") -> GRAM
+                s.contains("wheat") || s.contains("lokwan") || s.contains("गहू") || s.contains("गव्हा") || s.contains("गेहूं") -> WHEAT
+                s.contains("tur") || s.contains("arhar") || s.contains("pigeon") || s.contains("तूर") || s.contains("तुरी") || s.contains("तुअर") || s.contains("अरहर") -> TUR
+                s.contains("brinjal") || s.contains("eggplant") || s.contains("bharit") || s.contains("वांग") || s.contains("भरीत") || s.contains("बैंगन") -> BRINJAL
+                s.contains("onion") || s.contains("कांद") || s.contains("प्याज") -> ONION
+                s.contains("tomato") || s.contains("टोम") || s.contains("टमाट") -> TOMATO
                 else -> BANANA
             }
         }
@@ -180,9 +203,55 @@ data class WeatherDay(
     @SerialName("weather_code") val weatherCode: Int = 0,
     @SerialName("spray_status") val sprayStatus: String = "ok",
     val advisory: String = "",
+    @SerialName("et0_mm") val et0Mm: Double = 0.0,
 ) {
     val isSpraySafe: Boolean get() = sprayStatus == "ok"
 }
+
+@Serializable
+data class SprayWindowSlot(
+    val slot: String = "",
+    val label: String = "",
+    @SerialName("time_range") val timeRange: String = "",
+    val status: String = "ideal",
+    @SerialName("temp_c") val tempC: Double = 0.0,
+    @SerialName("wind_kmh") val windKmh: Double = 0.0,
+    @SerialName("rain_prob_pct") val rainProbPct: Int = 0,
+    @SerialName("humidity_pct") val humidityPct: Double = 0.0,
+    val reason: String = "",
+)
+
+@Serializable
+data class NasaAgroSnapshot(
+    val source: String = "",
+    @SerialName("obs_date") val obsDate: String = "",
+    @SerialName("root_zone_wetness_pct") val rootZoneWetnessPct: Double? = null,
+    @SerialName("topsoil_wetness_pct") val topsoilWetnessPct: Double? = null,
+    @SerialName("solar_mj_m2") val solarMjM2: Double? = null,
+    @SerialName("rain_30d_mm") val rain30dMm: Double = 0.0,
+    @SerialName("imd_normal_30d_mm") val imdNormal30dMm: Double = 0.0,
+    @SerialName("rh_pct") val rhPct: Double? = null,
+)
+
+@Serializable
+data class WaterBudgetSummary(
+    @SerialName("today_et0_mm") val todayEt0Mm: Double = 0.0,
+    @SerialName("week_rain_mm") val weekRainMm: Double = 0.0,
+    @SerialName("week_et0_mm") val weekEt0Mm: Double = 0.0,
+    @SerialName("net_balance_mm") val netBalanceMm: Double = 0.0,
+    @SerialName("drip_hours_today") val dripHoursToday: Double = 0.0,
+    val advice: String = "",
+)
+
+@Serializable
+data class DiseaseRadarAlert(
+    @SerialName("risk_key") val riskKey: String = "favorable",
+    val level: String = "low",
+    val title: String = "",
+    val crops: String = "",
+    val summary: String = "",
+    @SerialName("action_tip") val actionTip: String = "",
+)
 
 @Serializable
 data class WeatherResponse(
@@ -194,6 +263,11 @@ data class WeatherResponse(
     val offline: Boolean = false,
     val error: Boolean = false,
     val days: List<WeatherDay> = emptyList(),
+    @SerialName("best_spray_summary") val bestSpraySummary: String = "",
+    @SerialName("spray_windows") val sprayWindows: List<SprayWindowSlot> = emptyList(),
+    val nasa: NasaAgroSnapshot? = null,
+    @SerialName("water_budget") val waterBudget: WaterBudgetSummary? = null,
+    @SerialName("disease_radar") val diseaseRadar: DiseaseRadarAlert? = null,
 )
 
 @Serializable
@@ -445,6 +519,9 @@ data class FarmPlotContext(
     @SerialName("revenue_inr") val revenueInr: Double,
     @SerialName("sold_qtl") val soldQtl: Double,
     @SerialName("pending_tasks") val pendingTasks: List<String> = emptyList(),
+    val irrigation: String = "",
+    @SerialName("soil_type") val soilType: String = "",
+    @SerialName("yield_goal") val yieldGoal: String = "",
 )
 
 @Serializable

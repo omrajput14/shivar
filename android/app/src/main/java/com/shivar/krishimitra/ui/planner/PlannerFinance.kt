@@ -13,6 +13,7 @@ import com.shivar.krishimitra.data.model.formatCompactInr
 import com.shivar.krishimitra.data.model.formatInr
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.round
 
 /**
@@ -33,25 +34,40 @@ enum class ExpenseCategory(
 }
 
 /**
- * Scaled fertilizer quantities for a specific plot area in acres, including practical
- * 50 kg bag counts for Urea, DAP, and MOP.
+ * Scaled fertilizer quantities for a specific plot area in acres, using Indian statutory
+ * bag weights: 45 kg for Urea, 50 kg for DAP, SSP, and MOP.
  */
 data class ScaledFertilizerDose(
     val ureaKg: Double = 0.0,
     val dapKg: Double = 0.0,
+    val sspKg: Double = 0.0,
     val mopKg: Double = 0.0,
+    val neemCakeKg: Double = 0.0,
+    val sulphurKg: Double = 0.0,
+    val zincSulphateKg: Double = 0.0,
+    val calciumNitrateKg: Double = 0.0,
+    val wsGradeLabel: String? = null,
+    val wsGradeKg: Double = 0.0,
     val potashSprayKg: Double = 0.0,
     val compostTons: Double = 0.0,
     val ureaBags: Double = 0.0,
     val dapBags: Double = 0.0,
+    val sspBags: Double = 0.0,
     val mopBags: Double = 0.0,
+    val cautionText: String? = null,
     val customText: String? = null,
 ) {
     val hasAnyDose: Boolean
         get() = customText != null ||
             ureaKg > 0.0 ||
             dapKg > 0.0 ||
+            sspKg > 0.0 ||
             mopKg > 0.0 ||
+            neemCakeKg > 0.0 ||
+            sulphurKg > 0.0 ||
+            zincSulphateKg > 0.0 ||
+            calciumNitrateKg > 0.0 ||
+            wsGradeKg > 0.0 ||
             potashSprayKg > 0.0 ||
             compostTons > 0.0
 }
@@ -108,29 +124,48 @@ object PlannerFinance {
     ): ScaledFertilizerDose? {
         val safeAcres = acres.coerceAtLeast(0.0)
         dose.custom?.let {
-            return ScaledFertilizerDose(customText = it.get(lang))
+            return ScaledFertilizerDose(
+                customText = it.get(lang),
+                cautionText = dose.cautionNote?.get(lang),
+            )
         }
         val urea = round1((dose.ureaKg ?: 0.0) * safeAcres)
         val dap = round1((dose.dapKg ?: 0.0) * safeAcres)
+        val ssp = round1((dose.sspKg ?: 0.0) * safeAcres)
         val mop = round1((dose.mopKg ?: 0.0) * safeAcres)
+        val neemCake = round1((dose.neemCakeKg ?: 0.0) * safeAcres)
+        val sulphur = round1((dose.sulphurKg ?: 0.0) * safeAcres)
+        val zinc = round1((dose.zincSulphateKg ?: 0.0) * safeAcres)
+        val caNitrate = round1((dose.calciumNitrateKg ?: 0.0) * safeAcres)
+        val wsKg = round1((dose.wsGradeKg ?: 0.0) * safeAcres)
         val potashSpray = round1((dose.potashSprayKg ?: 0.0) * safeAcres)
         val compost = round1((dose.compostTons ?: 0.0) * safeAcres)
 
         val result = ScaledFertilizerDose(
             ureaKg = urea,
             dapKg = dap,
+            sspKg = ssp,
             mopKg = mop,
+            neemCakeKg = neemCake,
+            sulphurKg = sulphur,
+            zincSulphateKg = zinc,
+            calciumNitrateKg = caNitrate,
+            wsGradeLabel = dose.wsGradeLabel?.takeIf { wsKg > 0.0 },
+            wsGradeKg = wsKg,
             potashSprayKg = potashSpray,
             compostTons = compost,
-            ureaBags = round1(urea / AgronomySchedules.BAG_WEIGHT_KG),
-            dapBags = round1(dap / AgronomySchedules.BAG_WEIGHT_KG),
-            mopBags = round1(mop / AgronomySchedules.BAG_WEIGHT_KG),
+            ureaBags = round1(urea / AgronomySchedules.UREA_BAG_WEIGHT_KG),
+            dapBags = round1(dap / AgronomySchedules.STD_BAG_WEIGHT_KG),
+            sspBags = round1(ssp / AgronomySchedules.STD_BAG_WEIGHT_KG),
+            mopBags = round1(mop / AgronomySchedules.STD_BAG_WEIGHT_KG),
+            cautionText = dose.cautionNote?.get(lang),
         )
         return if (result.hasAnyDose) result else null
     }
 
     /**
-     * Returns a compact single-line summary like `Urea 90 kg (1.8 bags) + MOP 60 kg (1.2 bags)`.
+     * Formats scaled soil/drip fertilizer quantities including Indian statutory bag counts
+     * (45 kg for Urea, 50 kg for DAP/SSP/MOP).
      */
     fun formatScaledDoseText(
         scaled: ScaledFertilizerDose,
@@ -147,31 +182,73 @@ object PlannerFinance {
             AppLanguage.EN -> "bags"
         }
 
-        fun bagSuffix(bags: Double): String {
+        fun bagSuffix(bags: Double, bagWeightKg: Int): String {
             if (!includeBags || bags <= 0.0) return ""
-            return " (${formatQty(bags)} $bagLbl)"
+            val unit = if (lang == AppLanguage.EN && round1(bags) == 1.0) "bag" else bagLbl
+            return " (${formatQty(bags)} $unit · ${bagWeightKg}kg)"
         }
 
         if (scaled.compostTons > 0.0) {
             val lbl = LocalizedText("शेणखत", "गोबर खाद", "FYM").get(lang)
             parts.add("$lbl ${formatQty(scaled.compostTons)} $tonLbl")
         }
+        if (scaled.neemCakeKg > 0.0) {
+            val lbl = LocalizedText("निंबोळी पेंड", "नीम खली", "Neem cake").get(lang)
+            parts.add("$lbl ${formatQty(scaled.neemCakeKg)} $kgLbl")
+        }
+        if (scaled.sspKg > 0.0) {
+            parts.add("SSP ${formatQty(scaled.sspKg)} $kgLbl${bagSuffix(scaled.sspBags, 50)}")
+        }
         if (scaled.dapKg > 0.0) {
             val lbl = if (lang == AppLanguage.EN) "DAP" else "डीएपी"
-            parts.add("$lbl ${formatQty(scaled.dapKg)} $kgLbl${bagSuffix(scaled.dapBags)}")
+            parts.add("$lbl ${formatQty(scaled.dapKg)} $kgLbl${bagSuffix(scaled.dapBags, 50)}")
         }
         if (scaled.ureaKg > 0.0) {
             val lbl = LocalizedText("युरिया", "यूरिया", "Urea").get(lang)
-            parts.add("$lbl ${formatQty(scaled.ureaKg)} $kgLbl${bagSuffix(scaled.ureaBags)}")
+            parts.add("$lbl ${formatQty(scaled.ureaKg)} $kgLbl${bagSuffix(scaled.ureaBags, 45)}")
         }
         if (scaled.mopKg > 0.0) {
             val lbl = LocalizedText("पालाश", "पोटाश", "MOP").get(lang)
-            parts.add("$lbl ${formatQty(scaled.mopKg)} $kgLbl${bagSuffix(scaled.mopBags)}")
+            parts.add("$lbl ${formatQty(scaled.mopKg)} $kgLbl${bagSuffix(scaled.mopBags, 50)}")
+        }
+        if (scaled.sulphurKg > 0.0) {
+            val lbl = LocalizedText("गंधक", "सल्फर", "Sulphur").get(lang)
+            parts.add("$lbl ${formatQty(scaled.sulphurKg)} $kgLbl")
+        }
+        if (scaled.zincSulphateKg > 0.0) {
+            val lbl = LocalizedText("झिंक सल्फेट", "जिंक सल्फेट", "ZnSO₄").get(lang)
+            parts.add("$lbl ${formatQty(scaled.zincSulphateKg)} $kgLbl")
+        }
+        if (scaled.calciumNitrateKg > 0.0) {
+            val lbl = LocalizedText("कॅल्शियम नायट्रेट", "कैल्शियम नाइट्रेट", "CaNO₃").get(lang)
+            parts.add("$lbl ${formatQty(scaled.calciumNitrateKg)} $kgLbl")
+        }
+        if (scaled.wsGradeLabel != null && scaled.wsGradeKg > 0.0) {
+            parts.add("${scaled.wsGradeLabel} ${formatQty(scaled.wsGradeKg)} $kgLbl")
         }
         if (scaled.potashSprayKg > 0.0) {
             parts.add("00:00:50 ${formatQty(scaled.potashSprayKg)} $kgLbl")
         }
         return parts.joinToString(" + ")
+    }
+
+    /**
+     * Estimates how many 15 L knapsack spray pumps (and total liters of water) a plot needs.
+     * Standard Indian field spray volume: ~120–150 L water/acre (8–10 pumps of 15 L/acre).
+     */
+    fun estimatedSprayPumpsText(acres: Double, lang: AppLanguage): String {
+        val safeAcres = acres.coerceAtLeast(0.1)
+        val minPumps = max(1, round(safeAcres * 8.0).toInt())
+        val maxPumps = max(minPumps, round(safeAcres * 10.0).toInt())
+        val minWater = minPumps * 15
+        val maxWater = maxPumps * 15
+        val pumpRange = if (minPumps == maxPumps) "$minPumps" else "$minPumps–$maxPumps"
+        val waterRange = if (minWater == maxWater) "$minWater" else "$minWater–$maxWater"
+        return when (lang) {
+            AppLanguage.MR -> "अंदाजे $pumpRange पंप (15 लि.) / $waterRange लि. पाणी"
+            AppLanguage.HI -> "अनुमानित $pumpRange पंप (15 ली.) / $waterRange ली. पानी"
+            AppLanguage.EN -> "Est. $pumpRange pumps (15 L) / $waterRange L water"
+        }
     }
 
     /**

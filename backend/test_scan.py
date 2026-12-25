@@ -121,6 +121,8 @@ class ScanEndpointTests(unittest.TestCase):
 
     def setUp(self):
         server.AI_RATE_LIMITER.reset()
+        import circuit_breaker
+        circuit_breaker.reset_all()
 
     def _request(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None):
         req = urllib.request.Request(

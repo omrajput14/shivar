@@ -20,12 +20,13 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import BaseModel, Field, ValidationError
 
+import msamb_fetch as msamb
 import rag
 import scanner
 
 MAX_MESSAGE_CHARS = 800
 MAX_HISTORY_TURNS = 6
-MARKET_CROPS = ("banana", "onion", "tomato")
+MARKET_CROPS = tuple(msamb.COMMODITIES.keys())
 
 ActionType = Literal[
     "add_planner_task",
@@ -56,8 +57,10 @@ _MANDI_KEYWORDS = (
 _SOIL_KEYWORDS = (
     "soil", "moisture", "ph", "vertisol", "black cotton", "organic carbon", "zinc", "iron",
     "fertilizer", "urea", "potash", "dap", "fym", "compost", "salinity", "drainage", "30d",
+    "fertigation", "drip", "furrow", "mycorrhiza", "vam", "bio-fertilizer", "micronutrient",
     "माती", "ओलावा", "सामू", "काळी माती", "खत", "युरिया", "पोटॅश", "झिंक", "लोह", "शेणखत", "निचरा",
-    "मिट्टी", "नमी", "खाद", "यूरिया", "पोटाश", "जिंक", "गोबर", "काली मिट्टी",
+    "ठिबक", "पाटपाणी", "मायकोरायझा", "जिवाणू खत", "संपूर्ण खत",
+    "मिट्टी", "नमी", "खाद", "यूरिया", "पोटाश", "जिंक", "गोबर", "काली मिट्टी", "ड्रिप",
 )
 
 _SCHEME_KEYWORDS = (
@@ -72,8 +75,10 @@ _SCHEME_KEYWORDS = (
 _PLANNER_KEYWORDS = (
     "plot", "planner", "my farm", "my crop", "profit", "expense", "spent", "cost", "task",
     "reminder", "schedule", "harvest", "break-even", "breakeven", "break even", "sell", "rate",
+    "plan", "fertigation", "high yield", "masterplan", "drip", "furrow", "bag", "bags",
     "माझे शेत", "माझी केळी", "माझा कांदा", "प्लॉट", "नफा", "खर्च", "तोडा", "काम", "वेळापत्रक", "विकू",
-    "मेरा खेत", "मेरी फसल", "खर्चा", "मुनाफा", "काम", "तोड़ाई", "बिक्री",
+    "नियोजन", "संपूर्ण खत", "पाटपाणी", "ठिबक", "विक्रमी उत्पादन", "गोणी",
+    "मेरा खेत", "मेरी फसल", "खर्चा", "मुनाफा", "काम", "तोड़ाई", "बिक्री", "योजना", "रिकॉर्ड उपज",
 )
 
 _DEFAULT_SAFETY = {
@@ -106,6 +111,8 @@ _SYSTEM_INSTRUCTION = (
     "- When no image is attached, leave `plant_assessment` as null.\n"
     "- Include 0 to 3 genuinely helpful `suggested_actions` (e.g., `add_planner_task`, `open_markets`, `open_weather`, `open_planner`, `open_schemes`, `open_url`).\n"
     "- Provide 2 to 3 short, natural `follow_up_chips` in the farmer's language that help them continue the conversation.\n"
+    "- When the farmer asks for a fertilizer or crop management plan, tailor doses strictly to their exact acres, crop day, irrigation mode (drip water-soluble grades vs furrow granular + 15L-pump foliar), soil type (heavy black alkaline / medium / light split-N), and yield goal, using Indian statutory bag weights (Urea = 45 kg/bag; DAP/SSP/MOP = 50 kg/bag) and including proven high-yield grower practices (e.g. Banana 8–10 hand thinning & skirting, Onion raised bed + Day-45 N cutoff, Tomato silver-black mulch & lower-sucker pruning, Cotton 90-DAS detopping & Laleya MgSO4, Maize FYM-incubated Zinc, bio-enriched FYM).\n"
+    "- Whenever recommending fertilizers or sprays for a farmer's plot of X acres, ALWAYS give BOTH the unit rate (per-acre or per-liter) AND the exact multiplied total for X acres (total kg and 45kg-Urea / 50kg-DAP-SSP-MOP bags for soil/drip; total 15L pumps, total liters of water, and total grams/ml of product for foliar sprays).\n"
     "- Never output unproven folk remedies (like buttermilk/cow urine) for serious fungal/bacterial diseases."
 )
 
@@ -135,7 +142,7 @@ class ChatPlantAssessmentInternal(BaseModel):
 class ChatSuggestedActionInternal(BaseModel):
     type: ActionType
     label: str = Field(description="Short 2–4 word button label in the requested language.")
-    crop: str = Field(default="", description="Optional crop wire name: banana, onion, tomato, cotton, maize.")
+    crop: str = Field(default="", description="Optional crop wire name: banana, cotton, maize, bajra, jowar, soybean, gram, wheat, tur, onion, tomato, brinjal.")
     task_title: str = Field(default="", description="For add_planner_task: crisp task title in farmer language.")
     days_offset: int = Field(default=1, ge=0, le=60)
     is_spray: bool = Field(default=False)
@@ -149,7 +156,7 @@ class ChatResponseInternal(BaseModel):
     )
     action_steps: list[str] = Field(
         default_factory=list,
-        description="0 to 4 concrete, ordered action steps (include real active ingredients when diagnosing).",
+        description="0 to 6 concrete, ordered action steps (include exact multiplied plot totals for the farmer's acres and real active ingredients).",
     )
     safety_note: str = Field(
         default="",
@@ -220,6 +227,15 @@ def _sanitize_farm_context(farm_context: Optional[dict]) -> dict:
                 for t in (p.get("pending_tasks") or [])[:4]
                 if str(t).strip()
             ]
+            irrigation = str(p.get("irrigation") or "").strip().lower()
+            if irrigation not in ("drip", "furrow"):
+                irrigation = ""
+            soil_type = str(p.get("soil_type") or "").strip().lower()
+            if soil_type not in ("heavy_black", "medium", "light"):
+                soil_type = ""
+            yield_goal = str(p.get("yield_goal") or "").strip().lower()
+            if yield_goal not in ("high_yield", "balanced"):
+                yield_goal = ""
             plots.append({
                 "name": name or crop.title(),
                 "crop": crop,
@@ -229,6 +245,9 @@ def _sanitize_farm_context(farm_context: Optional[dict]) -> dict:
                 "revenue_inr": round(revenue, 0),
                 "sold_qtl": round(sold_qtl, 1),
                 "pending_tasks": tasks,
+                "irrigation": irrigation,
+                "soil_type": soil_type,
+                "yield_goal": yield_goal,
             })
     pref = rag._normalize_crop(farm_context.get("preferred_crop"))
     return {"plots": plots, "preferred_crop": pref}
@@ -327,6 +346,31 @@ def _build_live_context(
                     f"{temp_min}–{temp_max}°C, rain probability {rain_p}% ({today.get('rain_mm', 0)} mm), "
                     f"wind {wind} km/h, spray_status={spray_status} ({adv})."
                 )
+                if w.get("best_spray_summary"):
+                    prompt_lines.append(f"Best spray window today: {w['best_spray_summary']}")
+                wb = w.get("water_budget")
+                if isinstance(wb, dict):
+                    prompt_lines.append(
+                        f"Crop water budget (ET0): today {wb.get('today_et0_mm')} mm/day, "
+                        f"7-day rain {wb.get('week_rain_mm')} mm vs ET0 {wb.get('week_et0_mm')} mm "
+                        f"(net {wb.get('net_balance_mm')} mm), suggested drip today={wb.get('drip_hours_today')} hrs. "
+                        f"{wb.get('advice', '')}"
+                    )
+                nasa = w.get("nasa")
+                if isinstance(nasa, dict):
+                    prompt_lines.append(
+                        f"NASA POWER satellite ({nasa.get('obs_date', '')}): "
+                        f"root-zone wetness {nasa.get('root_zone_wetness_pct')}%, "
+                        f"topsoil wetness {nasa.get('topsoil_wetness_pct')}%, "
+                        f"solar {nasa.get('solar_mj_m2')} MJ/m2/day, "
+                        f"30d rain {nasa.get('rain_30d_mm')} mm (IMD normal {nasa.get('imd_normal_30d_mm')} mm)."
+                    )
+                radar = w.get("disease_radar")
+                if isinstance(radar, dict):
+                    prompt_lines.append(
+                        f"Microclimate risk radar: level={radar.get('level')} — {radar.get('title')} "
+                        f"({radar.get('crops', '')}): {radar.get('summary', '')}"
+                    )
                 if len(days) > 1:
                     tmrw = days[1]
                     prompt_lines.append(
@@ -421,9 +465,22 @@ def _build_live_context(
     plots = farm_context.get("plots") or []
     if plots:
         for p in plots:
+            filter_parts = []
+            if p.get("irrigation"):
+                filter_parts.append(f"irrigation={p['irrigation']}")
+            if p.get("soil_type"):
+                filter_parts.append(f"soil={p['soil_type']}")
+            if p.get("yield_goal"):
+                filter_parts.append(f"goal={p['yield_goal']}")
+            filter_suffix = (" | " + " | ".join(filter_parts)) if filter_parts else ""
+            pumps_per_acre = 10 if p["crop"] in ("banana", "cotton", "tomato") else 8
+            est_pumps = max(1, round(p["acres"] * pumps_per_acre))
+            est_water_l = est_pumps * 15
             prompt_lines.append(
                 f"Farmer Plot: '{p['name']}' | crop={p['crop']} | {p['acres']} acres | "
-                f"day {p['days_since_sowing']} | spent={_fmt_inr(p['spent_inr'])} | "
+                f"day {p['days_since_sowing']}{filter_suffix} | "
+                f"est_foliar_volume={est_pumps}x15L_pumps ({est_water_l}L water) | "
+                f"spent={_fmt_inr(p['spent_inr'])} | "
                 f"sales_rev={_fmt_inr(p['revenue_inr'])} ({p['sold_qtl']} qtl sold) | "
                 f"pending_tasks={', '.join(p['pending_tasks']) or 'none'}."
             )
@@ -656,6 +713,7 @@ def chat_with_krishimitra(
     prompt_parts.append(f"Farmer Message: {effective_query}")
     full_prompt = "\n\n".join(prompt_parts)
 
+    is_real_client = client is None
     if client is None:
         api_key = scanner.load_gemini_api_key()
         if not api_key:
@@ -680,7 +738,9 @@ def chat_with_krishimitra(
     last_error: Optional[scanner.ScanError] = None
     t0 = time.perf_counter()
     used_model = model
-    for candidate in candidates:
+    for idx, candidate in enumerate(candidates):
+        if idx > 0 and is_real_client:
+            time.sleep(0.35)
         try:
             response = client.models.generate_content(
                 model=candidate,
@@ -698,7 +758,8 @@ def chat_with_krishimitra(
             if code in (401, 403):
                 raise scanner.ScanError(503, "invalid_api_key", scanner.msg("invalid_api_key", lang))
             if code == 429:
-                raise scanner.ScanError(503, "rate_limited", scanner.msg("rate_limited", lang))
+                last_error = scanner.ScanError(503, "rate_limited", scanner.msg("rate_limited", lang))
+                continue
             raise scanner.ScanError(502, "upstream_error", scanner.msg("upstream_error", lang))
         except genai_errors.ServerError as e:
             code = getattr(e, "code", 0)
@@ -792,7 +853,7 @@ def chat_with_krishimitra(
         internal.suggested_actions, clean_citations, plant_assessment_out, lang
     )
     follow_ups = [f.strip()[:64] for f in internal.follow_up_chips if f and f.strip()][:3]
-    action_steps = [s.strip() for s in internal.action_steps if s and s.strip()][:4]
+    action_steps = [s.strip() for s in internal.action_steps if s and s.strip()][:6]
     safety_note = internal.safety_note.strip()
     if (plant_assessment_out or action_steps) and not safety_note:
         safety_note = _DEFAULT_SAFETY[lang]
