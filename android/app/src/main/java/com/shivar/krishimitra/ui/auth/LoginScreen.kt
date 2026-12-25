@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import com.shivar.krishimitra.core.auth.ShivarAuthManager
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
+import com.shivar.krishimitra.ui.components.ShivarLogoMark
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
@@ -290,7 +291,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    // Animated Shivar Mark with subtle emerald halo ring
+                    // Unified Dawn Sprout Shivar Logo Mark with soft glass halo
                     Box(
                         modifier = Modifier
                             .graphicsLayer {
@@ -298,15 +299,17 @@ fun LoginScreen(
                                 scaleX = markScale.value
                                 scaleY = markScale.value
                             }
-                            .size(84.dp)
-                            .clip(RoundedCornerShape(26.dp))
+                            .size(92.dp)
+                            .clip(RoundedCornerShape(28.dp))
                             .background(Color.White.copy(alpha = 0.08f))
                             .padding(8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        AnimatedShivarMark(
-                            progress = markDraw.value,
-                            sizeDp = 68,
+                        ShivarLogoMark(
+                            sizeDp = 76,
+                            furrowProgress = markDraw.value,
+                            sproutProgress = ((markDraw.value - 0.12f) / 0.88f).coerceIn(0f, 1f),
+                            sunProgress = ((markDraw.value - 0.25f) / 0.75f).coerceIn(0f, 1f),
                         )
                     }
 
@@ -800,50 +803,6 @@ private fun BotanicalHorizonBackdrop(modifier: Modifier = Modifier) {
                 style = Stroke(width = 2f, cap = StrokeCap.Round),
             )
         }
-    }
-}
-
-/**
- * Progressive-draw Shivar furrow emblem for the rare/first-time login stage.
- */
-@Composable
-private fun AnimatedShivarMark(
-    progress: Float,
-    sizeDp: Int = 68,
-) {
-    val colors = LocalShivarColors.current
-    Canvas(modifier = Modifier.size(sizeDp.dp)) {
-        val w = size.width
-        val h = size.height
-        drawRoundRect(
-            color = colors.accent,
-            cornerRadius = CornerRadius(w * 0.28f, h * 0.28f),
-        )
-
-        fun drawTrimmed(path: Path, color: Color, width: Float) {
-            val pm = PathMeasure()
-            pm.setPath(path, false)
-            val dst = Path()
-            pm.getSegment(0f, pm.length * progress.coerceIn(0f, 1f), dst, true)
-            drawPath(dst, color = color, style = Stroke(width = width, cap = StrokeCap.Round))
-        }
-
-        val lower = Path().apply {
-            moveTo(w * 0.25f, h * 0.69f)
-            cubicTo(w * 0.36f, h * 0.59f, w * 0.48f, h * 0.55f, w * 0.75f, h * 0.55f)
-        }
-        val middle = Path().apply {
-            moveTo(w * 0.25f, h * 0.52f)
-            cubicTo(w * 0.36f, h * 0.42f, w * 0.48f, h * 0.38f, w * 0.75f, h * 0.38f)
-        }
-        val top = Path().apply {
-            moveTo(w * 0.34f, h * 0.34f)
-            cubicTo(w * 0.42f, h * 0.29f, w * 0.52f, h * 0.26f, w * 0.66f, h * 0.26f)
-        }
-
-        drawTrimmed(lower, Color.White.copy(alpha = 0.62f), w * 0.075f)
-        drawTrimmed(middle, Color.White, w * 0.075f)
-        drawTrimmed(top, Color(0xFFFCD34D), w * 0.068f)
     }
 }
 

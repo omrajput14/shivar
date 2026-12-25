@@ -4,26 +4,54 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Emerald badge container -->
+    <!-- Subtle inner emerald depth circle -->
     <path
-        android:fillColor="#15803D"
-        android:pathData="M34,26h40a8,8 0,0 1,8 8v40a8,8 0,0 1,-8 8h-40a8,8 0,0 1,-8 -8v-40a8,8 0,0 1,8 -8z" />
-    <!-- Lower furrow line -->
+        android:fillColor="#173D26"
+        android:fillAlpha="0.55"
+        android:pathData="M54,28a26,26 0,1 0,0.01 0z" />
+    <!-- Warm Harvest Rising Sun glow -->
     <path
-        android:pathData="M34,68C43,60 53,56 74,56"
-        android:strokeWidth="6"
-        android:strokeColor="#99FFFFFF"
+        android:fillColor="#FCD34D"
+        android:fillAlpha="0.22"
+        android:pathData="M54,25a13,13 0,1 0,0.01 0z" />
+    <!-- Golden Harvest Sun disc -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M54,30.5a6.8,6.8 0,1 0,0.01 0z" />
+    <!-- Central sprout stem -->
+    <path
+        android:pathData="M54,67.5C53.8,60 54,52 54,47.5"
+        android:strokeWidth="3.6"
+        android:strokeColor="#FAF8F2"
         android:strokeLineCap="round" />
-    <!-- Middle furrow line -->
+    <!-- Left Monsoon Emerald leaf -->
     <path
-        android:pathData="M34,54C43,46 53,42 74,42"
-        android:strokeWidth="6"
-        android:strokeColor="#FFFFFF"
+        android:fillColor="#22C55E"
+        android:pathData="M53.5,58.5C42.5,58 35,51.2 34.3,41.8C43.5,41.5 51,47.8 53.5,57Z" />
+    <path
+        android:pathData="M51.5,56.2Q44.5,51 39.2,46"
+        android:strokeWidth="1.4"
+        android:strokeColor="#400F2318"
         android:strokeLineCap="round" />
-    <!-- Golden top leaf/horizon line -->
+    <!-- Right Warm Harvest Cream leaf -->
     <path
-        android:pathData="M42,40C48,35 56,33 67,33"
-        android:strokeWidth="5.5"
-        android:strokeColor="#FCD34D"
+        android:fillColor="#FAF8F2"
+        android:pathData="M54.5,57C65,56.5 72.2,50.5 73.2,43.5C64.8,43.2 57.5,47.8 54.5,55.5Z" />
+    <path
+        android:pathData="M56.2,54.8Q63,50.2 68.5,46.6"
+        android:strokeWidth="1.4"
+        android:strokeColor="#5C15803D"
+        android:strokeLineCap="round" />
+    <!-- Upper terraced furrow arc -->
+    <path
+        android:pathData="M31.5,70.5C44.5,63.8 63.5,63.8 76.5,70.5"
+        android:strokeWidth="4.2"
+        android:strokeColor="#FAF8F2"
+        android:strokeLineCap="round" />
+    <!-- Lower terraced furrow arc -->
+    <path
+        android:pathData="M38,78C47.5,73 60.5,73 70,78"
+        android:strokeWidth="3.6"
+        android:strokeColor="#4ADE80"
         android:strokeLineCap="round" />
 </vector>

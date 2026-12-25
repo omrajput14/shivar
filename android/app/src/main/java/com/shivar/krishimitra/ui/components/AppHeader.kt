@@ -50,48 +50,13 @@ import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
 
-/** Geometric Shivar furrow emblem — Monsoon Emerald rounded square + crisp furrow lines. */
+/** Legacy alias delegating to the unified Dawn Sprout [ShivarLogoMark]. */
 @Composable
 fun ShivarMark(
     modifier: Modifier = Modifier,
-    sizeDp: Int = 28,
+    sizeDp: Int = 34,
 ) {
-    val colors = LocalShivarColors.current
-    Canvas(modifier = modifier.size(sizeDp.dp)) {
-        val w = size.width
-        val h = size.height
-        drawRoundRect(
-            color = colors.accent,
-            cornerRadius = CornerRadius(w * 0.28f, h * 0.28f),
-        )
-        val lower = Path().apply {
-            moveTo(w * 0.25f, h * 0.69f)
-            cubicTo(w * 0.36f, h * 0.59f, w * 0.48f, h * 0.55f, w * 0.75f, h * 0.55f)
-        }
-        drawPath(
-            path = lower,
-            color = Color.White.copy(alpha = 0.6f),
-            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round),
-        )
-        val middle = Path().apply {
-            moveTo(w * 0.25f, h * 0.52f)
-            cubicTo(w * 0.36f, h * 0.42f, w * 0.48f, h * 0.38f, w * 0.75f, h * 0.38f)
-        }
-        drawPath(
-            path = middle,
-            color = Color.White,
-            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round),
-        )
-        val top = Path().apply {
-            moveTo(w * 0.34f, h * 0.34f)
-            cubicTo(w * 0.42f, h * 0.29f, w * 0.52f, h * 0.26f, w * 0.66f, h * 0.26f)
-        }
-        drawPath(
-            path = top,
-            color = Color(0xFFFCD34D),
-            style = Stroke(width = w * 0.068f, cap = StrokeCap.Round),
-        )
-    }
+    ShivarLogoMark(modifier = modifier, sizeDp = sizeDp)
 }
 
 /**
@@ -128,7 +93,7 @@ fun AppHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
             ) {
                 if (onBack != null) {
                     Box(
@@ -146,32 +111,35 @@ fun AppHeader(
                             modifier = Modifier.size(19.dp),
                         )
                     }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(ShivarRadius.pill))
+                            .background(colors.surfaceSubtle)
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = strings.subtitle,
+                            color = colors.text,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 } else {
-                    ShivarMark()
-                }
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(ShivarRadius.pill))
-                        .background(colors.surfaceSubtle)
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Text(
-                        text = strings.subtitle,
-                        color = colors.text,
-                        fontFamily = fontFamilyFor(lang),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    ShivarBrandLockup(
+                        lang = lang,
+                        locationText = strings.subtitle,
                     )
                 }
             }
