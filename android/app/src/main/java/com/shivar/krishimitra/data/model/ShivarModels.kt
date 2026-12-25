@@ -180,9 +180,55 @@ data class WeatherDay(
     @SerialName("weather_code") val weatherCode: Int = 0,
     @SerialName("spray_status") val sprayStatus: String = "ok",
     val advisory: String = "",
+    @SerialName("et0_mm") val et0Mm: Double = 0.0,
 ) {
     val isSpraySafe: Boolean get() = sprayStatus == "ok"
 }
+
+@Serializable
+data class SprayWindowSlot(
+    val slot: String = "",
+    val label: String = "",
+    @SerialName("time_range") val timeRange: String = "",
+    val status: String = "ideal",
+    @SerialName("temp_c") val tempC: Double = 0.0,
+    @SerialName("wind_kmh") val windKmh: Double = 0.0,
+    @SerialName("rain_prob_pct") val rainProbPct: Int = 0,
+    @SerialName("humidity_pct") val humidityPct: Double = 0.0,
+    val reason: String = "",
+)
+
+@Serializable
+data class NasaAgroSnapshot(
+    val source: String = "",
+    @SerialName("obs_date") val obsDate: String = "",
+    @SerialName("root_zone_wetness_pct") val rootZoneWetnessPct: Double? = null,
+    @SerialName("topsoil_wetness_pct") val topsoilWetnessPct: Double? = null,
+    @SerialName("solar_mj_m2") val solarMjM2: Double? = null,
+    @SerialName("rain_30d_mm") val rain30dMm: Double = 0.0,
+    @SerialName("imd_normal_30d_mm") val imdNormal30dMm: Double = 0.0,
+    @SerialName("rh_pct") val rhPct: Double? = null,
+)
+
+@Serializable
+data class WaterBudgetSummary(
+    @SerialName("today_et0_mm") val todayEt0Mm: Double = 0.0,
+    @SerialName("week_rain_mm") val weekRainMm: Double = 0.0,
+    @SerialName("week_et0_mm") val weekEt0Mm: Double = 0.0,
+    @SerialName("net_balance_mm") val netBalanceMm: Double = 0.0,
+    @SerialName("drip_hours_today") val dripHoursToday: Double = 0.0,
+    val advice: String = "",
+)
+
+@Serializable
+data class DiseaseRadarAlert(
+    @SerialName("risk_key") val riskKey: String = "favorable",
+    val level: String = "low",
+    val title: String = "",
+    val crops: String = "",
+    val summary: String = "",
+    @SerialName("action_tip") val actionTip: String = "",
+)
 
 @Serializable
 data class WeatherResponse(
@@ -194,6 +240,11 @@ data class WeatherResponse(
     val offline: Boolean = false,
     val error: Boolean = false,
     val days: List<WeatherDay> = emptyList(),
+    @SerialName("best_spray_summary") val bestSpraySummary: String = "",
+    @SerialName("spray_windows") val sprayWindows: List<SprayWindowSlot> = emptyList(),
+    val nasa: NasaAgroSnapshot? = null,
+    @SerialName("water_budget") val waterBudget: WaterBudgetSummary? = null,
+    @SerialName("disease_radar") val diseaseRadar: DiseaseRadarAlert? = null,
 )
 
 @Serializable

@@ -136,6 +136,10 @@ fun ShivarNavGraph(
                     repo = repo,
                     lang = lang,
                     onLangChange = onLangChange,
+                    onAskAssistant = { prompt ->
+                        pendingAssistantPrompt = prompt
+                        activeTab = ShivarTab.ASSISTANT
+                    },
                 )
 
                 ShivarTab.PLANNER -> PlannerScreen(

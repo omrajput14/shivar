@@ -111,6 +111,7 @@ _SYSTEM_INSTRUCTION = (
     "- Include 0 to 3 genuinely helpful `suggested_actions` (e.g., `add_planner_task`, `open_markets`, `open_weather`, `open_planner`, `open_schemes`, `open_url`).\n"
     "- Provide 2 to 3 short, natural `follow_up_chips` in the farmer's language that help them continue the conversation.\n"
     "- When the farmer asks for a fertilizer or crop management plan, tailor doses strictly to their exact acres, crop day, irrigation mode (drip water-soluble grades vs furrow granular + 15L-pump foliar), soil type (heavy black alkaline / medium / light split-N), and yield goal, using Indian statutory bag weights (Urea = 45 kg/bag; DAP/SSP/MOP = 50 kg/bag) and including proven high-yield grower practices (e.g. Banana 8–10 hand thinning & skirting, Onion raised bed + Day-45 N cutoff, Tomato silver-black mulch & lower-sucker pruning, Cotton 90-DAS detopping & Laleya MgSO4, Maize FYM-incubated Zinc, bio-enriched FYM).\n"
+    "- Whenever recommending fertilizers or sprays for a farmer's plot of X acres, ALWAYS give BOTH the unit rate (per-acre or per-liter) AND the exact multiplied total for X acres (total kg and 45kg-Urea / 50kg-DAP-SSP-MOP bags for soil/drip; total 15L pumps, total liters of water, and total grams/ml of product for foliar sprays).\n"
     "- Never output unproven folk remedies (like buttermilk/cow urine) for serious fungal/bacterial diseases."
 )
 
@@ -154,7 +155,7 @@ class ChatResponseInternal(BaseModel):
     )
     action_steps: list[str] = Field(
         default_factory=list,
-        description="0 to 4 concrete, ordered action steps (include real active ingredients when diagnosing).",
+        description="0 to 6 concrete, ordered action steps (include exact multiplied plot totals for the farmer's acres and real active ingredients).",
     )
     safety_note: str = Field(
         default="",
@@ -344,6 +345,31 @@ def _build_live_context(
                     f"{temp_min}–{temp_max}°C, rain probability {rain_p}% ({today.get('rain_mm', 0)} mm), "
                     f"wind {wind} km/h, spray_status={spray_status} ({adv})."
                 )
+                if w.get("best_spray_summary"):
+                    prompt_lines.append(f"Best spray window today: {w['best_spray_summary']}")
+                wb = w.get("water_budget")
+                if isinstance(wb, dict):
+                    prompt_lines.append(
+                        f"Crop water budget (ET0): today {wb.get('today_et0_mm')} mm/day, "
+                        f"7-day rain {wb.get('week_rain_mm')} mm vs ET0 {wb.get('week_et0_mm')} mm "
+                        f"(net {wb.get('net_balance_mm')} mm), suggested drip today={wb.get('drip_hours_today')} hrs. "
+                        f"{wb.get('advice', '')}"
+                    )
+                nasa = w.get("nasa")
+                if isinstance(nasa, dict):
+                    prompt_lines.append(
+                        f"NASA POWER satellite ({nasa.get('obs_date', '')}): "
+                        f"root-zone wetness {nasa.get('root_zone_wetness_pct')}%, "
+                        f"topsoil wetness {nasa.get('topsoil_wetness_pct')}%, "
+                        f"solar {nasa.get('solar_mj_m2')} MJ/m2/day, "
+                        f"30d rain {nasa.get('rain_30d_mm')} mm (IMD normal {nasa.get('imd_normal_30d_mm')} mm)."
+                    )
+                radar = w.get("disease_radar")
+                if isinstance(radar, dict):
+                    prompt_lines.append(
+                        f"Microclimate risk radar: level={radar.get('level')} — {radar.get('title')} "
+                        f"({radar.get('crops', '')}): {radar.get('summary', '')}"
+                    )
                 if len(days) > 1:
                     tmrw = days[1]
                     prompt_lines.append(
@@ -446,9 +472,14 @@ def _build_live_context(
             if p.get("yield_goal"):
                 filter_parts.append(f"goal={p['yield_goal']}")
             filter_suffix = (" | " + " | ".join(filter_parts)) if filter_parts else ""
+            pumps_per_acre = 10 if p["crop"] in ("banana", "cotton", "tomato") else 8
+            est_pumps = max(1, round(p["acres"] * pumps_per_acre))
+            est_water_l = est_pumps * 15
             prompt_lines.append(
                 f"Farmer Plot: '{p['name']}' | crop={p['crop']} | {p['acres']} acres | "
-                f"day {p['days_since_sowing']}{filter_suffix} | spent={_fmt_inr(p['spent_inr'])} | "
+                f"day {p['days_since_sowing']}{filter_suffix} | "
+                f"est_foliar_volume={est_pumps}x15L_pumps ({est_water_l}L water) | "
+                f"spent={_fmt_inr(p['spent_inr'])} | "
                 f"sales_rev={_fmt_inr(p['revenue_inr'])} ({p['sold_qtl']} qtl sold) | "
                 f"pending_tasks={', '.join(p['pending_tasks']) or 'none'}."
             )
@@ -681,6 +712,7 @@ def chat_with_krishimitra(
     prompt_parts.append(f"Farmer Message: {effective_query}")
     full_prompt = "\n\n".join(prompt_parts)
 
+    is_real_client = client is None
     if client is None:
         api_key = scanner.load_gemini_api_key()
         if not api_key:
@@ -705,7 +737,9 @@ def chat_with_krishimitra(
     last_error: Optional[scanner.ScanError] = None
     t0 = time.perf_counter()
     used_model = model
-    for candidate in candidates:
+    for idx, candidate in enumerate(candidates):
+        if idx > 0 and is_real_client:
+            time.sleep(0.35)
         try:
             response = client.models.generate_content(
                 model=candidate,
@@ -723,7 +757,8 @@ def chat_with_krishimitra(
             if code in (401, 403):
                 raise scanner.ScanError(503, "invalid_api_key", scanner.msg("invalid_api_key", lang))
             if code == 429:
-                raise scanner.ScanError(503, "rate_limited", scanner.msg("rate_limited", lang))
+                last_error = scanner.ScanError(503, "rate_limited", scanner.msg("rate_limited", lang))
+                continue
             raise scanner.ScanError(502, "upstream_error", scanner.msg("upstream_error", lang))
         except genai_errors.ServerError as e:
             code = getattr(e, "code", 0)
@@ -817,7 +852,7 @@ def chat_with_krishimitra(
         internal.suggested_actions, clean_citations, plant_assessment_out, lang
     )
     follow_ups = [f.strip()[:64] for f in internal.follow_up_chips if f and f.strip()][:3]
-    action_steps = [s.strip() for s in internal.action_steps if s and s.strip()][:4]
+    action_steps = [s.strip() for s in internal.action_steps if s and s.strip()][:6]
     safety_note = internal.safety_note.strip()
     if (plant_assessment_out or action_steps) and not safety_note:
         safety_note = _DEFAULT_SAFETY[lang]

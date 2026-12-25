@@ -349,4 +349,76 @@ class ShivarModelsTest {
         assertEquals(1, soil.monthlyNormals.size)
         assertEquals(1, soil.soil.nutrients.size)
     }
+
+    @Test
+    fun parsesWeatherV2WithNasaEt0SprayWindowsAndRadar() {
+        val v2Raw = """
+            {
+              "location": { "lat": 20.46, "lon": 75.01 },
+              "timezone": "Asia/Kolkata",
+              "days": [
+                {
+                  "date": "2026-12-25",
+                  "temp_max": 30.2,
+                  "temp_min": 14.1,
+                  "rain_prob_pct": 5,
+                  "rain_mm": 0.0,
+                  "wind_max_kmh": 9.5,
+                  "weather_code": 0,
+                  "spray_status": "ok",
+                  "advisory": "Good window",
+                  "et0_mm": 4.4
+                }
+              ],
+              "best_spray_summary": "Best spray window today: Morning (6–10 AM)",
+              "spray_windows": [
+                {
+                  "slot": "morning",
+                  "label": "Morning",
+                  "time_range": "6–10 AM",
+                  "status": "ideal",
+                  "temp_c": 21.5,
+                  "wind_kmh": 6.4,
+                  "rain_prob_pct": 5,
+                  "humidity_pct": 62.0,
+                  "reason": "Calm & best uptake"
+                }
+              ],
+              "nasa": {
+                "source": "NASA POWER · MERRA-2 / CERES",
+                "obs_date": "2026-12-22",
+                "root_zone_wetness_pct": 54.0,
+                "topsoil_wetness_pct": 42.0,
+                "solar_mj_m2": 16.0,
+                "rain_30d_mm": 3.5,
+                "imd_normal_30d_mm": 5.8,
+                "rh_pct": 50.0
+              },
+              "water_budget": {
+                "today_et0_mm": 4.4,
+                "week_rain_mm": 0.0,
+                "week_et0_mm": 29.7,
+                "net_balance_mm": -29.7,
+                "drip_hours_today": 2.0,
+                "advice": "Run drip about 2.0 hrs."
+              },
+              "disease_radar": {
+                "risk_key": "dew_mildew",
+                "level": "moderate",
+                "title": "Morning Dew & Mildew Watch",
+                "crops": "Onion · Tomato · Banana",
+                "summary": "Cool nights trigger morning dew.",
+                "action_tip": "Spray after 7 AM with sticker."
+              }
+            }
+        """.trimIndent()
+
+        val parsed = json.decodeFromString<WeatherResponse>(v2Raw)
+        assertEquals(4.4, parsed.days.first().et0Mm, 0.01)
+        assertEquals(1, parsed.sprayWindows.size)
+        assertEquals("ideal", parsed.sprayWindows.first().status)
+        assertEquals(54.0, parsed.nasa?.rootZoneWetnessPct ?: 0.0, 0.01)
+        assertEquals(2.0, parsed.waterBudget?.dripHoursToday ?: 0.0, 0.01)
+        assertEquals("dew_mildew", parsed.diseaseRadar?.riskKey)
+    }
 }

@@ -138,7 +138,7 @@ def _cache_set(key: str, data):
 
 
 def get_weather_cached(lat: float, lon: float, lang: str):
-    key = f"weather_{lat:.2f}_{lon:.2f}_{lang}"
+    key = f"weather_v2_{lat:.2f}_{lon:.2f}_{lang}"
     cached, fresh = _cache_get(key, WEATHER_TTL)
     if fresh and cached is not None:
         return {**cached, "cached": True, "stale_cache": False}

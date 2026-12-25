@@ -219,20 +219,21 @@ class ShivarRepository(
     ): Result<WeatherResponse> = withContext(Dispatchers.IO) {
         val cacheDao = db.weatherCacheDao()
         val cachedEntity = cacheDao.get(lang.code)
+        val cachedDecoded = cachedEntity?.let { entity ->
+            runCatching { json.decodeFromString<WeatherResponse>(entity.jsonPayload) }.getOrNull()
+        }
         val cachedFresh = cachedEntity != null &&
+            cachedDecoded != null &&
+            cachedDecoded.sprayWindows.isNotEmpty() &&
             (System.currentTimeMillis() - cachedEntity.fetchedAt) < WEATHER_TTL_MS
 
         if (!forceRefresh && cachedFresh) {
-            val decoded = runCatching {
-                json.decodeFromString<WeatherResponse>(cachedEntity.jsonPayload)
-            }.getOrNull()
-            if (decoded != null) {
-                return@withContext Result.success(decoded.copy(cached = true, offline = false, error = false))
-            }
+            return@withContext Result.success(cachedDecoded.copy(cached = true, offline = false, error = false))
         }
 
+        val upgradeLegacyCache = cachedDecoded != null && cachedDecoded.sprayWindows.isEmpty()
         try {
-            val remote = api.fetchWeather(lang, bypassCache = forceRefresh)
+            val remote = api.fetchWeather(lang, bypassCache = forceRefresh || upgradeLegacyCache)
             cacheDao.upsert(
                 WeatherCacheEntity(
                     lang = lang.code,
@@ -242,13 +243,8 @@ class ShivarRepository(
             )
             Result.success(remote.copy(offline = false, error = false))
         } catch (e: Exception) {
-            if (cachedEntity != null) {
-                val decoded = runCatching {
-                    json.decodeFromString<WeatherResponse>(cachedEntity.jsonPayload)
-                }.getOrNull()
-                if (decoded != null) {
-                    return@withContext Result.success(decoded.copy(offline = true, staleCache = true, error = false))
-                }
+            if (cachedDecoded != null) {
+                return@withContext Result.success(cachedDecoded.copy(offline = true, staleCache = true, error = false))
             }
             Result.failure(e)
         }

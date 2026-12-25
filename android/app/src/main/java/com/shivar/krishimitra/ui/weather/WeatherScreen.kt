@@ -28,14 +28,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Grain
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbCloudy
@@ -72,6 +76,10 @@ import androidx.compose.ui.unit.sp
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.core.tts.LocalShivarTts
+import com.shivar.krishimitra.data.model.DiseaseRadarAlert
+import com.shivar.krishimitra.data.model.NasaAgroSnapshot
+import com.shivar.krishimitra.data.model.SprayWindowSlot
+import com.shivar.krishimitra.data.model.WaterBudgetSummary
 import com.shivar.krishimitra.data.model.WeatherDay
 import com.shivar.krishimitra.data.model.WeatherResponse
 import com.shivar.krishimitra.data.repository.ShivarRepository
@@ -96,6 +104,7 @@ fun WeatherScreen(
     repo: ShivarRepository,
     lang: AppLanguage,
     onLangChange: (AppLanguage) -> Unit,
+    onAskAssistant: ((String) -> Unit)? = null,
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
@@ -286,11 +295,13 @@ fun WeatherScreen(
                                         tts?.stop()
                                         requestedSpeech = false
                                     } else {
+                                        val extraSpray = weather?.bestSpraySummary?.takeIf { it.isNotBlank() }?.let { " $it." }.orEmpty()
+                                        val extraWater = weather?.waterBudget?.advice?.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                                         val msg = "${strings.weatherLoc}. ${strings.today} " +
                                             "${today.tempMin.roundToInt()} ${strings.rangeTo} " +
                                             "${today.tempMax.roundToInt()} °C. ${strings.rain} " +
                                             "${today.rainProbPct}%. ${strings.wind} " +
-                                            "${today.windMaxKmh.roundToInt()} km/h. ${today.advisory}"
+                                            "${today.windMaxKmh.roundToInt()} km/h. ${today.advisory}.$extraSpray$extraWater"
                                         requestedSpeech = true
                                         tts?.speak(msg, lang)
                                     }
@@ -303,10 +314,95 @@ fun WeatherScreen(
                             WeatherMetricsStrip(today = today, lang = lang)
                         }
 
-                        // 3. 7-Day Thermal Forecast Ledger
+                        // 3. Today's 3-Shift Spray Window Clock
+                        val sprayWindows = weather?.sprayWindows.orEmpty()
+                        if (sprayWindows.isNotEmpty()) {
+                            item(key = "spray_clock") {
+                                SprayWindowClockCard(
+                                    slots = sprayWindows,
+                                    bestSummary = weather?.bestSpraySummary.orEmpty(),
+                                    lang = lang,
+                                )
+                            }
+                        }
+
+                        // 4. NASA POWER Satellite Soil, Solar & ET0 Drip Water Budget
+                        val nasa = weather?.nasa
+                        val waterBudget = weather?.waterBudget
+                        if (nasa != null || waterBudget != null) {
+                            item(key = "nasa_agro") {
+                                NasaAgroIntelligenceCard(
+                                    nasa = nasa,
+                                    waterBudget = waterBudget,
+                                    lang = lang,
+                                )
+                            }
+                        }
+
+                        // 5. Microclimate Pest & Fungal Risk Radar
+                        val radar = weather?.diseaseRadar
+                        if (radar != null) {
+                            item(key = "disease_radar") {
+                                MicroclimateRadarCard(
+                                    radar = radar,
+                                    nasa = nasa,
+                                    waterBudget = waterBudget,
+                                    lang = lang,
+                                    onAskAssistant = onAskAssistant,
+                                )
+                            }
+                        }
+
+                        // 6. 7-Day Thermal Forecast Ledger
                         item(key = "forecast") {
                             ShivarCard(cornerRadius = ShivarRadius.xl, padding = 16.dp) {
                                 Column {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = when (lang) {
+                                                AppLanguage.MR -> "७-दिवस हवामान अंदाज"
+                                                AppLanguage.HI -> "7-दिन मौसम अनुमान"
+                                                AppLanguage.EN -> "7-Day Forecast"
+                                            },
+                                            color = colors.text,
+                                            fontFamily = fontFamilyFor(lang),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.5.sp,
+                                        )
+                                        if (waterBudget != null) {
+                                            Text(
+                                                text = String.format(
+                                                    Locale.US,
+                                                    "%s %.0f · ET₀ %.0f mm",
+                                                    when (lang) {
+                                                        AppLanguage.MR -> "पाऊस"
+                                                        AppLanguage.HI -> "बारिश"
+                                                        AppLanguage.EN -> "Rain"
+                                                    },
+                                                    waterBudget.weekRainMm,
+                                                    waterBudget.weekEt0Mm,
+                                                ),
+                                                color = colors.textMuted,
+                                                style = TextStyle(
+                                                    fontFamily = LexendFontFamily,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 11.sp,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                    HorizontalDivider(
+                                        thickness = 0.75.dp,
+                                        color = colors.border,
+                                    )
                                     days.forEachIndexed { index, day ->
                                         ForecastDayRow(
                                             day = day,
@@ -702,6 +798,597 @@ private fun WeatherMetricsStrip(
                     fontSize = 10.5.sp,
                     maxLines = 1,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SprayWindowClockCard(
+    slots: List<SprayWindowSlot>,
+    bestSummary: String,
+    lang: AppLanguage,
+) {
+    val colors = LocalShivarColors.current
+    ShivarCard(cornerRadius = ShivarRadius.xl, padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(ShivarRadius.tag))
+                        .background(colors.positiveBg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = colors.positive,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = when (lang) {
+                            AppLanguage.MR -> "आजची फवारणी वेळपत्रिका"
+                            AppLanguage.HI -> "आज की छिड़काव समय-सारणी"
+                            AppLanguage.EN -> "Today's Spray Window Clock"
+                        },
+                        color = colors.text,
+                        fontFamily = fontFamilyFor(lang),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.5.sp,
+                    )
+                    if (bestSummary.isNotBlank()) {
+                        Text(
+                            text = bestSummary,
+                            color = colors.textMuted,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                slots.take(3).forEach { slot ->
+                    val statusColor = when (slot.status) {
+                        "ideal" -> colors.positive
+                        "avoid" -> Color(0xFFB91C1C)
+                        else -> colors.warn
+                    }
+                    val statusBg = when (slot.status) {
+                        "ideal" -> colors.positiveBg
+                        "avoid" -> Color(0xFFFEE2E2)
+                        else -> colors.warnBg
+                    }
+                    val badgeText = when (slot.status) {
+                        "ideal" -> when (lang) {
+                            AppLanguage.MR -> "योग्य"
+                            AppLanguage.HI -> "उत्तम"
+                            AppLanguage.EN -> "Ideal"
+                        }
+                        "avoid" -> when (lang) {
+                            AppLanguage.MR -> "टाळा"
+                            AppLanguage.HI -> "टालें"
+                            AppLanguage.EN -> "Avoid"
+                        }
+                        else -> when (lang) {
+                            AppLanguage.MR -> "सावध"
+                            AppLanguage.HI -> "सावधान"
+                            AppLanguage.EN -> "Caution"
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 114.dp)
+                            .clip(RoundedCornerShape(ShivarRadius.card))
+                            .background(colors.surfaceSubtle)
+                            .padding(horizontal = 9.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = slot.label,
+                            color = colors.text,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = slot.timeRange,
+                            color = colors.textMuted,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 10.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            maxLines = 1,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(ShivarRadius.pill))
+                                .background(statusBg)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = badgeText,
+                                color = statusColor,
+                                fontFamily = fontFamilyFor(lang),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.5.sp,
+                                maxLines = 1,
+                            )
+                        }
+                        Text(
+                            text = "${slot.tempC.roundToInt()}° · ${slot.windKmh.roundToInt()} km/h",
+                            color = colors.text,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.5.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = slot.reason,
+                            color = colors.textMuted,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 10.sp,
+                            lineHeight = 13.5.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NasaAgroIntelligenceCard(
+    nasa: NasaAgroSnapshot?,
+    waterBudget: WaterBudgetSummary?,
+    lang: AppLanguage,
+) {
+    val colors = LocalShivarColors.current
+    ShivarCard(cornerRadius = ShivarRadius.xl, padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(ShivarRadius.tag))
+                            .background(colors.infoBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Public,
+                            contentDescription = null,
+                            tint = colors.info,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.MR -> "NASA उपग्रह माती व पाणी अंदाज"
+                                AppLanguage.HI -> "NASA सैटेलाइट मिट्टी व पानी अनुमान"
+                                AppLanguage.EN -> "NASA Satellite Soil & Water"
+                            },
+                            color = colors.text,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                        )
+                        Text(
+                            text = if (nasa != null && nasa.obsDate.isNotBlank()) {
+                                "${nasa.source.ifBlank { "NASA POWER" }} · ${nasa.obsDate}"
+                            } else {
+                                "FAO-56 ET₀ Evapotranspiration"
+                            },
+                            color = colors.textMuted,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 10.5.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            if (nasa != null) {
+                val topPct = nasa.topsoilWetnessPct?.toFloat()?.coerceIn(0f, 100f) ?: 0f
+                val rootPct = nasa.rootZoneWetnessPct?.toFloat()?.coerceIn(0f, 100f) ?: 0f
+
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    MoistureBarRow(
+                        label = when (lang) {
+                            AppLanguage.MR -> "वरचा थर ओलावा (0–5 cm)"
+                            AppLanguage.HI -> "ऊपरी मिट्टी नमी (0–5 cm)"
+                            AppLanguage.EN -> "Topsoil Wetness (0–5 cm)"
+                        },
+                        pct = topPct,
+                        barColor = colors.info,
+                        lang = lang,
+                    )
+                    MoistureBarRow(
+                        label = when (lang) {
+                            AppLanguage.MR -> "खोल मुळांचा ओलावा (0–100 cm)"
+                            AppLanguage.HI -> "गहरी जड़ नमी (0–100 cm)"
+                            AppLanguage.EN -> "Root-Zone Wetness (0–100 cm)"
+                        },
+                        pct = rootPct,
+                        barColor = colors.positive,
+                        lang = lang,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (waterBudget != null) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(ShivarRadius.card))
+                            .background(colors.positiveBg)
+                            .padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.MR -> "आजची ठिबक वेळ"
+                                AppLanguage.HI -> "आज की ड्रिप अवधि"
+                                AppLanguage.EN -> "Drip Runtime"
+                            },
+                            color = colors.positive,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                        )
+                        Text(
+                            text = if (waterBudget.dripHoursToday <= 0.0) {
+                                when (lang) {
+                                    AppLanguage.MR -> "थांबवा"
+                                    AppLanguage.HI -> "रोकें"
+                                    AppLanguage.EN -> "Pause"
+                                }
+                            } else {
+                                String.format(Locale.US, "%.1f hrs", waterBudget.dripHoursToday)
+                            },
+                            color = colors.text,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
+                        Text(
+                            text = String.format(Locale.US, "ET₀ %.1f mm/day", waterBudget.todayEt0Mm),
+                            color = colors.textMuted,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 10.5.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
+                    }
+                }
+
+                if (nasa != null) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(ShivarRadius.card))
+                            .background(colors.surfaceSubtle)
+                            .padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.MR -> "सूर्यप्रकाश ऊर्जा"
+                                AppLanguage.HI -> "सौर प्रकाश ऊर्जा"
+                                AppLanguage.EN -> "Solar Energy"
+                            },
+                            color = colors.textMuted,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                        )
+                        Text(
+                            text = nasa.solarMjM2?.let { String.format(Locale.US, "%.1f MJ", it) } ?: "—",
+                            color = colors.text,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 17.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "30d %.0f / %.0f mm",
+                                nasa.rain30dMm,
+                                nasa.imdNormal30dMm,
+                            ),
+                            color = colors.textMuted,
+                            style = TextStyle(
+                                fontFamily = LexendFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 10.5.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            if (waterBudget != null && waterBudget.advice.isNotBlank()) {
+                Text(
+                    text = waterBudget.advice,
+                    color = colors.text,
+                    fontFamily = fontFamilyFor(lang),
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoistureBarRow(
+    label: String,
+    pct: Float,
+    barColor: Color,
+    lang: AppLanguage,
+) {
+    val colors = LocalShivarColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                color = colors.textMuted,
+                fontFamily = fontFamilyFor(lang),
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.5.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${pct.roundToInt()}%",
+                color = colors.text,
+                style = TextStyle(
+                    fontFamily = LexendFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(colors.surfaceSubtle),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth((pct / 100f).coerceIn(0.03f, 1f))
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(barColor),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MicroclimateRadarCard(
+    radar: DiseaseRadarAlert,
+    nasa: NasaAgroSnapshot?,
+    waterBudget: WaterBudgetSummary?,
+    lang: AppLanguage,
+    onAskAssistant: ((String) -> Unit)?,
+) {
+    val colors = LocalShivarColors.current
+    val badgeColor = when (radar.level) {
+        "high" -> Color(0xFFB91C1C)
+        "moderate" -> colors.warn
+        else -> colors.positive
+    }
+    val badgeBg = when (radar.level) {
+        "high" -> Color(0xFFFEE2E2)
+        "moderate" -> colors.warnBg
+        else -> colors.positiveBg
+    }
+    val levelLabel = when (radar.level) {
+        "high" -> when (lang) {
+            AppLanguage.MR -> "उच्च धोका"
+            AppLanguage.HI -> "उच्च खतरा"
+            AppLanguage.EN -> "High Risk"
+        }
+        "moderate" -> when (lang) {
+            AppLanguage.MR -> "मध्यम लक्ष"
+            AppLanguage.HI -> "मध्यम निगरानी"
+            AppLanguage.EN -> "Watch"
+        }
+        else -> when (lang) {
+            AppLanguage.MR -> "सुरक्षित"
+            AppLanguage.HI -> "सुरक्षित"
+            AppLanguage.EN -> "Low Risk"
+        }
+    }
+
+    ShivarCard(cornerRadius = ShivarRadius.xl, padding = 16.dp) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(ShivarRadius.tag))
+                            .background(badgeBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = null,
+                            tint = badgeColor,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Text(
+                        text = radar.title,
+                        color = colors.text,
+                        fontFamily = fontFamilyFor(lang),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                        .background(badgeBg)
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = levelLabel,
+                        color = badgeColor,
+                        fontFamily = fontFamilyFor(lang),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            if (radar.crops.isNotBlank()) {
+                Text(
+                    text = radar.crops,
+                    color = badgeColor,
+                    fontFamily = fontFamilyFor(lang),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
+                )
+            }
+            if (radar.summary.isNotBlank()) {
+                Text(
+                    text = radar.summary,
+                    color = colors.text,
+                    fontFamily = fontFamilyFor(lang),
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+            if (radar.actionTip.isNotBlank()) {
+                Text(
+                    text = radar.actionTip,
+                    color = colors.textMuted,
+                    fontFamily = fontFamilyFor(lang),
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                )
+            }
+
+            if (onAskAssistant != null) {
+                val rootTxt = nasa?.rootZoneWetnessPct?.let { "${it.roundToInt()}%" } ?: ""
+                val dripTxt = waterBudget?.dripHoursToday?.let { String.format(Locale.US, "%.1f hrs", it) } ?: ""
+                val prompt = when (lang) {
+                    AppLanguage.MR -> "आजच्या हवामानानुसार (${radar.title}, मुळांचा ओलावा $rootTxt, ठिबक $dripTxt) माझ्या पिकांसाठी फवारणी व पाण्याचे नियोजन सांगा."
+                    AppLanguage.HI -> "आज के मौसम (${radar.title}, जड़ नमी $rootTxt, ड्रिप $dripTxt) के अनुसार मेरी फसलों के लिए छिड़काव और सिंचाई योजना बताएं।"
+                    AppLanguage.EN -> "Based on today's weather (${radar.title}, root-zone wetness $rootTxt, drip $dripTxt), give me a spray and irrigation plan for my crops."
+                }
+                Surface(
+                    shape = RoundedCornerShape(ShivarRadius.pill),
+                    color = colors.obsidian,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                        .clickable { onAskAssistant(prompt) },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = colors.brightAccent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = when (lang) {
+                                AppLanguage.MR -> "कृषिमित्र AI फवारणी व पाणी प्लॅन घ्या"
+                                AppLanguage.HI -> "कृषिमित्र AI छिड़काव व सिंचाई प्लान लें"
+                                AppLanguage.EN -> "Ask KrishiMitra Spray & Drip Plan"
+                            },
+                            color = Color.White,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }

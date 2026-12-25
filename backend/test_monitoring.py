@@ -215,7 +215,7 @@ class MonitoringTests(unittest.TestCase):
     def test_weather_stale_cache_when_circuit_open(self):
         with tempfile.TemporaryDirectory() as tmp:
             cache_dir = Path(tmp)
-            cache_file = cache_dir / "weather_20.46_75.01_mr.json"
+            cache_file = cache_dir / "weather_v2_20.46_75.01_mr.json"
             cache_file.write_text(
                 json.dumps({"location": {"lat": 20.46, "lon": 75.01}, "days": [], "fetched_at": 1}),
                 encoding="utf-8",

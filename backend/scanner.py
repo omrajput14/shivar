@@ -546,6 +546,7 @@ def scan_plant(
     # Validate image first so corrupt/oversized files get 400/413 immediately
     jpeg_bytes = validate_and_prepare_image(image_bytes, lang=lang)
 
+    is_real_client = client is None
     if client is None:
         api_key = load_gemini_api_key()
         if not api_key:
@@ -569,7 +570,10 @@ def scan_plant(
     response = None
     used_model = model
     last_error: Optional[ScanError] = None
-    for candidate in candidates:
+    for idx, candidate in enumerate(candidates):
+        if idx > 0 and is_real_client:
+            import time as _time
+            _time.sleep(0.35)
         try:
             response = client.models.generate_content(
                 model=candidate,
@@ -587,7 +591,8 @@ def scan_plant(
             if code in (401, 403):
                 raise ScanError(503, "invalid_api_key", msg("invalid_api_key", lang))
             if code == 429:
-                raise ScanError(503, "rate_limited", msg("rate_limited", lang))
+                last_error = ScanError(503, "rate_limited", msg("rate_limited", lang))
+                continue
             raise ScanError(502, "upstream_error", msg("upstream_error", lang))
         except genai_errors.ServerError as e:
             code = getattr(e, "code", 0)
