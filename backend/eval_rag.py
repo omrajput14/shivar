@@ -50,6 +50,15 @@ GOLDEN_QUERIES: list[tuple[str, str, str | None, str]] = [
     ("banana-drip-maintenance", "borewell salt clogging drip emitters acid flush", None, "en"),
     ("pomegranate-telya-blight", "अनार के फल पर तेल जैसे काले धब्बे तेलिया रोग", None, "hi"),
     ("soybean-girdle-beetle-rust", "soybean rust reddish pustules underneath leaf", None, "en"),
+    # Unified v3: Government schemes & Chalisgaon soil profile
+    ("scheme-pm-kisan", "पीएम किसान सन्मान निधी ६००० हप्ता e-KYC कसे करावे", None, "mr"),
+    ("scheme-namo-shetkari", "नमो शेतकरी महासन्मान निधी महाराष्ट्र हप्ता स्थिती", None, "mr"),
+    ("scheme-mahadbt-drip", "केळीसाठी महाडीबीटी ठिबक सिंचन अनुदान किती मिळते", None, "mr"),
+    ("scheme-pmfby-rwbcis", "गारपीट किंवा पावसाने नुकसान झाल्यास पीक विमा क्लेम कसा करावा", None, "mr"),
+    ("scheme-magel-tyala-shettale", "मागेल त्याला शेततळे अनुदान व कागदपत्रे", None, "mr"),
+    ("scheme-pm-kusum-solar", "सोलर कृषी पंप कुसुम योजना ९० टक्के अनुदान", None, "mr"),
+    ("scheme-kcc-panjabrao", "किसान क्रेडिट कार्ड पीक कर्ज शून्य टक्के व्याज", None, "hi"),
+    ("chalisgaon-soil-profile", "चाळीसगाव काळी माती सामू pH आणि झिंक कमतरता उपाय", None, "mr"),
 ]
 
 OOD_QUERIES: list[tuple[str, str | None, str]] = [

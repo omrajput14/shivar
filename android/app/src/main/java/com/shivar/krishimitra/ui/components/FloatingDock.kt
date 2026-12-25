@@ -25,9 +25,9 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
@@ -65,13 +65,13 @@ private data class DockIconPair(val active: ImageVector, val idle: ImageVector)
 private fun iconForTab(tab: ShivarTab): DockIconPair = when (tab) {
     ShivarTab.HOME -> DockIconPair(Icons.Rounded.Home, Icons.Outlined.Home)
     ShivarTab.MARKETS -> DockIconPair(Icons.Rounded.BarChart, Icons.Outlined.BarChart)
-    ShivarTab.SCAN -> DockIconPair(Icons.Rounded.CenterFocusStrong, Icons.Rounded.CenterFocusStrong)
+    ShivarTab.ASSISTANT -> DockIconPair(Icons.Rounded.AutoAwesome, Icons.Rounded.AutoAwesome)
     ShivarTab.WEATHER -> DockIconPair(Icons.Rounded.WbSunny, Icons.Outlined.WbSunny)
     ShivarTab.PLANNER -> DockIconPair(Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth)
 }
 
 /**
- * Floating Deep Botanical Pine pill dock with an elevated circular Monsoon Emerald Scan trigger.
+ * Floating Deep Botanical Pine pill dock with an elevated circular Monsoon Emerald KrishiMitra AI trigger.
  */
 @Composable
 fun FloatingDock(
@@ -87,7 +87,7 @@ fun FloatingDock(
     fun labelFor(tab: ShivarTab): String = when (tab) {
         ShivarTab.HOME -> strings.tabHome
         ShivarTab.MARKETS -> strings.tabMarkets
-        ShivarTab.SCAN -> strings.tabScan
+        ShivarTab.ASSISTANT -> strings.tabAssistant
         ShivarTab.WEATHER -> strings.tabWeather
         ShivarTab.PLANNER -> strings.tabPlanner
     }
@@ -121,8 +121,8 @@ fun FloatingDock(
                 horizontalArrangement = Arrangement.SpaceAround,
             ) {
                 ShivarTab.entries.forEach { tab ->
-                    if (tab == ShivarTab.SCAN) {
-                        // Reserve center slot so the floating Scan button sits visually above
+                    if (tab == ShivarTab.ASSISTANT) {
+                        // Reserve center slot so the floating KrishiMitra AI button sits visually above
                         Spacer(modifier = Modifier.width(66.dp))
                     } else {
                         val focused = activeTab == tab
@@ -176,11 +176,11 @@ fun FloatingDock(
             }
         }
 
-        // Raised circular Monsoon Emerald Scan button
-        val scanFocused = activeTab == ShivarTab.SCAN
+        // Raised circular Monsoon Emerald KrishiMitra AI button
+        val assistantFocused = activeTab == ShivarTab.ASSISTANT
         val interaction = remember { MutableInteractionSource() }
         val isPressed by interaction.collectIsPressedAsState()
-        val scale by animateFloatAsState(if (isPressed) 0.94f else 1f, label = "scanBtnScale")
+        val scale by animateFloatAsState(if (isPressed) 0.94f else 1f, label = "assistantBtnScale")
 
         Box(
             modifier = Modifier
@@ -191,17 +191,17 @@ fun FloatingDock(
                 .clip(CircleShape)
                 .background(colors.bg)
                 .semantics {
-                    selected = scanFocused
-                    contentDescription = strings.tabScan
+                    selected = assistantFocused
+                    contentDescription = strings.tabAssistant
                 }
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
                     role = Role.Button,
                 ) {
-                    if (!scanFocused) {
+                    if (!assistantFocused) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSelectTab(ShivarTab.SCAN)
+                        onSelectTab(ShivarTab.ASSISTANT)
                     }
                 },
             contentAlignment = Alignment.Center,
@@ -216,12 +216,12 @@ fun FloatingDock(
                         spotColor = colors.accent.copy(alpha = 0.4f),
                     )
                     .clip(CircleShape)
-                    .background(if (scanFocused) colors.accentDark else colors.accent),
+                    .background(if (assistantFocused) colors.accentDark else colors.accent),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CenterFocusStrong,
-                    contentDescription = strings.tabScan,
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = strings.tabAssistant,
                     tint = Color.White,
                     modifier = Modifier.size(25.dp),
                 )

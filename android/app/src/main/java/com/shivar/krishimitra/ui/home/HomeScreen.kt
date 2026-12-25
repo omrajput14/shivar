@@ -32,7 +32,9 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DocumentScanner
@@ -127,6 +129,7 @@ fun HomeScreen(
     onLangChange: (AppLanguage) -> Unit,
     onNavigateTab: (ShivarTab) -> Unit,
     onSelectMarketCrop: (CropType) -> Unit,
+    onOpenAssistant: (launchCamera: Boolean) -> Unit = { _ -> },
     onOpenSchemes: (initialTab: Int, schemeId: String?) -> Unit = { _, _ -> },
 ) {
     val colors = LocalShivarColors.current
@@ -299,16 +302,24 @@ fun HomeScreen(
                     }
                 }
 
-                // 2. Quick Actions Row: Primary Monsoon Emerald Scan + Secondary Active Plot Snapshot
+                // 2. Unified Flagship KrishiMitra AI Companion Hero Card + Active Plot Snapshot
                 item(key = "quick_actions") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ScanQuickActionCard(
+                        KrishiMitraHeroCard(
                             lang = lang,
-                            title = strings.homeScanTitle,
-                            subtitle = strings.homeScanSub,
-                            onClick = {
+                            offlineGuidesCount = knowledgePack.size,
+                            onAskClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onNavigateTab(ShivarTab.SCAN)
+                                onOpenAssistant(false)
+                            },
+                            onScanPhotoClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenAssistant(true)
+                            },
+                            onGuidesClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                askSheetInitialTab = 1
+                                showAskSheet = true
                             },
                         )
 
@@ -329,98 +340,6 @@ fun HomeScreen(
                                 onNavigateTab(ShivarTab.PLANNER)
                             },
                         )
-
-                        // Ask KrishiMitra · Grounded ICAR / MPKV / KVK Quick Access
-                        ShivarCard(
-                            cornerRadius = ShivarRadius.xl,
-                            padding = 15.dp,
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                askSheetInitialTab = 0
-                                showAskSheet = true
-                            },
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .clip(RoundedCornerShape(ShivarRadius.input))
-                                        .background(colors.accentTint),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MenuBook,
-                                        contentDescription = null,
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = when (lang) {
-                                            AppLanguage.MR -> "कृषी मित्र सल्लागार"
-                                            AppLanguage.HI -> "कृषि मित्र सलाहकार"
-                                            AppLanguage.EN -> "Ask KrishiMitra"
-                                        },
-                                        color = colors.text,
-                                        fontFamily = fontFamilyFor(lang),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.5.sp,
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Verified,
-                                            contentDescription = null,
-                                            tint = colors.accent,
-                                            modifier = Modifier.size(13.dp),
-                                        )
-                                        Text(
-                                            text = when (lang) {
-                                                AppLanguage.MR -> "ICAR · MPKV · KVK संदर्भित"
-                                                AppLanguage.HI -> "ICAR · MPKV · KVK संदर्भित"
-                                                AppLanguage.EN -> "ICAR · MPKV · KVK grounded"
-                                            },
-                                            color = colors.textMuted,
-                                            fontFamily = fontFamilyFor(lang),
-                                            fontSize = 12.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                                if (knowledgePack.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(ShivarRadius.pill))
-                                            .background(colors.accentTint)
-                                            .padding(horizontal = 9.dp, vertical = 4.dp),
-                                    ) {
-                                        Text(
-                                            text = when (lang) {
-                                                AppLanguage.MR -> "${knowledgePack.size} ऑफलाइन"
-                                                AppLanguage.HI -> "${knowledgePack.size} ऑफ़लाइन"
-                                                AppLanguage.EN -> "${knowledgePack.size} offline"
-                                            },
-                                            color = colors.accent,
-                                            fontFamily = fontFamilyFor(lang),
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            style = TextStyle(fontFeatureSettings = "tnum"),
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -619,6 +538,183 @@ fun HomeScreen(
             initialTab = askSheetInitialTab,
             onDismiss = { showAskSheet = false },
         )
+    }
+}
+
+@Composable
+private fun KrishiMitraHeroCard(
+    lang: AppLanguage,
+    offlineGuidesCount: Int,
+    onAskClick: () -> Unit,
+    onScanPhotoClick: () -> Unit,
+    onGuidesClick: () -> Unit,
+) {
+    val colors = LocalShivarColors.current
+    val title = when (lang) {
+        AppLanguage.MR -> "कृषी मित्र AI सल्लागार"
+        AppLanguage.HI -> "कृषि मित्र AI सलाहकार"
+        AppLanguage.EN -> "KrishiMitra AI Companion"
+    }
+    val sub = when (lang) {
+        AppLanguage.MR -> "रोग तपासणी · बाजारभाव · हवामान · योजना · तुमचे प्लॉट्स — एकाच ठिकाणी"
+        AppLanguage.HI -> "रोग जांच · मंडी भाव · मौसम · योजनाएं · आपके प्लॉट — एक ही जगह"
+        AppLanguage.EN -> "Plant diagnosis · Live rates · Weather · Schemes · Your plots"
+    }
+    val askLabel = when (lang) {
+        AppLanguage.MR -> "विचारा / बोला"
+        AppLanguage.HI -> "पूछें / बोलें"
+        AppLanguage.EN -> "Ask / Voice"
+    }
+    val scanLabel = when (lang) {
+        AppLanguage.MR -> "फोटो तपासा"
+        AppLanguage.HI -> "फोटो जांचें"
+        AppLanguage.EN -> "Scan Photo"
+    }
+    val guidesLabel = when (lang) {
+        AppLanguage.MR -> if (offlineGuidesCount > 0) "मार्गदर्शिका ($offlineGuidesCount)" else "मार्गदर्शिका"
+        AppLanguage.HI -> if (offlineGuidesCount > 0) "गाइड ($offlineGuidesCount)" else "गाइड"
+        AppLanguage.EN -> if (offlineGuidesCount > 0) "Guides ($offlineGuidesCount)" else "Guides"
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(ShivarRadius.card),
+                ambientColor = colors.accent.copy(alpha = 0.28f),
+                spotColor = colors.accent.copy(alpha = 0.28f),
+            )
+            .clip(RoundedCornerShape(ShivarRadius.card))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(colors.accent, colors.accentDark),
+                ),
+            )
+            .clickable(onClick = onAskClick)
+            .padding(18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(25.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        fontFamily = fontFamilyFor(lang),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.5.sp,
+                        lineHeight = 22.sp,
+                    )
+                    Text(
+                        text = sub,
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontFamily = fontFamilyFor(lang),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 2,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HeroActionChip(
+                    icon = Icons.Rounded.AutoAwesome,
+                    label = askLabel,
+                    lang = lang,
+                    isPrimary = true,
+                    onClick = onAskClick,
+                    modifier = Modifier.weight(1f),
+                )
+                HeroActionChip(
+                    icon = Icons.Rounded.CameraAlt,
+                    label = scanLabel,
+                    lang = lang,
+                    isPrimary = false,
+                    onClick = onScanPhotoClick,
+                    modifier = Modifier.weight(1f),
+                )
+                HeroActionChip(
+                    icon = Icons.Rounded.MenuBook,
+                    label = guidesLabel,
+                    lang = lang,
+                    isPrimary = false,
+                    onClick = onGuidesClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroActionChip(
+    icon: ImageVector,
+    label: String,
+    lang: AppLanguage,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(ShivarRadius.pill))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(ShivarRadius.pill),
+        color = if (isPrimary) Color.White else Color.White.copy(alpha = 0.16f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isPrimary) Color(0xFF0F2318) else Color.White,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = label,
+                color = if (isPrimary) Color(0xFF0F2318) else Color.White,
+                fontFamily = fontFamilyFor(lang),
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

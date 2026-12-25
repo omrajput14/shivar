@@ -34,11 +34,12 @@ from pydantic import BaseModel, Field, ValidationError
 import scanner
 
 CORPUS_PATH = Path(__file__).parent / "knowledge" / "corpus.json"
+SCHEMES_PATH = Path(__file__).parent / "knowledge" / "schemes.json"
 DEFAULT_VECTOR_DB_PATH = Path(__file__).parent / ".cache" / "rag_vectors.db"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
-EMBEDDING_SCHEMA_VERSION = "v2-multilingual"
-PACK_VERSION = "2.0"
+EMBEDDING_SCHEMA_VERSION = "v3-unified"
+PACK_VERSION = "3.0"
 MAX_QUESTION_CHARS = 500
 QUERY_CACHE_MAX = 128
 RRF_K = 30
@@ -166,7 +167,44 @@ _TERM_EXPANSIONS: dict[str, list[str]] = {
     "फवारणी": ["spray", "fungicide", "insecticide"],
     "छिड़काव": ["spray", "fungicide", "insecticide"],
     "घड": ["bunch", "fertigation"],
+    # Government schemes, subsidies & Chalisgaon soil profile
+    "योजना": ["scheme", "yojana", "subsidy", "government"],
+    "अनुदान": ["subsidy", "scheme", "mahadbt", "grant"],
+    "सब्सिडी": ["subsidy", "scheme", "grant"],
+    "पीएम किसान": ["pm kisan", "samman nidhi", "6000", "income"],
+    "पीएम-किसान": ["pm kisan", "samman nidhi", "6000", "income"],
+    "सन्मान निधी": ["pm kisan", "namo shetkari", "6000"],
+    "नमो शेतकरी": ["namo shetkari", "maharashtra", "6000"],
+    "महाडीबीटी": ["mahadbt", "drip", "sprinkler", "subsidy"],
+    "ठिबक अनुदान": ["mahadbt", "drip", "pmksy", "subsidy"],
+    "पीक विमा": ["pmfby", "rwbcis", "crop insurance", "insurance"],
+    "फसल बीमा": ["pmfby", "rwbcis", "crop insurance", "insurance"],
+    "गारपीट": ["hailstorm", "pmfby", "rwbcis", "crop insurance", "insurance"],
+    "शेततळे": ["shettale", "farm pond", "magel tyala"],
+    "खेत तालाब": ["shettale", "farm pond"],
+    "सोलर पंप": ["pm kusum", "solar pump", "kusum"],
+    "सौर पंप": ["pm kusum", "solar pump", "kusum"],
+    "सौर कृषी पंप": ["pm kusum", "solar pump", "kusum"],
+    "कुसुम": ["pm kusum", "solar pump", "kusum"],
+    "किसान क्रेडिट": ["kcc", "kisan credit card", "crop loan", "panjabrao", "interest"],
+    "पीक कर्ज": ["kcc", "kisan credit card", "crop loan", "panjabrao", "interest"],
+    "फळबाग": ["horticulture", "nhm", "midh", "onion chawl", "mulching", "net house"],
+    "कांदा चाळ अनुदान": ["nhm", "horticulture", "onion chawl", "subsidy"],
+    "काळी माती": ["vertisol", "black cotton soil", "chalisgaon", "ph", "organic carbon"],
+    "काली मिट्टी": ["vertisol", "black cotton soil", "chalisgaon", "ph"],
+    "सामू": ["ph", "alkaline", "vertisol", "soil"],
+    "चाळीसगाव": ["chalisgaon", "jalgaon", "vertisol", "soil"],
 }
+
+_GENERAL_INTENT_KEYWORDS = (
+    "scheme", "yojana", "subsidy", "grant", "insurance", "claim", "loan", "interest",
+    "solar", "pump", "pond", "chawl", "mulching", "net house", "pm-kisan", "pm kisan",
+    "namo", "mahadbt", "pmfby", "rwbcis", "kusum", "kcc", "shettale", "ph", "vertisol",
+    "black cotton", "organic carbon", "soil profile", "soil health", "rainfall",
+    "योजना", "अनुदान", "सब्सिडी", "विमा", "बीमा", "कर्ज", "शेततळे", "सोलर", "सौर",
+    "कुसुम", "नमो", "महाडीबीटी", "पीएम-किसान", "पीएम किसान", "सन्मान", "सामू",
+    "काळी माती", "काली मिट्टी", "पाऊस", "चाळीसगाव",
+)
 
 _STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
@@ -306,15 +344,141 @@ def _build_bm25_index(chunks: list[dict]) -> dict:
     }
 
 
+def _build_scheme_and_soil_docs() -> list[dict]:
+    """Convert schemes.json (8 schemes) + Chalisgaon Vertisol profile into unified RAG docs."""
+    docs: list[dict] = []
+    if SCHEMES_PATH.exists():
+        raw_schemes = json.loads(SCHEMES_PATH.read_text(encoding="utf-8"))
+        for s in raw_schemes:
+            sid = s["id"]
+            level = s.get("level", "Central")
+            source_org = "Govt of Maharashtra" if level == "Maharashtra" else "Govt of India"
+            category = s.get("category", "general")
+            badge_en = s.get("benefit_badge_en", "")
+            badge_mr = s.get("benefit_badge_mr", badge_en)
+            badge_hi = s.get("benefit_badge_hi", badge_en)
+            elig_en = "; ".join(s.get("eligibility_en", []))
+            docs_en = "; ".join(s.get("documents_en", []))
+            steps_en = s.get("apply_steps_en", [])
+            deadline_en = s.get("deadline_en", "")
+            deadline_mr = s.get("deadline_mr", deadline_en)
+            deadline_hi = s.get("deadline_hi", deadline_en)
+            helpline = s.get("helpline", "")
+            body = (
+                f"{s.get('name_en', '')}. Benefit: {badge_en}. {s.get('summary_en', '')} "
+                f"Eligibility: {elig_en}. Documents required: {docs_en}. "
+                f"How to apply: {' '.join(steps_en)} "
+                f"Deadline: {deadline_en}. Helpline: {helpline}."
+            ).strip()
+            tags = list(dict.fromkeys(
+                list(s.get("tags", [])) + [category, "scheme", "subsidy", "yojana", "government", "govt"]
+            ))
+            docs.append({
+                "id": f"scheme-{sid}",
+                "crop": "general",
+                "topic": f"scheme_{category}",
+                "source_org": source_org,
+                "source_title": s.get("name_en", sid),
+                "url": s.get("portal_url", ""),
+                "tags": tags,
+                "title_en": s.get("name_en", sid),
+                "title_mr": s.get("name_mr", s.get("name_en", sid)),
+                "title_hi": s.get("name_hi", s.get("name_en", sid)),
+                "summary_en": f"{badge_en} — {s.get('summary_en', '')}".strip(" —"),
+                "summary_mr": f"{badge_mr} — {s.get('summary_mr', s.get('summary_en', ''))}".strip(" —"),
+                "summary_hi": f"{badge_hi} — {s.get('summary_hi', s.get('summary_en', ''))}".strip(" —"),
+                "actions_en": steps_en or ["Visit the official portal or nearest CSC center."],
+                "actions_mr": s.get("apply_steps_mr") or steps_en or ["अधिकृत पोर्टल किंवा जवळच्या CSC केंद्राला भेट द्या."],
+                "actions_hi": s.get("apply_steps_hi") or steps_en or ["आधिकारिक पोर्टल या नजदीकी CSC केंद्र पर जाएं।"],
+                "dosage_note_en": f"{deadline_en}. Helpline: {helpline}".strip(". "),
+                "dosage_note_mr": f"{deadline_mr}. हेल्पलाइन: {helpline}".strip(". "),
+                "dosage_note_hi": f"{deadline_hi}. हेल्पलाइन: {helpline}".strip(". "),
+                "body": body,
+            })
+
+    # Chalisgaon black cotton soil (Vertisol) & IMD Jalgaon rainfall profile
+    docs.append({
+        "id": "chalisgaon-soil-profile",
+        "crop": "general",
+        "topic": "soil_health",
+        "source_org": "ICAR-NBSS&LUP",
+        "source_title": "Chalisgaon Black Cotton Soil (Vertisol) & IMD Jalgaon Rainfall Profile",
+        "url": "https://soilhealth.dac.gov.in/",
+        "tags": [
+            "chalisgaon", "jalgaon", "wade", "vertisol", "black cotton soil", "soil profile",
+            "ph", "alkaline", "7.4", "8.2", "organic carbon", "zinc", "iron", "potash",
+            "rainfall", "680 mm", "imd", "fym", "drip",
+            "चाळीसगाव", "जळगाव", "काळी माती", "सामू", "झिंक", "लोह", "पाऊस", "सेंद्रिय कर्ब",
+            "चालीसगांव", "जलगांव", "काली मिट्टी", "जिंक", "बारिश",
+        ],
+        "title_en": "Chalisgaon Black Cotton Soil (Vertisol) & Rainfall Profile",
+        "title_mr": "चाळीसगाव काळी कसदार माती (Vertisol) व पर्जन्यमान माहिती",
+        "title_hi": "चालीसगांव काली कपास मिट्टी (Vertisol) एवं वर्षा प्रोफाइल",
+        "summary_en": (
+            "Wade/Chalisgaon soils are medium-to-deep alkaline black cotton Vertisols (pH 7.4–8.2): "
+            "low in organic carbon & nitrogen, high in potash, watch for Zinc & Iron deficiency. "
+            "IMD Jalgaon annual rainfall normal is ~680 mm (mainly June–September)."
+        ),
+        "summary_mr": (
+            "वाडे/चाळीसगाव परिसरात मध्यम ते खोल काळी कसदार माती (Vertisol, सामू pH 7.4–8.2) आढळते. "
+            "यात सेंद्रिय कर्ब व नत्र कमी, पालाश भरपूर, तर झिंक व लोहाची कमतरता शक्य असते. "
+            "जळगाव जिल्ह्याचा वार्षिक सरासरी पाऊस ~६८० मिमी (मुख्यतः जून–सप्टेंबर) आहे."
+        ),
+        "summary_hi": (
+            "वाडे/चालीसगांव में मध्यम से गहरी काली कपास मिट्टी (Vertisol, pH 7.4–8.2) है। "
+            "इसमें जैविक कार्बन व नाइट्रोजन कम, पोटाश अधिक तथा जिंक/लोहे की कमी हो सकती है। "
+            "जलगांव जिले की वार्षिक औसत वर्षा ~680 मिमी (मुख्यतः जून–सितंबर) है।"
+        ),
+        "actions_en": [
+            "Apply 4–5 tons/acre well-decomposed FYM or vermicompost yearly to boost organic carbon.",
+            "Watch for Zinc and Iron chlorosis in banana, onion, and maize under alkaline pH 7.4–8.2.",
+            "Use drip irrigation and raised beds to avoid waterlogging in deep black soil.",
+            "Test soil every 3 years via Soil Health Card or KVK Jalgaon before heavy fertilizer spend.",
+        ],
+        "actions_mr": [
+            "सेंद्रिय कर्ब वाढवण्यासाठी दरवर्षी एकरी ४–५ टन कुजलेले शेणखत किंवा गांडूळ खत द्या.",
+            "सामू (pH 7.4–8.2) जास्त असल्याने केळी, कांदा व मक्यामध्ये झिंक व फेरस सल्फेट गरजेनुसार वापरा.",
+            "खोल काळ्या मातीत पाणी साचू नये म्हणून ठिबक सिंचन व सरी-वरंबा पद्धत वापरा.",
+            "खतांचा अनावश्यक खर्च वाचवण्यासाठी दर ३ वर्षांनी KVK जळगाव येथे माती परीक्षण करा.",
+        ],
+        "actions_hi": [
+            "जैविक कार्बन बढ़ाने के लिए हर साल 4–5 टन/एकड़ सड़ी गोबर खाद या वर्मीकम्पोस्ट डालें।",
+            "अधिक pH (7.4–8.2) होने से केला, प्याज और मक्का में जिंक व आयरन सल्फेट जरूरत अनुसार दें।",
+            "गहरी काली मिट्टी में जलभराव रोकने हेतु ड्रिप सिंचाई व मेड़-नाली अपनाएं।",
+            "हर 3 वर्ष में KVK जलगांव या मृदा स्वास्थ्य कार्ड पोर्टल से मिट्टी जांच कराएं।",
+        ],
+        "dosage_note_en": "Confirm exact micronutrient doses from your plot's Soil Health Card report or KVK Jalgaon.",
+        "dosage_note_mr": "सूक्ष्म अन्नद्रव्यांची अचूक मात्रा तुमच्या शेताच्या मृदा आरोग्य पत्रिका किंवा KVK जळगावच्या सल्ल्यानुसार ठरवा.",
+        "dosage_note_hi": "सूक्ष्म पोषक तत्वों की सटीक मात्रा अपनी मृदा स्वास्थ्य कार्ड रिपोर्ट या KVK जलगांव से पुष्ट करें।",
+        "body": (
+            "Wade village, Chalisgaon taluka, Jalgaon district has medium-to-deep black cotton soil (Vertisol) "
+            "with alkaline pH 7.4 to 8.2. Typical nutrient status from ICAR-NBSS&LUP and Jalgaon Soil Health Cards: "
+            "Organic Carbon is Low-Medium, Nitrogen (N) is Low, Phosphorus (P) is Low-Medium, Potash (K) is High, "
+            "Zinc (Zn) is Watch/Low, and Iron (Fe) is Watch/Low. IMD Jalgaon monthly rainfall normals total ~680 mm per year: "
+            "June 126 mm, July 198 mm, August 162 mm, September 112 mm, October 40 mm, rest light dry months. "
+            "Add 4-5 tons/acre FYM yearly, use Zinc and Ferrous sulphate for chlorosis under high pH, prefer drip irrigation "
+            "and raised beds to prevent waterlogging, and get soil tested every 3 years at KVK Jalgaon."
+        ),
+    })
+    return docs
+
+
+def _has_general_intent(query: str) -> bool:
+    q_low = (query or "").lower()
+    return any(kw in q_low for kw in _GENERAL_INTENT_KEYWORDS)
+
+
 def _load_corpus() -> tuple[str, list[dict], list[dict], dict]:
     """Return (corpus_sha256, docs, chunks, bm25_index), cached in-process by file content."""
     global _CORPUS_CACHE
-    raw = CORPUS_PATH.read_bytes()
-    digest = hashlib.sha256(raw).hexdigest()[:16]
+    raw_corpus = CORPUS_PATH.read_bytes()
+    raw_schemes = SCHEMES_PATH.read_bytes() if SCHEMES_PATH.exists() else b""
+    digest = hashlib.sha256(raw_corpus + raw_schemes + b"chalisgaon-soil-v1").hexdigest()[:16]
     with _LOCK:
         if _CORPUS_CACHE is not None and _CORPUS_CACHE[0] == digest:
             return _CORPUS_CACHE
-    docs = json.loads(raw.decode("utf-8"))
+    crop_docs = json.loads(raw_corpus.decode("utf-8"))
+    docs = crop_docs + _build_scheme_and_soil_docs()
     chunks = chunk_corpus(docs)
     bm25_idx = _build_bm25_index(chunks)
     with _LOCK:
@@ -590,6 +754,7 @@ def _bm25_and_trigram_scores(
     crop_filter: Optional[str],
     k1: float = 1.5,
     b: float = 0.75,
+    general_intent: bool = False,
 ) -> list[float]:
     """Compute normalized Okapi BM25 + Devanagari/English character-trigram overlap scores."""
     if not q_tokens:
@@ -624,8 +789,18 @@ def _bm25_and_trigram_scores(
 
         if crop_filter:
             if chunk["crop"] == crop_filter:
-                s *= 1.35
-                tri_score *= 1.15
+                if general_intent:
+                    s *= 1.05
+                    tri_score *= 1.05
+                else:
+                    s *= 1.35
+                    tri_score *= 1.15
+            elif chunk["crop"] == "general" and general_intent:
+                s *= 1.15
+                tri_score *= 1.05
+            elif chunk["crop"] == "general":
+                s *= 0.85
+                tri_score *= 0.85
             else:
                 s *= 0.45
                 tri_score *= 0.55
@@ -702,12 +877,13 @@ def retrieve(
         return [], "lexical"
 
     corpus_hash, _docs, chunks, bm25_idx = _load_corpus()
+    general_intent = _has_general_intent(clean_query)
     norm_crop = _normalize_crop(crop) or _normalize_crop(clean_query)
     expanded_text, q_tokens = _expand_query_terms(clean_query)
     q_trigrams = _char_trigrams(q_tokens)
 
     sparse_scores = _bm25_and_trigram_scores(
-        chunks, bm25_idx, q_tokens, q_trigrams, norm_crop
+        chunks, bm25_idx, q_tokens, q_trigrams, norm_crop, general_intent=general_intent
     )
 
     mode = "lexical"
@@ -727,7 +903,12 @@ def retrieve(
                         for c in chunks:
                             sim = max(0.0, _cosine_similarity(q_vec, chunk_vecs[c["chunk_id"]]))
                             if norm_crop and c["crop"] != norm_crop:
-                                sim *= 0.78
+                                if c["crop"] == "general" and general_intent:
+                                    sim *= 1.0
+                                elif c["crop"] == "general":
+                                    sim *= 0.90
+                                else:
+                                    sim *= 0.78
                             vec_scores.append(sim)
                         mode = "hybrid"
                 except Exception as e:
@@ -747,10 +928,10 @@ def retrieve(
         chunk = chunks[idx]
         if mode == "hybrid":
             # Reject unrelated queries where BOTH semantic similarity and BM25 are below calibrated margins
-            if vec_scores[idx] < 0.58 and sparse_scores[idx] < 0.48:
+            if vec_scores[idx] < 0.58 and sparse_scores[idx] < 0.55:
                 continue
         else:
-            if sparse_scores[idx] < 0.48:
+            if sparse_scores[idx] < 0.55:
                 continue
         doc_id = chunk["doc_id"]
         if doc_id in seen_docs:
@@ -931,7 +1112,11 @@ def ask_agronomist(
     }
 
 
-def get_knowledge_pack(lang: str = "mr", crop: Optional[str] = None) -> dict:
+def get_knowledge_pack(
+    lang: str = "mr",
+    crop: Optional[str] = None,
+    include_general: bool = False,
+) -> dict:
     """Return offline-ready localized ICAR/MPKV/KVK advisory pack."""
     safe_lang = lang if lang in scanner.ALLOWED_LANGS else "mr"
     norm_crop = _normalize_crop(crop)
@@ -939,6 +1124,8 @@ def get_knowledge_pack(lang: str = "mr", crop: Optional[str] = None) -> dict:
 
     articles: list[dict] = []
     for d in docs:
+        if d["crop"] == "general" and not include_general:
+            continue
         if norm_crop and d["crop"] != norm_crop:
             continue
         articles.append({

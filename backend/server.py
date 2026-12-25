@@ -10,6 +10,7 @@ Endpoints:
     GET /api/soil-rainfall?lat=20.46&lon=75.01&lang=mr|hi|en
     POST /api/scan  (application/json: image_base64, note?, lang? OR multipart/form-data: image, note?, lang?)
     POST /api/ask   (application/json: question, crop?, lang?)
+    POST /api/chat  (application/json: message?, lang?, image_base64?, history?, farm_context?)
     OPTIONS /api/scan
 
 Run:
@@ -25,6 +26,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
+import assistant  # noqa: E402
 import compare  # noqa: E402
 import govt_data  # noqa: E402
 import msamb_fetch as msamb  # noqa: E402
@@ -236,6 +238,37 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path == "/api/chat":
+            try:
+                body = self._read_request_body(scanner.MAX_JSON_BODY_BYTES)
+                payload = json.loads(body.decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise scanner.ScanError(400, "invalid_request", scanner.msg("invalid_request"))
+                message = str(payload.get("message") or "")
+                lang = str(payload.get("lang") or scanner.DEFAULT_LANG).strip().lower()
+                image_base64 = payload.get("image_base64")
+                history = payload.get("history")
+                farm_context = payload.get("farm_context")
+                result = assistant.chat_with_krishimitra(
+                    message=message,
+                    lang=lang,
+                    image_base64=image_base64,
+                    history=history,
+                    farm_context=farm_context,
+                    weather_provider=get_weather_cached,
+                    mandi_provider=get_mandi_cached,
+                    soil_provider=govt_data.get_soil_rainfall,
+                )
+                self._send(200, result)
+            except scanner.ScanError as e:
+                self._send(e.status, {"error": e.code, "message": e.message})
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self._send(400, {"error": "invalid_request", "message": scanner.msg("invalid_request")})
+            except Exception as e:
+                print(f"[chat] unexpected error: {e!r}", file=sys.stderr, flush=True)
+                self._send(502, {"error": "upstream_error", "message": scanner.msg("upstream_error")})
+            return
+
         if u.path == "/api/ask":
             try:
                 body = self._read_request_body(64 * 1024)

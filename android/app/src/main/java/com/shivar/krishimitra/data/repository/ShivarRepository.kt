@@ -2,6 +2,7 @@ package com.shivar.krishimitra.data.repository
 
 import android.content.Context
 import com.shivar.krishimitra.core.i18n.AppLanguage
+import com.shivar.krishimitra.data.local.ChatMessageEntity
 import com.shivar.krishimitra.data.local.CustomTaskEntity
 import com.shivar.krishimitra.data.local.FarmPlotEntity
 import com.shivar.krishimitra.data.local.KnowledgePackEntity
@@ -15,9 +16,15 @@ import com.shivar.krishimitra.data.local.ShivarDatabase
 import com.shivar.krishimitra.data.local.SoilRainfallCacheEntity
 import com.shivar.krishimitra.data.local.WeatherCacheEntity
 import com.shivar.krishimitra.data.model.AskAgronomistResponse
+import com.shivar.krishimitra.data.model.ChatAssistantResponse
+import com.shivar.krishimitra.data.model.ChatHistoryTurn
+import com.shivar.krishimitra.data.model.ChatMessage
+import com.shivar.krishimitra.data.model.ChatSuggestedAction
 import com.shivar.krishimitra.data.model.CropType
 import com.shivar.krishimitra.data.model.CustomTask
+import com.shivar.krishimitra.data.model.FarmContextPayload
 import com.shivar.krishimitra.data.model.FarmPlot
+import com.shivar.krishimitra.data.model.FarmPlotContext
 import com.shivar.krishimitra.data.model.GovtScheme
 import com.shivar.krishimitra.data.model.KnowledgeArticle
 import com.shivar.krishimitra.data.model.KnowledgePackResponse
@@ -39,6 +46,7 @@ import com.shivar.krishimitra.data.remote.ShivarApiClient
 import com.shivar.krishimitra.data.sync.PriceAlertChecker
 import com.shivar.krishimitra.data.sync.PriceAlertHit
 import com.shivar.krishimitra.data.sync.ReminderScheduler
+import com.shivar.krishimitra.ui.assistant.ChatOfflineEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -306,6 +314,239 @@ class ShivarRepository(
         runCatching {
             api.askAgronomist(question = question, crop = crop, lang = lang)
         }
+    }
+
+    fun observeChatMessages(): Flow<List<ChatMessage>> =
+        db.chatMessageDao().observeAll().map { entities ->
+            entities.map { entity ->
+                val resp = entity.responseJson?.let { raw ->
+                    runCatching { json.decodeFromString<ChatAssistantResponse>(raw) }.getOrNull()
+                }
+                ChatMessage(
+                    id = entity.id,
+                    createdAt = entity.createdAt,
+                    role = entity.role,
+                    text = entity.text,
+                    imagePath = entity.imagePath,
+                    lang = entity.lang,
+                    response = resp,
+                    offlineFallback = entity.offlineFallback,
+                )
+            }
+        }
+
+    suspend fun buildFarmContext(): FarmContextPayload = withContext(Dispatchers.IO) {
+        val plots = db.farmPlotDao().getAll()
+        val now = System.currentTimeMillis()
+        val plotContexts = plots.take(6).map { p ->
+            val logs = db.plotLogDao().getAllForPlot(p.id)
+            val sales = db.plotSaleDao().getAllForPlot(p.id)
+            val tasks = db.customTaskDao().getAllForPlot(p.id).filter { !it.done }
+            val days = ((now - p.sowingTs) / DAY_MS).coerceAtLeast(0L).toInt()
+            FarmPlotContext(
+                name = p.name,
+                crop = p.crop,
+                acres = p.acres,
+                daysSinceSowing = days,
+                spentInr = logs.sumOf { it.costInr },
+                revenueInr = sales.sumOf { it.qtlSold * it.ratePerQtl },
+                soldQtl = sales.sumOf { it.qtlSold },
+                pendingTasks = tasks.take(4).map { it.title },
+            )
+        }
+        FarmContextPayload(
+            plots = plotContexts,
+            preferredCrop = plotContexts.firstOrNull()?.crop,
+        )
+    }
+
+    suspend fun sendChatMessage(
+        message: String,
+        imageBase64: String? = null,
+        imagePath: String? = null,
+        lang: AppLanguage,
+    ): Result<ChatMessage> = withContext(Dispatchers.IO) {
+        val cleanText = message.trim()
+        val hasImage = !imageBase64.isNullOrBlank()
+        if (cleanText.isEmpty() && !hasImage) {
+            return@withContext Result.failure(IllegalArgumentException("Empty message"))
+        }
+
+        val now = System.currentTimeMillis()
+        val recentPrior = db.chatMessageDao().getRecent(6).reversed().map {
+            ChatHistoryTurn(role = it.role, text = it.text.ifBlank { it.responseJson?.take(120).orEmpty() })
+        }.filter { it.text.isNotBlank() }
+
+        val userEntity = ChatMessageEntity(
+            id = "u-$now-${UUID.randomUUID().toString().take(6)}",
+            createdAt = now,
+            role = "user",
+            text = cleanText.ifBlank {
+                when (lang) {
+                    AppLanguage.MR -> "पिकाचा फोटो तपासा"
+                    AppLanguage.HI -> "फसल की फोटो जांचें"
+                    AppLanguage.EN -> "Analyze this plant photo"
+                }
+            },
+            imagePath = imagePath,
+            lang = lang.code,
+            responseJson = null,
+            offlineFallback = false,
+        )
+        db.chatMessageDao().insert(userEntity)
+
+        val farmContext = buildFarmContext()
+        try {
+            val remote = api.chatWithKrishiMitra(
+                message = cleanText,
+                lang = lang,
+                imageBase64 = imageBase64,
+                history = recentPrior,
+                farmContext = farmContext,
+            )
+            val assistantTs = System.currentTimeMillis().coerceAtLeast(now + 1L)
+            val assistantEntity = ChatMessageEntity(
+                id = "a-$assistantTs-${UUID.randomUUID().toString().take(6)}",
+                createdAt = assistantTs,
+                role = "assistant",
+                text = remote.answer,
+                imagePath = null,
+                lang = lang.code,
+                responseJson = json.encodeToString(remote),
+                offlineFallback = false,
+            )
+            db.chatMessageDao().insert(assistantEntity)
+
+            // Keep ScanHistory synced when a plant photo diagnosis is returned
+            remote.plantAssessment?.let { pa ->
+                val scanResult = PlantScanResult(
+                    cropName = pa.cropName,
+                    plantHealth = pa.plantHealth,
+                    confidencePct = pa.confidencePct,
+                    confidenceLevel = pa.confidenceLevel,
+                    uncertaintyNote = pa.uncertaintyNote,
+                    diagnosis = pa.diagnosis,
+                    whyItHappened = pa.whyItHappened,
+                    problem = remote.answer,
+                    waterAdvice = pa.waterAdvice,
+                    fertilizerAdvice = pa.fertilizerAdvice,
+                    treatmentSteps = remote.actionSteps,
+                    safetyNote = remote.safetyNote,
+                    citations = remote.citations,
+                )
+                db.scanHistoryDao().insert(
+                    ScanHistoryEntity(
+                        id = "scan-$assistantTs-${UUID.randomUUID().toString().take(6)}",
+                        createdAt = assistantTs,
+                        imagePath = imagePath,
+                        note = cleanText,
+                        lang = lang.code,
+                        resultJson = json.encodeToString(scanResult),
+                    ),
+                )
+            }
+
+            Result.success(
+                ChatMessage(
+                    id = assistantEntity.id,
+                    createdAt = assistantEntity.createdAt,
+                    role = "assistant",
+                    text = remote.answer,
+                    imagePath = null,
+                    lang = lang.code,
+                    response = remote,
+                    offlineFallback = false,
+                ),
+            )
+        } catch (e: Exception) {
+            val articles = db.knowledgePackDao().get(lang.code)?.let { ent ->
+                runCatching { json.decodeFromString<KnowledgePackResponse>(ent.jsonPayload).articles }.getOrDefault(emptyList())
+            }.orEmpty()
+            val schemes = db.schemesCacheDao().get(lang.code)?.let { ent ->
+                runCatching { json.decodeFromString<SchemesResponse>(ent.jsonPayload).schemes }.getOrDefault(emptyList())
+            }.orEmpty()
+            val weather = db.weatherCacheDao().get(lang.code)?.let { ent ->
+                runCatching { json.decodeFromString<WeatherResponse>(ent.jsonPayload) }.getOrNull()
+            }
+            val soil = db.soilRainfallCacheDao().get(lang.code)?.let { ent ->
+                runCatching { json.decodeFromString<SoilRainfallResponse>(ent.jsonPayload) }.getOrNull()
+            }
+            val mandiMap = buildMap {
+                CropType.entries.forEach { crop ->
+                    db.mandiCacheDao().get(crop.wireName)?.let { ent ->
+                        runCatching { json.decodeFromString<MandiResponse>(ent.jsonPayload) }
+                            .getOrNull()?.let { put(crop, it) }
+                    }
+                }
+            }
+            val offlineResp = ChatOfflineEngine.buildOfflineResponse(
+                query = cleanText,
+                hasImage = hasImage,
+                lang = lang,
+                articles = articles,
+                schemes = schemes,
+                weather = weather,
+                mandiByCrop = mandiMap,
+                soil = soil,
+                farmContext = farmContext,
+            )
+            val assistantTs = System.currentTimeMillis().coerceAtLeast(now + 1L)
+            val assistantEntity = ChatMessageEntity(
+                id = "a-$assistantTs-${UUID.randomUUID().toString().take(6)}",
+                createdAt = assistantTs,
+                role = "assistant",
+                text = offlineResp.answer,
+                imagePath = null,
+                lang = lang.code,
+                responseJson = json.encodeToString(offlineResp),
+                offlineFallback = true,
+            )
+            db.chatMessageDao().insert(assistantEntity)
+            Result.success(
+                ChatMessage(
+                    id = assistantEntity.id,
+                    createdAt = assistantEntity.createdAt,
+                    role = "assistant",
+                    text = offlineResp.answer,
+                    imagePath = null,
+                    lang = lang.code,
+                    response = offlineResp,
+                    offlineFallback = true,
+                ),
+            )
+        }
+    }
+
+    suspend fun clearChatHistory() = withContext(Dispatchers.IO) {
+        db.chatMessageDao().clearAll()
+    }
+
+    suspend fun executeSuggestedPlannerTask(
+        action: ChatSuggestedAction,
+        lang: AppLanguage,
+    ): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val plots = db.farmPlotDao().getAll()
+            val crop = PlannerCrop.fromWire(action.crop.ifBlank { plots.firstOrNull()?.crop ?: "banana" })
+            val targetPlotId = plots.firstOrNull { it.crop == crop.wireName }?.id
+                ?: plots.firstOrNull()?.id
+                ?: addPlot(
+                    crop = crop,
+                    name = "${crop.wireName.replaceFirstChar { it.uppercase() }} #1",
+                    acres = 1.0,
+                    sowingTs = System.currentTimeMillis() - 30L * DAY_MS,
+                ).id
+            val dueTs = System.currentTimeMillis() + action.daysOffset.coerceIn(0, 60).toLong() * DAY_MS
+            val title = action.taskTitle.ifBlank { action.label }
+            addCustomTask(
+                plotId = targetPlotId,
+                title = title,
+                dueTs = dueTs,
+                isSpray = action.isSpray,
+                reminderBody = title,
+            )
+            true
+        }.getOrDefault(false)
     }
 
     suspend fun syncKnowledgePack(

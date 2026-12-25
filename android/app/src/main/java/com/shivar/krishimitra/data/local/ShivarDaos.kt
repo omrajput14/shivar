@@ -65,6 +65,9 @@ interface PlotLogDao {
     @Query("SELECT * FROM plot_logs WHERE plotId = :plotId ORDER BY ts DESC")
     fun observeForPlot(plotId: String): Flow<List<PlotLogEntity>>
 
+    @Query("SELECT * FROM plot_logs WHERE plotId = :plotId ORDER BY ts DESC")
+    suspend fun getAllForPlot(plotId: String): List<PlotLogEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: PlotLogEntity)
 
@@ -77,6 +80,9 @@ interface PlotSaleDao {
     @Query("SELECT * FROM plot_sales WHERE plotId = :plotId ORDER BY ts DESC")
     fun observeForPlot(plotId: String): Flow<List<PlotSaleEntity>>
 
+    @Query("SELECT * FROM plot_sales WHERE plotId = :plotId ORDER BY ts DESC")
+    suspend fun getAllForPlot(plotId: String): List<PlotSaleEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: PlotSaleEntity)
 
@@ -88,6 +94,9 @@ interface PlotSaleDao {
 interface CustomTaskDao {
     @Query("SELECT * FROM custom_tasks WHERE plotId = :plotId ORDER BY done ASC, dueTs ASC")
     fun observeForPlot(plotId: String): Flow<List<CustomTaskEntity>>
+
+    @Query("SELECT * FROM custom_tasks WHERE plotId = :plotId ORDER BY done ASC, dueTs ASC")
+    suspend fun getAllForPlot(plotId: String): List<CustomTaskEntity>
 
     @Query("SELECT * FROM custom_tasks WHERE done = 0 ORDER BY dueTs ASC")
     fun observeAllPending(): Flow<List<CustomTaskEntity>>
@@ -157,4 +166,22 @@ interface SoilRainfallCacheDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SoilRainfallCacheEntity)
+}
+
+@Dao
+interface ChatMessageDao {
+    @Query("SELECT * FROM chat_messages ORDER BY createdAt ASC")
+    fun observeAll(): Flow<List<ChatMessageEntity>>
+
+    @Query("SELECT * FROM chat_messages ORDER BY createdAt DESC LIMIT :limit")
+    suspend fun getRecent(limit: Int): List<ChatMessageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: ChatMessageEntity)
+
+    @Query("DELETE FROM chat_messages WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM chat_messages")
+    suspend fun clearAll()
 }

@@ -20,8 +20,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         KnowledgePackEntity::class,
         SchemesCacheEntity::class,
         SoilRainfallCacheEntity::class,
+        ChatMessageEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class ShivarDatabase : RoomDatabase() {
@@ -36,6 +37,7 @@ abstract class ShivarDatabase : RoomDatabase() {
     abstract fun knowledgePackDao(): KnowledgePackDao
     abstract fun schemesCacheDao(): SchemesCacheDao
     abstract fun soilRainfallCacheDao(): SoilRainfallCacheDao
+    abstract fun chatMessageDao(): ChatMessageDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -97,6 +99,25 @@ abstract class ShivarDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS chat_messages (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        createdAt INTEGER NOT NULL,
+                        role TEXT NOT NULL,
+                        text TEXT NOT NULL,
+                        imagePath TEXT,
+                        lang TEXT NOT NULL,
+                        responseJson TEXT,
+                        offlineFallback INTEGER NOT NULL
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ShivarDatabase? = null
 
@@ -107,7 +128,7 @@ abstract class ShivarDatabase : RoomDatabase() {
                     ShivarDatabase::class.java,
                     "shivar_krishimitra.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

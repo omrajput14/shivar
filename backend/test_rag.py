@@ -33,8 +33,8 @@ class RagEngineTests(unittest.TestCase):
     def test_corpus_integrity_and_multilingual_fields(self):
         corpus_hash, docs, chunks, _bm25 = rag._load_corpus()
         self.assertTrue(len(corpus_hash) >= 8)
-        self.assertEqual(len(docs), 24)
-        self.assertGreaterEqual(len(chunks), 24)
+        self.assertEqual(len(docs), 33)
+        self.assertGreaterEqual(len(chunks), 33)
 
         seen_ids = set()
         crop_counts = {}
@@ -58,6 +58,7 @@ class RagEngineTests(unittest.TestCase):
         self.assertEqual(crop_counts["soybean"], 1)
         self.assertEqual(crop_counts["gram"], 1)
         self.assertEqual(crop_counts["pomegranate"], 1)
+        self.assertEqual(crop_counts["general"], 9)
 
     def test_golden_30_query_lexical_regression(self):
         res = eval_rag.evaluate(use_embeddings=False)

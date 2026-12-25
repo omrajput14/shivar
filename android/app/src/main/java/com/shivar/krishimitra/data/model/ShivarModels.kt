@@ -428,3 +428,88 @@ fun formatCompactInr(amount: Double): String {
 
 fun normalizeQuery(s: String?): String =
     (s ?: "").lowercase().replace(Regex("[ंँ़\\s\\-]"), "")
+
+@Serializable
+data class ChatHistoryTurn(
+    val role: String,
+    val text: String,
+)
+
+@Serializable
+data class FarmPlotContext(
+    val name: String,
+    val crop: String,
+    val acres: Double,
+    @SerialName("days_since_sowing") val daysSinceSowing: Int,
+    @SerialName("spent_inr") val spentInr: Double,
+    @SerialName("revenue_inr") val revenueInr: Double,
+    @SerialName("sold_qtl") val soldQtl: Double,
+    @SerialName("pending_tasks") val pendingTasks: List<String> = emptyList(),
+)
+
+@Serializable
+data class FarmContextPayload(
+    val plots: List<FarmPlotContext> = emptyList(),
+    @SerialName("preferred_crop") val preferredCrop: String? = null,
+)
+
+@Serializable
+data class ChatPlantAssessment(
+    @SerialName("crop_name") val cropName: String = "",
+    @SerialName("plant_health") val plantHealth: String = "Mild Issue",
+    @SerialName("confidence_pct") val confidencePct: Int = 75,
+    @SerialName("confidence_level") val confidenceLevel: String = "Medium",
+    @SerialName("uncertainty_note") val uncertaintyNote: String = "",
+    val diagnosis: String = "",
+    @SerialName("why_it_happened") val whyItHappened: String = "",
+    @SerialName("water_advice") val waterAdvice: String = "",
+    @SerialName("fertilizer_advice") val fertilizerAdvice: String = "",
+)
+
+@Serializable
+data class ChatLiveCard(
+    val kind: String,
+    val title: String,
+    val value: String,
+    val subtitle: String = "",
+    val tone: String = "neutral",
+)
+
+@Serializable
+data class ChatSuggestedAction(
+    val type: String,
+    val label: String,
+    val crop: String = "",
+    @SerialName("task_title") val taskTitle: String = "",
+    @SerialName("days_offset") val daysOffset: Int = 1,
+    @SerialName("is_spray") val isSpray: Boolean = false,
+    @SerialName("scheme_id") val schemeId: String = "",
+    val url: String = "",
+)
+
+@Serializable
+data class ChatAssistantResponse(
+    val message: String = "",
+    val lang: String = "mr",
+    val answer: String = "",
+    @SerialName("action_steps") val actionSteps: List<String> = emptyList(),
+    @SerialName("safety_note") val safetyNote: String = "",
+    @SerialName("plant_assessment") val plantAssessment: ChatPlantAssessment? = null,
+    @SerialName("live_cards") val liveCards: List<ChatLiveCard> = emptyList(),
+    @SerialName("suggested_actions") val suggestedActions: List<ChatSuggestedAction> = emptyList(),
+    @SerialName("follow_up_chips") val followUpChips: List<String> = emptyList(),
+    val citations: List<SourceCitation> = emptyList(),
+    @SerialName("used_sources") val usedSources: List<String> = emptyList(),
+    @SerialName("retrieval_mode") val retrievalMode: String = "lexical",
+)
+
+data class ChatMessage(
+    val id: String,
+    val createdAt: Long,
+    val role: String,
+    val text: String,
+    val imagePath: String? = null,
+    val lang: String = "mr",
+    val response: ChatAssistantResponse? = null,
+    val offlineFallback: Boolean = false,
+)

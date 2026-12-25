@@ -138,3 +138,15 @@ data class SoilRainfallCacheEntity(
     val jsonPayload: String,
     val fetchedAt: Long,
 )
+
+@Entity(tableName = "chat_messages")
+data class ChatMessageEntity(
+    @PrimaryKey val id: String,
+    val createdAt: Long,
+    val role: String,
+    val text: String,
+    val imagePath: String?,
+    val lang: String,
+    val responseJson: String?,
+    val offlineFallback: Boolean,
+)

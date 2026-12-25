@@ -3,7 +3,10 @@ package com.shivar.krishimitra.data.remote
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.data.model.ApiErrorPayload
 import com.shivar.krishimitra.data.model.AskAgronomistResponse
+import com.shivar.krishimitra.data.model.ChatAssistantResponse
+import com.shivar.krishimitra.data.model.ChatHistoryTurn
 import com.shivar.krishimitra.data.model.CropType
+import com.shivar.krishimitra.data.model.FarmContextPayload
 import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
@@ -17,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -144,6 +148,36 @@ class ShivarApiClient(
                 .build()
         }
         json.decodeFromString<AskAgronomistResponse>(body)
+    }
+
+    suspend fun chatWithKrishiMitra(
+        message: String,
+        lang: AppLanguage,
+        imageBase64: String? = null,
+        history: List<ChatHistoryTurn> = emptyList(),
+        farmContext: FarmContextPayload? = null,
+    ): ChatAssistantResponse = withContext(Dispatchers.IO) {
+        val payloadObj = buildJsonObject {
+            put("message", message.trim().take(800))
+            put("lang", lang.code)
+            if (!imageBase64.isNullOrBlank()) {
+                put("image_base64", imageBase64)
+            }
+            if (history.isNotEmpty()) {
+                put("history", json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(ChatHistoryTurn.serializer()), history.takeLast(6)))
+            }
+            if (farmContext != null) {
+                put("farm_context", json.encodeToJsonElement(FarmContextPayload.serializer(), farmContext))
+            }
+        }
+        val payloadStr = json.encodeToString(payloadObj)
+        val body = executeWithFallback(scanClient) { base ->
+            Request.Builder()
+                .url("$base/api/chat")
+                .post(payloadStr.toRequestBody(jsonMediaType))
+                .build()
+        }
+        json.decodeFromString<ChatAssistantResponse>(body)
     }
 
     suspend fun fetchKnowledgePack(lang: AppLanguage): KnowledgePackResponse =
