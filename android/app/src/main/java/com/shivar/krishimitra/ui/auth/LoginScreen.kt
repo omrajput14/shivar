@@ -15,6 +15,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -226,7 +227,11 @@ fun LoginScreen(
                     AppLanguage.entries.forEach { code ->
                         val active = code == lang
                         val pillBg by animateColorAsState(
-                            targetValue = if (active) colors.surface else Color.Transparent,
+                            targetValue = if (active) {
+                                if (isDark) colors.obsidianSoft else colors.surface
+                            } else {
+                                Color.Transparent
+                            },
                             animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
                             label = "onboardLangBg",
                         )
@@ -314,6 +319,7 @@ fun LoginScreen(
                             .size(252.dp)
                             .clip(RoundedCornerShape(36.dp))
                             .background(Color.White)
+                            .border(1.dp, colors.border, RoundedCornerShape(36.dp))
                             .padding(10.dp)
                     } else {
                         Modifier.size(256.dp)

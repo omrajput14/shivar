@@ -110,7 +110,11 @@ fun AppHeader(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = when (lang) {
+                                AppLanguage.MR -> "मागे"
+                                AppLanguage.HI -> "पीछे"
+                                AppLanguage.EN -> "Back"
+                            },
                             tint = colors.text,
                             modifier = Modifier.size(19.dp),
                         )

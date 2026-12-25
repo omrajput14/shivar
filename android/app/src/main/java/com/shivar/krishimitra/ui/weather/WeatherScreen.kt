@@ -77,6 +77,7 @@ import com.shivar.krishimitra.data.model.WeatherResponse
 import com.shivar.krishimitra.data.repository.ShivarRepository
 import com.shivar.krishimitra.ui.components.AppHeader
 import com.shivar.krishimitra.ui.components.ShivarCard
+import com.shivar.krishimitra.ui.theme.AnimatedStateIcon
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
@@ -423,12 +424,14 @@ private fun WeatherHeroCard(
                         .clickable(onClick = onToggleSpeech),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
-                        contentDescription = if (isSpeaking) strings.stopReading else strings.readAloud,
-                        tint = if (isSpeaking) Color.White else colors.onBrightAccent,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    AnimatedStateIcon(targetState = isSpeaking, label = "weatherSpeakIcon") { speaking ->
+                        Icon(
+                            imageVector = if (speaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                            contentDescription = if (speaking) strings.stopReading else strings.readAloud,
+                            tint = if (speaking) Color.White else colors.onBrightAccent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 

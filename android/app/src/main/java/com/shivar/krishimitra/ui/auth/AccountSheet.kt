@@ -56,7 +56,7 @@ import com.shivar.krishimitra.ui.theme.fontFamilyFor
 @Composable
 fun UserAvatarButton(
     user: ShivarUser,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     size: Dp = 34.dp,
     modifier: Modifier = Modifier,
 ) {
@@ -65,7 +65,7 @@ fun UserAvatarButton(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = CircleShape,
         color = colors.accent,
         border = BorderStroke(1.5.dp, colors.accent.copy(alpha = 0.35f)),
@@ -122,7 +122,7 @@ fun AccountSheet(
         ) {
             UserAvatarButton(
                 user = user,
-                onClick = {},
+                onClick = null,
                 size = 68.dp,
             )
 

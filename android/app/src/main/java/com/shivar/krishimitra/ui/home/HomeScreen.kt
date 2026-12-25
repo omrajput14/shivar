@@ -103,6 +103,7 @@ import com.shivar.krishimitra.ui.components.ShivarCard
 import com.shivar.krishimitra.ui.components.StatusPill
 import com.shivar.krishimitra.ui.knowledge.AskAgronomistSheet
 import com.shivar.krishimitra.ui.navigation.ShivarTab
+import com.shivar.krishimitra.ui.theme.AnimatedStateIcon
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
@@ -897,12 +898,14 @@ private fun FieldBriefingHeroCard(
                                 .clickable(onClick = onToggleSpeak),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
-                                contentDescription = if (isSpeaking) strings.stopReading else strings.readAloud,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp),
-                            )
+                            AnimatedStateIcon(targetState = isSpeaking, label = "homeSpeakIcon") { speaking ->
+                                Icon(
+                                    imageVector = if (speaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                                    contentDescription = if (speaking) strings.stopReading else strings.readAloud,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                     Icon(
