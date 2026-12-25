@@ -100,6 +100,9 @@ def _mock_soil(lat=20.46, lon=75.01, lang="mr"):
 
 
 class AssistantTests(unittest.TestCase):
+    def setUp(self):
+        server.AI_RATE_LIMITER.reset()
+
     def test_intent_detection(self):
         farm = {"plots": [{"name": "वाडे केळी", "crop": "banana", "acres": 2.0}], "preferred_crop": "banana"}
         i1 = assistant.detect_intents("माझ्या केळीचा आजचा बाजारभाव आणि नफा सांगा", [], False, farm)

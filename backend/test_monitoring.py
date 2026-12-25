@@ -25,6 +25,7 @@ import weather  # noqa: E402
 class MonitoringTests(unittest.TestCase):
     def tearDown(self):
         circuit_breaker.reset_all()
+        server.AI_RATE_LIMITER.reset()
     def test_record_request_and_prometheus_format(self):
         before = monitoring.get_metrics()["requests_total"]
         monitoring.record_request("GET", "/weather?lang=mr", 200, 12.5)
@@ -246,11 +247,26 @@ class MonitoringTests(unittest.TestCase):
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
         t.start()
         buf = io.StringIO()
+        logged = threading.Event()
+        real_log_event = server.log_event
+
+        def _wrapped_log_event(level, event, **fields):
+            try:
+                real_log_event(level, event, **fields)
+            finally:
+                if event == "http_request":
+                    logged.set()
+
         try:
             with patch.dict(os.environ, {"SHIVAR_LOG_FORMAT": "json"}), \
+                 patch.object(server, "log_event", side_effect=_wrapped_log_event), \
                  contextlib.redirect_stdout(buf):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/health?foo=bar") as r:
                     self.assertEqual(r.status, 200)
+                self.assertTrue(
+                    logged.wait(timeout=2.0),
+                    "timed out waiting for http_request log",
+                )
             lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
             self.assertGreaterEqual(len(lines), 1)
             entry = json.loads(lines[-1])
