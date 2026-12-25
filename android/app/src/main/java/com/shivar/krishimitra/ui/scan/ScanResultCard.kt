@@ -1,5 +1,7 @@
 package com.shivar.krishimitra.ui.scan
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,16 +25,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
@@ -54,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -215,9 +220,9 @@ fun ScanResultCard(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.0f to Color(0xFF0F2318).copy(alpha = 0.34f),
+                                0.0f to colors.obsidian.copy(alpha = 0.34f),
                                 0.45f to Color.Transparent,
-                                1.0f to Color(0xFF0F2318).copy(alpha = 0.88f),
+                                1.0f to colors.obsidian.copy(alpha = 0.88f),
                             ),
                         ),
                     ),
@@ -274,14 +279,14 @@ fun ScanResultCard(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         Icon(
-                            imageVector = if (isSpeakingHere) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                            imageVector = if (isSpeakingHere) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = if (isSpeakingHere) strings.stopReading else strings.readAloud,
-                            tint = if (isSpeakingHere) Color.White else Color(0xFF0F2318),
+                            tint = if (isSpeakingHere) Color.White else colors.onBrightAccent,
                             modifier = Modifier.size(17.dp),
                         )
                         Text(
                             text = if (isSpeakingHere) strings.stopReading else strings.readAloud,
-                            color = if (isSpeakingHere) Color.White else Color(0xFF0F2318),
+                            color = if (isSpeakingHere) Color.White else colors.onBrightAccent,
                             fontFamily = fontFamilyFor(lang),
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
@@ -661,6 +666,104 @@ fun ScanResultCard(
                                             lineHeight = 20.5.sp,
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4b. Grounded Institutional Citations (ICAR / MPKV Rahuri / KVK Jalgaon)
+        if (result.citations.isNotEmpty()) {
+            val ctx = LocalContext.current
+            val refsTitle = when (lang) {
+                AppLanguage.MR -> "अधिकृत कृषी संदर्भ (ICAR / MPKV / KVK)"
+                AppLanguage.HI -> "आधिकारिक कृषि संदर्भ (ICAR / MPKV / KVK)"
+                AppLanguage.EN -> "Official References (ICAR / MPKV / KVK)"
+            }
+            ShivarCard(cornerRadius = ShivarRadius.xl, padding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        MicroSectionLabel(
+                            text = refsTitle,
+                            color = colors.accent,
+                            lang = lang,
+                        )
+                    }
+                    result.citations.forEach { cite ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(ShivarRadius.input))
+                                .clickable(enabled = cite.url.isNotBlank()) {
+                                    runCatching {
+                                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(cite.url)))
+                                    }
+                                },
+                            shape = RoundedCornerShape(ShivarRadius.input),
+                            color = colors.surfaceSubtle,
+                            border = BorderStroke(1.dp, colors.border),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(ShivarRadius.tag))
+                                            .background(colors.accentTint)
+                                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = cite.sourceOrg,
+                                            color = colors.accent,
+                                            fontFamily = LexendFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                        )
+                                    }
+                                    if (cite.url.isNotBlank()) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                            contentDescription = null,
+                                            tint = colors.textMuted,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = cite.title,
+                                    color = colors.text,
+                                    fontFamily = fontFamilyFor(lang),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                )
+                                if (cite.snippet.isNotBlank()) {
+                                    Text(
+                                        text = cite.snippet,
+                                        color = colors.textMuted,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }

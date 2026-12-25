@@ -1,5 +1,7 @@
 package com.shivar.krishimitra.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,12 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -39,54 +45,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shivar.krishimitra.core.auth.LocalOnOpenAccount
+import com.shivar.krishimitra.core.auth.LocalShivarUser
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
+import com.shivar.krishimitra.ui.auth.UserAvatarButton
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
 
-/** Geometric Shivar furrow emblem — Monsoon Emerald rounded square + crisp furrow lines. */
+/** Legacy alias delegating to the unified Dawn Sprout [ShivarLogoMark]. */
 @Composable
 fun ShivarMark(
     modifier: Modifier = Modifier,
-    sizeDp: Int = 28,
+    sizeDp: Int = 34,
 ) {
-    val colors = LocalShivarColors.current
-    Canvas(modifier = modifier.size(sizeDp.dp)) {
-        val w = size.width
-        val h = size.height
-        drawRoundRect(
-            color = colors.accent,
-            cornerRadius = CornerRadius(w * 0.28f, h * 0.28f),
-        )
-        val lower = Path().apply {
-            moveTo(w * 0.25f, h * 0.69f)
-            cubicTo(w * 0.36f, h * 0.59f, w * 0.48f, h * 0.55f, w * 0.75f, h * 0.55f)
-        }
-        drawPath(
-            path = lower,
-            color = Color.White.copy(alpha = 0.6f),
-            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round),
-        )
-        val middle = Path().apply {
-            moveTo(w * 0.25f, h * 0.52f)
-            cubicTo(w * 0.36f, h * 0.42f, w * 0.48f, h * 0.38f, w * 0.75f, h * 0.38f)
-        }
-        drawPath(
-            path = middle,
-            color = Color.White,
-            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round),
-        )
-        val top = Path().apply {
-            moveTo(w * 0.34f, h * 0.34f)
-            cubicTo(w * 0.42f, h * 0.29f, w * 0.52f, h * 0.26f, w * 0.66f, h * 0.26f)
-        }
-        drawPath(
-            path = top,
-            color = Color(0xFFFCD34D),
-            style = Stroke(width = w * 0.068f, cap = StrokeCap.Round),
-        )
-    }
+    ShivarLogoMark(modifier = modifier, sizeDp = sizeDp)
 }
 
 /**
@@ -99,6 +74,7 @@ fun AppHeader(
     modifier: Modifier = Modifier,
     title: String? = null,
     subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
     rightAction: (@Composable () -> Unit)? = null,
     bottomContent: (@Composable () -> Unit)? = null,
 ) {
@@ -122,85 +98,136 @@ fun AppHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.weight(1f),
             ) {
-                ShivarMark()
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(ShivarRadius.pill))
-                        .background(colors.surfaceSubtle)
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = colors.accent,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Text(
-                        text = strings.subtitle,
-                        color = colors.text,
-                        fontFamily = fontFamilyFor(lang),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                if (onBack != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceSubtle)
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = when (lang) {
+                                AppLanguage.MR -> "मागे"
+                                AppLanguage.HI -> "पीछे"
+                                AppLanguage.EN -> "Back"
+                            },
+                            tint = colors.text,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(ShivarRadius.pill))
+                            .background(colors.surfaceSubtle)
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = strings.subtitle,
+                            color = colors.text,
+                            fontFamily = fontFamilyFor(lang),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    ShivarBrandLockup(
+                        lang = lang,
+                        locationText = strings.subtitle,
                     )
                 }
             }
 
             Spacer(modifier = Modifier.size(8.dp))
 
+            val currentUser = LocalShivarUser.current
+            val onOpenAccount = LocalOnOpenAccount.current
+
             Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(ShivarRadius.pill))
-                    .background(colors.surfaceSubtle)
-                    .padding(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppLanguage.entries.forEach { code ->
-                    val active = code == lang
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .widthIn(min = 38.dp)
-                            .then(
-                                if (active) {
-                                    Modifier
-                                        .shadow(
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                        .background(colors.surfaceSubtle)
+                        .padding(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppLanguage.entries.forEach { code ->
+                        val active = code == lang
+                        val pillBg by animateColorAsState(
+                            targetValue = if (active) colors.surface else Color.Transparent,
+                            animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
+                            label = "headerLangPillBg",
+                        )
+                        val pillText by animateColorAsState(
+                            targetValue = if (active) colors.text else colors.textMuted,
+                            animationSpec = tween(180, easing = ShivarMotion.EaseInOut),
+                            label = "headerLangPillText",
+                        )
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .widthIn(min = 38.dp)
+                                .then(
+                                    if (active) {
+                                        Modifier.shadow(
                                             elevation = 2.dp,
                                             shape = RoundedCornerShape(ShivarRadius.pill),
-                                            ambientColor = Color.Black.copy(alpha = 0.08f),
-                                            spotColor = Color.Black.copy(alpha = 0.08f),
+                                            ambientColor = colors.obsidian.copy(alpha = 0.08f),
+                                            spotColor = colors.obsidian.copy(alpha = 0.08f),
                                         )
-                                        .background(colors.surface, RoundedCornerShape(ShivarRadius.pill))
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .clip(RoundedCornerShape(ShivarRadius.pill))
-                            .semantics { selected = active }
-                            .clickable(role = Role.Tab) {
-                                if (!active) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onLangChange(code)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .clip(RoundedCornerShape(ShivarRadius.pill))
+                                .background(pillBg, RoundedCornerShape(ShivarRadius.pill))
+                                .semantics { selected = active }
+                                .clickable(role = Role.Tab) {
+                                    if (!active) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onLangChange(code)
+                                    }
                                 }
-                            }
-                            .padding(horizontal = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = code.compactLabel,
-                            color = if (active) colors.text else colors.textMuted,
-                            fontFamily = fontFamilyFor(code),
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 11.5.sp,
-                            maxLines = 1,
-                        )
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = code.compactLabel,
+                                color = pillText,
+                                fontFamily = fontFamilyFor(code),
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
+                }
+
+                if (currentUser != null && onOpenAccount != null) {
+                    UserAvatarButton(
+                        user = currentUser,
+                        onClick = onOpenAccount,
+                        size = 34.dp,
+                    )
                 }
             }
         }
@@ -214,6 +241,7 @@ fun AppHeader(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     if (title != null) {
+                        val isLargeFont = LocalDensity.current.fontScale > 1.35f
                         Text(
                             text = title,
                             modifier = Modifier.fillMaxWidth(),
@@ -223,7 +251,7 @@ fun AppHeader(
                             fontSize = 27.sp,
                             lineHeight = 33.sp,
                             letterSpacing = if (lang == AppLanguage.EN) (-0.6).sp else 0.sp,
-                            maxLines = 2,
+                            maxLines = if (isLargeFont) 3 else 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

@@ -8,7 +8,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +34,9 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DocumentScanner
@@ -40,8 +44,12 @@ import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -72,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.shivar.krishimitra.core.auth.LocalShivarUser
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
 import com.shivar.krishimitra.core.tts.LocalShivarTts
@@ -92,12 +101,15 @@ import com.shivar.krishimitra.ui.components.PriceRangeBar
 import com.shivar.krishimitra.ui.components.SectionHeader
 import com.shivar.krishimitra.ui.components.ShivarCard
 import com.shivar.krishimitra.ui.components.StatusPill
+import com.shivar.krishimitra.ui.knowledge.AskAgronomistSheet
 import com.shivar.krishimitra.ui.navigation.ShivarTab
+import com.shivar.krishimitra.ui.theme.AnimatedStateIcon
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.ShivarSpace
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.shivarPressScale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -122,6 +134,8 @@ fun HomeScreen(
     onLangChange: (AppLanguage) -> Unit,
     onNavigateTab: (ShivarTab) -> Unit,
     onSelectMarketCrop: (CropType) -> Unit,
+    onOpenAssistant: (launchCamera: Boolean) -> Unit = { _ -> },
+    onOpenSchemes: (initialTab: Int, schemeId: String?) -> Unit = { _, _ -> },
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
@@ -135,6 +149,18 @@ fun HomeScreen(
     var mandiByCrop by remember { mutableStateOf<Map<CropType, MandiResponse>>(emptyMap()) }
     var mandiLoading by remember { mutableStateOf(true) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var showAskSheet by remember { mutableStateOf(false) }
+    var askSheetInitialTab by remember { mutableStateOf(0) }
+
+    val knowledgePack by remember(repo, lang) {
+        repo.observeKnowledgePack(lang)
+    }.collectAsState(initial = emptyList())
+    val schemes by remember(repo, lang) {
+        repo.observeSchemes(lang)
+    }.collectAsState(initial = emptyList())
+    val soilRainfall by remember(repo, lang) {
+        repo.observeSoilRainfall(lang)
+    }.collectAsState(initial = null)
 
     val plots by remember(repo) { repo.observePlots() }.collectAsState(initial = emptyList())
     val activePlot = plots.firstOrNull()
@@ -157,6 +183,9 @@ fun HomeScreen(
         val mandiJobs = CropType.entries.map { crop ->
             async { crop to repo.getMandi(crop, SortMode.DISTANCE, forceRefresh = forceRefresh) }
         }
+        val knowledgeJob = async { repo.syncKnowledgePack(lang, forceRefresh = forceRefresh) }
+        val schemesJob = async { repo.syncSchemes(lang, forceRefresh = forceRefresh) }
+        val soilJob = async { repo.syncSoilRainfall(lang, forceRefresh = forceRefresh) }
 
         val wRes = weatherJob.await()
         wRes.getOrNull()?.let { weatherResponse = it }
@@ -166,6 +195,9 @@ fun HomeScreen(
         mandiJobs.awaitAll().forEach { (crop, res) ->
             res.getOrNull()?.let { nextMandi[crop] = it }
         }
+        knowledgeJob.await()
+        schemesJob.await()
+        soilJob.await()
         mandiByCrop = nextMandi
         mandiLoading = false
         isRefreshing = false
@@ -178,11 +210,21 @@ fun HomeScreen(
         loadAll(forceRefresh = false)
     }
 
+    val currentUser = LocalShivarUser.current
     val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val greeting = when {
+    val baseGreeting = when {
         hour < 12 -> strings.greetingMorning
         hour < 17 -> strings.greetingAfternoon
         else -> strings.greetingEvening
+    }
+    val greeting = if (currentUser != null && currentUser.firstName.isNotBlank()) {
+        when (lang) {
+            AppLanguage.MR -> "नमस्कार, ${currentUser.firstName}"
+            AppLanguage.HI -> "नमस्ते, ${currentUser.firstName}"
+            AppLanguage.EN -> "$baseGreeting, ${currentUser.firstName}"
+        }
+    } else {
+        baseGreeting
     }
     val dateLine = remember(lang) {
         val fmt = SimpleDateFormat("EEEE, d MMMM", lang.locale)
@@ -275,16 +317,24 @@ fun HomeScreen(
                     }
                 }
 
-                // 2. Quick Actions Row: Primary Monsoon Emerald Scan + Secondary Active Plot Snapshot
+                // 2. Unified Flagship KrishiMitra AI Companion Hero Card + Active Plot Snapshot
                 item(key = "quick_actions") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ScanQuickActionCard(
+                        KrishiMitraHeroCard(
                             lang = lang,
-                            title = strings.homeScanTitle,
-                            subtitle = strings.homeScanSub,
-                            onClick = {
+                            offlineGuidesCount = knowledgePack.size,
+                            onAskClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onNavigateTab(ShivarTab.SCAN)
+                                onOpenAssistant(false)
+                            },
+                            onScanPhotoClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenAssistant(true)
+                            },
+                            onGuidesClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                askSheetInitialTab = 1
+                                showAskSheet = true
                             },
                         )
 
@@ -345,7 +395,345 @@ fun HomeScreen(
                         }
                     }
                 }
+
+                // 4. Dedicated Govt Schemes & Jalgaon Soil/Rainfall Section
+                item(key = "schemes_soil_section") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(
+                            title = when (lang) {
+                                AppLanguage.MR -> "शासकीय योजना व जळगाव माती"
+                                AppLanguage.HI -> "सरकारी योजनाएं व मिट्टी"
+                                AppLanguage.EN -> "Govt Schemes & Soil"
+                            },
+                            lang = lang,
+                            actionLabel = strings.seeAll,
+                            onActionClick = { onOpenSchemes(0, null) },
+                        )
+
+                        if (schemes.isNotEmpty()) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(end = 4.dp, top = 2.dp, bottom = 2.dp),
+                            ) {
+                                items(schemes.take(5), key = { it.id }) { scheme ->
+                                    ShivarCard(
+                                        cornerRadius = ShivarRadius.xl,
+                                        padding = 14.dp,
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onOpenSchemes(0, scheme.id)
+                                        },
+                                        modifier = Modifier.width(228.dp),
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(ShivarRadius.pill))
+                                                        .background(colors.accentTint)
+                                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                                ) {
+                                                    Text(
+                                                        text = scheme.benefitBadge,
+                                                        color = colors.accent,
+                                                        fontFamily = fontFamilyFor(lang),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 11.sp,
+                                                        style = TextStyle(fontFeatureSettings = "tnum"),
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = scheme.name,
+                                                color = colors.text,
+                                                fontFamily = fontFamilyFor(lang),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 14.sp,
+                                                lineHeight = 19.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = scheme.deadline,
+                                                color = colors.textMuted,
+                                                fontFamily = fontFamilyFor(lang),
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Chalisgaon Soil & Rainfall Summary Entry Card
+                        ShivarCard(
+                            cornerRadius = ShivarRadius.xl,
+                            padding = 15.dp,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenSchemes(1, null)
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(ShivarRadius.input))
+                                        .background(colors.obsidian),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Layers,
+                                        contentDescription = null,
+                                        tint = colors.dockActiveDot,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = when (lang) {
+                                            AppLanguage.MR -> "चाळीसगाव माती व पाऊस प्रोफाइल"
+                                            AppLanguage.HI -> "चालीसगांव मिट्टी व वर्षा प्रोफ़ाइल"
+                                            AppLanguage.EN -> "Chalisgaon Soil & Rainfall"
+                                        },
+                                        color = colors.text,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                    )
+                                    val subText = soilRainfall?.let { sr ->
+                                        val mText = sr.soilMoisturePct?.let { "${it.roundToInt()}%" } ?: "—"
+                                        "pH ${sr.soil.phRange} · ${sr.rain30dMm.roundToInt()} mm (30d) · $mText"
+                                    } ?: when (lang) {
+                                        AppLanguage.MR -> "काळी कसदार माती · pH 7.4–8.2 · IMD"
+                                        AppLanguage.HI -> "काली मिट्टी · pH 7.4–8.2 · IMD"
+                                        AppLanguage.EN -> "Black Vertisol · pH 7.4–8.2 · IMD"
+                                    }
+                                    Text(
+                                        text = subText,
+                                        color = colors.textMuted,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontSize = 12.sp,
+                                        style = TextStyle(fontFeatureSettings = "tnum"),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountBalance,
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    if (showAskSheet) {
+        AskAgronomistSheet(
+            repo = repo,
+            lang = lang,
+            initialTab = askSheetInitialTab,
+            onDismiss = { showAskSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun KrishiMitraHeroCard(
+    lang: AppLanguage,
+    offlineGuidesCount: Int,
+    onAskClick: () -> Unit,
+    onScanPhotoClick: () -> Unit,
+    onGuidesClick: () -> Unit,
+) {
+    val colors = LocalShivarColors.current
+    val title = when (lang) {
+        AppLanguage.MR -> "कृषी मित्र AI सल्लागार"
+        AppLanguage.HI -> "कृषि मित्र AI सलाहकार"
+        AppLanguage.EN -> "KrishiMitra AI Companion"
+    }
+    val sub = when (lang) {
+        AppLanguage.MR -> "रोग तपासणी · बाजारभाव · हवामान · योजना · तुमचे प्लॉट्स — एकाच ठिकाणी"
+        AppLanguage.HI -> "रोग जांच · मंडी भाव · मौसम · योजनाएं · आपके प्लॉट — एक ही जगह"
+        AppLanguage.EN -> "Plant diagnosis · Live rates · Weather · Schemes · Your plots"
+    }
+    val askLabel = when (lang) {
+        AppLanguage.MR -> "विचारा / बोला"
+        AppLanguage.HI -> "पूछें / बोलें"
+        AppLanguage.EN -> "Ask / Voice"
+    }
+    val scanLabel = when (lang) {
+        AppLanguage.MR -> "फोटो तपासा"
+        AppLanguage.HI -> "फोटो जांचें"
+        AppLanguage.EN -> "Scan Photo"
+    }
+    val guidesLabel = when (lang) {
+        AppLanguage.MR -> if (offlineGuidesCount > 0) "मार्गदर्शिका ($offlineGuidesCount)" else "मार्गदर्शिका"
+        AppLanguage.HI -> if (offlineGuidesCount > 0) "गाइड ($offlineGuidesCount)" else "गाइड"
+        AppLanguage.EN -> if (offlineGuidesCount > 0) "Guides ($offlineGuidesCount)" else "Guides"
+    }
+
+    val interaction = remember { MutableInteractionSource() }
+    val heroShape = RoundedCornerShape(ShivarRadius.hero)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shivarPressScale(enabled = true, interactionSource = interaction)
+            .shadow(
+                elevation = 4.dp,
+                shape = heroShape,
+                ambientColor = colors.obsidian.copy(alpha = 0.16f),
+                spotColor = colors.obsidian.copy(alpha = 0.16f),
+            )
+            .clip(heroShape)
+            .background(colors.obsidian)
+            .border(1.dp, colors.obsidianBorder, heroShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onAskClick,
+            )
+            .padding(16.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.brightAccent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = colors.onBrightAccent,
+                        modifier = Modifier.size(25.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = title,
+                        color = colors.obsidianText,
+                        fontFamily = fontFamilyFor(lang),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.5.sp,
+                        lineHeight = 22.sp,
+                    )
+                    Text(
+                        text = sub,
+                        color = colors.obsidianMuted,
+                        fontFamily = fontFamilyFor(lang),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 2,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = colors.brightAccent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HeroActionChip(
+                    icon = Icons.Rounded.AutoAwesome,
+                    label = askLabel,
+                    lang = lang,
+                    isPrimary = true,
+                    onClick = onAskClick,
+                    modifier = Modifier.weight(1f),
+                )
+                HeroActionChip(
+                    icon = Icons.Rounded.CameraAlt,
+                    label = scanLabel,
+                    lang = lang,
+                    isPrimary = false,
+                    onClick = onScanPhotoClick,
+                    modifier = Modifier.weight(1f),
+                )
+                HeroActionChip(
+                    icon = Icons.AutoMirrored.Rounded.MenuBook,
+                    label = guidesLabel,
+                    lang = lang,
+                    isPrimary = false,
+                    onClick = onGuidesClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroActionChip(
+    icon: ImageVector,
+    label: String,
+    lang: AppLanguage,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalShivarColors.current
+    Surface(
+        modifier = modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(ShivarRadius.pill))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(ShivarRadius.pill),
+        color = if (isPrimary) colors.brightAccent else Color.White.copy(alpha = 0.12f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isPrimary) colors.onBrightAccent else Color.White,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = label,
+                color = if (isPrimary) colors.onBrightAccent else Color.White,
+                fontFamily = fontFamilyFor(lang),
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -418,17 +806,13 @@ private fun FieldBriefingHeroCard(
     val shape = RoundedCornerShape(ShivarRadius.hero)
 
     val gradient = Brush.verticalGradient(
-        colors = if (colors.isDark) {
-            listOf(colors.obsidianSoft, colors.obsidian)
-        } else {
-            listOf(Color(0xFF143523), colors.obsidian)
-        },
+        colors = listOf(colors.obsidianSoft, colors.obsidian),
     )
 
     val (sprayDotColor, sprayPillBg, sprayPillTextColor) = when (today?.sprayStatus) {
         "rain" -> Triple(Color(0xFFF87171), Color(0x33DC2626), Color(0xFFFECACA))
         "wind" -> Triple(Color(0xFFFBBF24), Color(0x33D97706), Color(0xFFFDE68A))
-        else -> Triple(Color(0xFF4ADE80), Color(0x2E22C55E), Color(0xFFDCFCE7))
+        else -> Triple(colors.brightAccent, Color(0x2E9FE870), Color(0xFFECFCE2))
     }
 
     Surface(
@@ -514,12 +898,14 @@ private fun FieldBriefingHeroCard(
                                 .clickable(onClick = onToggleSpeak),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
-                                contentDescription = if (isSpeaking) strings.stopReading else strings.readAloud,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp),
-                            )
+                            AnimatedStateIcon(targetState = isSpeaking, label = "homeSpeakIcon") { speaking ->
+                                Icon(
+                                    imageVector = if (speaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = if (speaking) strings.stopReading else strings.readAloud,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                     Icon(

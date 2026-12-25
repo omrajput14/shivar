@@ -92,6 +92,7 @@ data class MandiRecord(
     @SerialName("distance_km") val distanceKm: Double? = null,
     val lat: Double? = null,
     val lon: Double? = null,
+    val sparkline: List<Double> = emptyList(),
 ) {
     fun localizedMarket(lang: AppLanguage): String = when (lang) {
         AppLanguage.MR -> marketMr.ifBlank { marketEn.ifBlank { market } }
@@ -123,6 +124,43 @@ data class MandiResponse(
     val error: Boolean = false,
     val notes: List<String> = emptyList(),
     val records: List<MandiRecord> = emptyList(),
+)
+
+@Serializable
+data class MandiHistoryPoint(
+    val date: String = "",
+    val label: String = "",
+    val min: Double = 0.0,
+    val modal: Double = 0.0,
+    val max: Double = 0.0,
+    val arrival: Double? = null,
+)
+
+@Serializable
+data class MandiHistoryResponse(
+    val crop: String = "banana",
+    val market: String = "",
+    val state: String = "",
+    val variety: String = "",
+    val days: Int = 30,
+    val points: List<MandiHistoryPoint> = emptyList(),
+    @SerialName("min_modal") val minModal: Double? = null,
+    @SerialName("max_modal") val maxModal: Double? = null,
+    @SerialName("avg_modal") val avgModal: Double? = null,
+    @SerialName("change_pct") val changePct: Double? = null,
+)
+
+data class PriceAlert(
+    val id: String,
+    val crop: CropType,
+    val marketEn: String,
+    val marketDisplay: String,
+    val state: String,
+    val targetModalInr: Double,
+    val enabled: Boolean,
+    val createdAt: Long,
+    val lastTriggeredAt: Long? = null,
+    val lastTriggeredPrice: Double? = null,
 )
 
 @Serializable
@@ -159,6 +197,18 @@ data class WeatherResponse(
 )
 
 @Serializable
+data class SourceCitation(
+    @SerialName("doc_id") val docId: String = "",
+    @SerialName("source_org") val sourceOrg: String = "",
+    @SerialName("source_title") val sourceTitle: String = "",
+    val title: String = "",
+    val crop: String = "",
+    val topic: String = "",
+    val snippet: String = "",
+    val url: String = "",
+)
+
+@Serializable
 data class PlantScanResult(
     @SerialName("crop_name") val cropName: String = "",
     @SerialName("plant_health") val plantHealth: String = "Mild Issue",
@@ -172,6 +222,7 @@ data class PlantScanResult(
     @SerialName("fertilizer_advice") val fertilizerAdvice: String = "",
     @SerialName("treatment_steps") val treatmentSteps: List<String> = emptyList(),
     @SerialName("safety_note") val safetyNote: String = "",
+    val citations: List<SourceCitation> = emptyList(),
 ) {
     val isHealthy: Boolean get() = plantHealth.equals("Healthy", ignoreCase = true)
     val isSerious: Boolean get() = plantHealth.equals("Serious Issue", ignoreCase = true)
@@ -188,6 +239,107 @@ data class PlantScanResult(
 data class ApiErrorPayload(
     val error: String = "scan_error",
     val message: String = "",
+)
+
+@Serializable
+data class AskAgronomistResponse(
+    val question: String = "",
+    val crop: String? = null,
+    val lang: String = "mr",
+    val answer: String = "",
+    @SerialName("action_steps") val actionSteps: List<String> = emptyList(),
+    @SerialName("safety_note") val safetyNote: String = "",
+    val citations: List<SourceCitation> = emptyList(),
+    @SerialName("retrieval_mode") val retrievalMode: String = "hybrid",
+)
+
+@Serializable
+data class KnowledgeArticle(
+    val id: String = "",
+    val crop: String = "banana",
+    val topic: String = "",
+    @SerialName("source_org") val sourceOrg: String = "",
+    @SerialName("source_title") val sourceTitle: String = "",
+    val title: String = "",
+    val summary: String = "",
+    val actions: List<String> = emptyList(),
+    @SerialName("dosage_note") val dosageNote: String = "",
+    val tags: List<String> = emptyList(),
+    val url: String = "",
+)
+
+@Serializable
+data class KnowledgePackResponse(
+    val version: String = "1.0",
+    @SerialName("corpus_hash") val corpusHash: String = "",
+    val count: Int = 0,
+    val articles: List<KnowledgeArticle> = emptyList(),
+)
+
+@Serializable
+data class GovtScheme(
+    val id: String = "",
+    val category: String = "income",
+    val level: String = "Maharashtra",
+    val name: String = "",
+    @SerialName("benefit_badge") val benefitBadge: String = "",
+    val deadline: String = "",
+    val summary: String = "",
+    val eligibility: List<String> = emptyList(),
+    val documents: List<String> = emptyList(),
+    @SerialName("apply_steps") val applySteps: List<String> = emptyList(),
+    @SerialName("portal_url") val portalUrl: String = "",
+    val helpline: String = "",
+    val tags: List<String> = emptyList(),
+)
+
+@Serializable
+data class SchemesResponse(
+    val version: String = "1.0",
+    val count: Int = 0,
+    val schemes: List<GovtScheme> = emptyList(),
+)
+
+@Serializable
+data class MonthlyRainfallPoint(
+    val month: Int = 1,
+    val label: String = "",
+    @SerialName("normal_mm") val normalMm: Double = 0.0,
+    val season: String = "rabi",
+)
+
+@Serializable
+data class SoilNutrientStatus(
+    val nutrient: String = "",
+    val level: String = "",
+    val status: String = "medium",
+)
+
+@Serializable
+data class SoilProfile(
+    val region: String = "",
+    @SerialName("soil_type") val soilType: String = "",
+    @SerialName("ph_range") val phRange: String = "",
+    val source: String = "",
+    @SerialName("portal_url") val portalUrl: String = "",
+    val nutrients: List<SoilNutrientStatus> = emptyList(),
+    val tips: List<String> = emptyList(),
+)
+
+@Serializable
+data class SoilRainfallResponse(
+    val region: String = "",
+    @SerialName("rain_30d_mm") val rain30dMm: Double = 0.0,
+    @SerialName("annual_normal_mm") val annualNormalMm: Double = 680.0,
+    @SerialName("soil_moisture_pct") val soilMoisturePct: Double? = null,
+    @SerialName("soil_temp_c") val soilTempC: Double? = null,
+    @SerialName("moisture_status") val moistureStatus: String = "optimal",
+    @SerialName("field_advisory") val fieldAdvisory: String = "",
+    @SerialName("current_month") val currentMonth: Int = 1,
+    val soil: SoilProfile = SoilProfile(),
+    @SerialName("monthly_normals") val monthlyNormals: List<MonthlyRainfallPoint> = emptyList(),
+    val cached: Boolean = false,
+    val offline: Boolean = false,
 )
 
 @Serializable
@@ -276,3 +428,88 @@ fun formatCompactInr(amount: Double): String {
 
 fun normalizeQuery(s: String?): String =
     (s ?: "").lowercase().replace(Regex("[ंँ़\\s\\-]"), "")
+
+@Serializable
+data class ChatHistoryTurn(
+    val role: String,
+    val text: String,
+)
+
+@Serializable
+data class FarmPlotContext(
+    val name: String,
+    val crop: String,
+    val acres: Double,
+    @SerialName("days_since_sowing") val daysSinceSowing: Int,
+    @SerialName("spent_inr") val spentInr: Double,
+    @SerialName("revenue_inr") val revenueInr: Double,
+    @SerialName("sold_qtl") val soldQtl: Double,
+    @SerialName("pending_tasks") val pendingTasks: List<String> = emptyList(),
+)
+
+@Serializable
+data class FarmContextPayload(
+    val plots: List<FarmPlotContext> = emptyList(),
+    @SerialName("preferred_crop") val preferredCrop: String? = null,
+)
+
+@Serializable
+data class ChatPlantAssessment(
+    @SerialName("crop_name") val cropName: String = "",
+    @SerialName("plant_health") val plantHealth: String = "Mild Issue",
+    @SerialName("confidence_pct") val confidencePct: Int = 75,
+    @SerialName("confidence_level") val confidenceLevel: String = "Medium",
+    @SerialName("uncertainty_note") val uncertaintyNote: String = "",
+    val diagnosis: String = "",
+    @SerialName("why_it_happened") val whyItHappened: String = "",
+    @SerialName("water_advice") val waterAdvice: String = "",
+    @SerialName("fertilizer_advice") val fertilizerAdvice: String = "",
+)
+
+@Serializable
+data class ChatLiveCard(
+    val kind: String,
+    val title: String,
+    val value: String,
+    val subtitle: String = "",
+    val tone: String = "neutral",
+)
+
+@Serializable
+data class ChatSuggestedAction(
+    val type: String,
+    val label: String,
+    val crop: String = "",
+    @SerialName("task_title") val taskTitle: String = "",
+    @SerialName("days_offset") val daysOffset: Int = 1,
+    @SerialName("is_spray") val isSpray: Boolean = false,
+    @SerialName("scheme_id") val schemeId: String = "",
+    val url: String = "",
+)
+
+@Serializable
+data class ChatAssistantResponse(
+    val message: String = "",
+    val lang: String = "mr",
+    val answer: String = "",
+    @SerialName("action_steps") val actionSteps: List<String> = emptyList(),
+    @SerialName("safety_note") val safetyNote: String = "",
+    @SerialName("plant_assessment") val plantAssessment: ChatPlantAssessment? = null,
+    @SerialName("live_cards") val liveCards: List<ChatLiveCard> = emptyList(),
+    @SerialName("suggested_actions") val suggestedActions: List<ChatSuggestedAction> = emptyList(),
+    @SerialName("follow_up_chips") val followUpChips: List<String> = emptyList(),
+    val citations: List<SourceCitation> = emptyList(),
+    @SerialName("used_sources") val usedSources: List<String> = emptyList(),
+    @SerialName("retrieval_mode") val retrievalMode: String = "lexical",
+)
+
+data class ChatMessage(
+    val id: String,
+    val createdAt: Long,
+    val role: String,
+    val text: String,
+    val imagePath: String? = null,
+    val lang: String = "mr",
+    val response: ChatAssistantResponse? = null,
+    val offlineFallback: Boolean = false,
+)

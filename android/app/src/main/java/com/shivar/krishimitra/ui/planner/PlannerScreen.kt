@@ -3,6 +3,12 @@ package com.shivar.krishimitra.ui.planner
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,21 +37,22 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Umbrella
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -66,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -103,10 +111,14 @@ import com.shivar.krishimitra.ui.components.ShivarHeroCard
 import com.shivar.krishimitra.ui.components.StatusPill
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
+import com.shivar.krishimitra.ui.theme.ShivarMotion
 import com.shivar.krishimitra.ui.theme.ShivarRadius
 import com.shivar.krishimitra.ui.theme.ShivarSpace
 import com.shivar.krishimitra.ui.theme.fontFamilyFor
+import com.shivar.krishimitra.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -478,7 +490,8 @@ fun PlannerScreen(
                                             fontFamily = fontFamilyFor(lang),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
-                                            maxLines = 1,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -512,8 +525,145 @@ fun PlannerScreen(
                                             fontFamily = fontFamilyFor(lang),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
-                                            maxLines = 1,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (diaryRows.isNotEmpty()) {
+                            item(key = "diary-exports") {
+                                var exporting by remember { mutableStateOf(false) }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(ShivarRadius.input))
+                                            .clickable(enabled = !exporting) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                exporting = true
+                                                scope.launch {
+                                                    runCatching {
+                                                        val file = withContext(Dispatchers.IO) {
+                                                            PlannerExporter.exportDiaryCsv(
+                                                                context = context,
+                                                                plot = activePlot,
+                                                                logs = logs,
+                                                                sales = sales,
+                                                                lang = lang,
+                                                                liveModalRate = liveRates[activePlot.crop],
+                                                            )
+                                                        }
+                                                        PlannerExporter.shareExportFile(
+                                                            context = context,
+                                                            file = file,
+                                                            mimeType = "text/csv",
+                                                            chooserTitle = LocalizedText(
+                                                                "CSV शेअर करा",
+                                                                "CSV शेयर करें",
+                                                                "Share CSV Ledger",
+                                                            ).get(lang),
+                                                        )
+                                                    }
+                                                    exporting = false
+                                                }
+                                            },
+                                        shape = RoundedCornerShape(ShivarRadius.input),
+                                        color = colors.surface,
+                                        border = BorderStroke(1.dp, colors.border),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .heightIn(min = 42.dp)
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Download,
+                                                contentDescription = null,
+                                                tint = colors.text,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = LocalizedText("CSV काढा", "CSV निर्यात", "Export CSV").get(lang),
+                                                color = colors.text,
+                                                fontFamily = fontFamilyFor(lang),
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 12.5.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(ShivarRadius.input))
+                                            .clickable(enabled = !exporting) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                exporting = true
+                                                scope.launch {
+                                                    runCatching {
+                                                        val file = withContext(Dispatchers.IO) {
+                                                            PlannerExporter.exportDiaryPdf(
+                                                                context = context,
+                                                                plot = activePlot,
+                                                                logs = logs,
+                                                                sales = sales,
+                                                                lang = lang,
+                                                                liveModalRate = liveRates[activePlot.crop],
+                                                            )
+                                                        }
+                                                        PlannerExporter.shareExportFile(
+                                                            context = context,
+                                                            file = file,
+                                                            mimeType = "application/pdf",
+                                                            chooserTitle = LocalizedText(
+                                                                "PDF शेअर करा",
+                                                                "PDF शेयर करें",
+                                                                "Share PDF Ledger",
+                                                            ).get(lang),
+                                                        )
+                                                    }
+                                                    exporting = false
+                                                }
+                                            },
+                                        shape = RoundedCornerShape(ShivarRadius.input),
+                                        color = colors.surface,
+                                        border = BorderStroke(1.dp, colors.border),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .heightIn(min = 42.dp)
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.PictureAsPdf,
+                                                contentDescription = null,
+                                                tint = colors.accent,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = LocalizedText("PDF काढा", "PDF निर्यात", "Export PDF").get(lang),
+                                                color = colors.text,
+                                                fontFamily = fontFamilyFor(lang),
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 12.5.sp,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1173,7 +1323,7 @@ private fun PlotFlightTrackerHero(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        imageVector = if (profitPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
+                        imageVector = if (profitPositive) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown,
                         contentDescription = null,
                         tint = if (profitPositive) colors.dockActiveDot else Color(0xFFFCA5A5),
                         modifier = Modifier.size(13.dp),
@@ -1265,7 +1415,7 @@ private fun PlotFlightTrackerHero(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = null,
                         tint = colors.obsidianText,
                         modifier = Modifier.size(16.dp),
@@ -1395,7 +1545,7 @@ private fun PlannerSubTabBar(
                     fontFamily = fontFamilyFor(lang),
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 12.5.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1491,15 +1641,32 @@ private fun StageCard(
                 )
             }
 
+            val stageReducedMotion = rememberReducedMotion()
+            val stageChevronRot by animateFloatAsState(
+                targetValue = if (isExpanded) 180f else 0f,
+                animationSpec = tween(
+                    durationMillis = if (stageReducedMotion) 0 else 200,
+                    easing = ShivarMotion.EaseOut,
+                ),
+                label = "stageChevronRot",
+            )
             Icon(
-                imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                imageVector = Icons.Rounded.ExpandMore,
                 contentDescription = null,
                 tint = colors.textMuted,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = stageChevronRot },
             )
         }
 
-        AnimatedVisibility(visible = isExpanded) {
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = expandVertically(tween(ShivarMotion.MediumMs, easing = ShivarMotion.EaseOut)) +
+                fadeIn(tween(180, easing = ShivarMotion.EaseOut)),
+            exit = shrinkVertically(tween(ShivarMotion.ExitMs, easing = ShivarMotion.EaseOut)) +
+                fadeOut(tween(140, easing = ShivarMotion.EaseOut)),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1899,7 +2066,7 @@ private fun logKindIcon(kind: LogKind): ImageVector = when (kind) {
     LogKind.FERTILIZER -> Icons.Rounded.Science
     LogKind.SPRAY -> Icons.Rounded.BugReport
     LogKind.LABOR -> Icons.Rounded.People
-    LogKind.OTHER -> Icons.Rounded.ReceiptLong
+    LogKind.OTHER -> Icons.AutoMirrored.Rounded.ReceiptLong
 }
 
 private fun nearestModalRate(records: List<MandiRecord>): Double? {

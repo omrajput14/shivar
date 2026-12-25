@@ -24,9 +24,22 @@ class FarmSyncWorker(
         if (repo.getWeather(lang, forceRefresh = true).isSuccess) {
             anySuccess = true
         }
+        if (repo.syncKnowledgePack(lang, forceRefresh = false).isSuccess) {
+            anySuccess = true
+        }
+        if (repo.syncSchemes(lang, forceRefresh = false).isSuccess) {
+            anySuccess = true
+        }
+        if (repo.syncSoilRainfall(lang, forceRefresh = false).isSuccess) {
+            anySuccess = true
+        }
         CropType.entries.forEach { crop ->
-            if (repo.getMandi(crop, SortMode.PRICE, forceRefresh = true).isSuccess) {
+            val result = repo.getMandi(crop, SortMode.PRICE, forceRefresh = true)
+            if (result.isSuccess) {
                 anySuccess = true
+                result.getOrNull()?.records?.let { records ->
+                    repo.checkAndNotifyPriceAlerts(crop, records, lang)
+                }
             }
         }
         return if (anySuccess) Result.success() else Result.retry()

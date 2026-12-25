@@ -39,6 +39,7 @@ EXPECTED_KEYS = {
     "fertilizer_advice",
     "treatment_steps",
     "safety_note",
+    "citations",
 }
 
 
@@ -118,6 +119,9 @@ class ScanEndpointTests(unittest.TestCase):
         cls.httpd.shutdown()
         cls.httpd.server_close()
 
+    def setUp(self):
+        server.AI_RATE_LIMITER.reset()
+
     def _request(self, method: str, path: str, body: bytes | None = None, headers: dict | None = None):
         req = urllib.request.Request(
             self.base_url + path,
@@ -141,7 +145,8 @@ class ScanEndpointTests(unittest.TestCase):
     def test_health_and_cors_options(self):
         status, headers, data = self._request("GET", "/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data, {"status": "ok"})
+        self.assertEqual(data.get("status"), "ok")
+        self.assertEqual(data.get("service"), "shivar-krishimitra")
         self.assertEqual(headers.get("Access-Control-Allow-Origin"), "*")
 
         status, headers, _ = self._request("OPTIONS", "/api/scan")

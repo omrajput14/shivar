@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbCloudy
@@ -77,6 +77,7 @@ import com.shivar.krishimitra.data.model.WeatherResponse
 import com.shivar.krishimitra.data.repository.ShivarRepository
 import com.shivar.krishimitra.ui.components.AppHeader
 import com.shivar.krishimitra.ui.components.ShivarCard
+import com.shivar.krishimitra.ui.theme.AnimatedStateIcon
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
 import com.shivar.krishimitra.ui.theme.LocalShivarColors
 import com.shivar.krishimitra.ui.theme.ShivarRadius
@@ -343,11 +344,12 @@ private fun WeatherHeroCard(
     val isWindy = today.sprayStatus == "wind"
     val isHot = today.tempMax >= 37.0
 
+    val colors = LocalShivarColors.current
     // Gradient adapts to today's spray status & atmospheric condition
     val gradientColors = when {
         isRainy -> listOf(Color(0xFF1E293B), Color(0xFF284252)) // Deep Slate-Pine
         isWindy || isHot -> listOf(Color(0xFF5C280D), Color(0xFF92400E)) // Warm Amber-Pine
-        else -> listOf(Color(0xFF0F2318), Color(0xFF14532D)) // Deep Pine-Emerald
+        else -> listOf(colors.obsidian, colors.obsidianSoft)
     }
 
     val conditionLabel = when {
@@ -365,7 +367,7 @@ private fun WeatherHeroCard(
     }
 
     val verdictDotColor = when {
-        today.isSpraySafe -> Color(0xFF4ADE80)
+        today.isSpraySafe -> colors.brightAccent
         isRainy -> Color(0xFF60A5FA)
         else -> Color(0xFFFBBF24)
     }
@@ -422,12 +424,14 @@ private fun WeatherHeroCard(
                         .clickable(onClick = onToggleSpeech),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
-                        contentDescription = if (isSpeaking) strings.stopReading else strings.readAloud,
-                        tint = if (isSpeaking) Color.White else Color(0xFF0F2318),
-                        modifier = Modifier.size(20.dp),
-                    )
+                    AnimatedStateIcon(targetState = isSpeaking, label = "weatherSpeakIcon") { speaking ->
+                        Icon(
+                            imageVector = if (speaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = if (speaking) strings.stopReading else strings.readAloud,
+                            tint = if (speaking) Color.White else colors.onBrightAccent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 

@@ -87,6 +87,8 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
+import com.shivar.krishimitra.core.voice.VoiceMicButton
+import com.shivar.krishimitra.core.voice.rememberVoiceInputLauncher
 import com.shivar.krishimitra.data.model.SavedScan
 import com.shivar.krishimitra.data.remote.ShivarApiException
 import com.shivar.krishimitra.data.repository.ShivarRepository
@@ -378,6 +380,16 @@ fun ScanScreen(
 
                 // 2. Farmer Note Input + Quick-fill Context Chips
                 item(key = "note_input") {
+                    val startVoiceNote = rememberVoiceInputLauncher(
+                        lang = lang,
+                        prompt = strings.scanNotePlaceholder,
+                    ) { spoken ->
+                        note = if (note.isBlank()) {
+                            spoken.take(500)
+                        } else {
+                            "$note, $spoken".take(500)
+                        }
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = note,
@@ -402,15 +414,29 @@ fun ScanScreen(
                                 )
                             },
                             trailingIcon = {
-                                if (note.isNotEmpty()) {
-                                    IconButton(onClick = { note = "" }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = null,
-                                            tint = colors.textMuted,
-                                            modifier = Modifier.size(18.dp),
-                                        )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                ) {
+                                    if (note.isNotEmpty()) {
+                                        IconButton(onClick = { note = "" }) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = null,
+                                                tint = colors.textMuted,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
                                     }
+                                    VoiceMicButton(
+                                        onClick = startVoiceNote,
+                                        contentDescription = when (lang) {
+                                            AppLanguage.MR -> "बोलून टीप लिहा"
+                                            AppLanguage.HI -> "बोलकर नोट लिखें"
+                                            AppLanguage.EN -> "Voice note"
+                                        },
+                                        modifier = Modifier.size(36.dp),
+                                    )
                                 }
                             },
                             textStyle = TextStyle(

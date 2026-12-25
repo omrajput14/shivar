@@ -39,6 +39,17 @@ PlantHealth = Literal["Healthy", "Mild Issue", "Serious Issue"]
 ConfidenceLevel = Literal["High", "Medium", "Low"]
 
 
+class SourceCitation(BaseModel):
+    doc_id: str
+    source_org: str
+    source_title: str
+    title: str
+    crop: str
+    topic: str
+    snippet: str
+    url: str = ""
+
+
 class PlantScanResult(BaseModel):
     """Exact HTTP 200 JSON payload returned by POST /api/scan."""
 
@@ -54,6 +65,7 @@ class PlantScanResult(BaseModel):
     fertilizer_advice: str
     treatment_steps: list[str]
     safety_note: str
+    citations: list[SourceCitation] = Field(default_factory=list)
 
 
 class PlantScanInternal(BaseModel):
@@ -609,6 +621,34 @@ def scan_plant(
     conf = max(0, min(100, int(round(internal.confidence_pct))))
     conf_level: ConfidenceLevel = "High" if conf >= 80 else ("Medium" if conf >= 55 else "Low")
 
+    # Ground diagnosis with curated ICAR / MPKV Rahuri / KVK Jalgaon citations
+    citations: list[SourceCitation] = []
+    if not internal.plant_health == "Healthy":
+        try:
+            import rag as rag_engine
+            raw_citations, _mode = rag_engine.retrieve(
+                query=f"{internal.crop_name} {internal.diagnosis} {internal.problem}",
+                crop=internal.crop_name,
+                lang=lang,
+                top_k=3,
+                use_embeddings=(client is None),
+            )
+            citations = [
+                SourceCitation(
+                    doc_id=c["doc_id"],
+                    source_org=c["source_org"],
+                    source_title=c["source_title"],
+                    title=c["title"],
+                    crop=c["crop"],
+                    topic=c["topic"],
+                    snippet=c["snippet"],
+                    url=c.get("url", ""),
+                )
+                for c in raw_citations
+            ]
+        except Exception as e:
+            print(f"[scan] rag citation lookup skipped: {e!r}", file=sys.stderr, flush=True)
+
     result = PlantScanResult(
         crop_name=internal.crop_name.strip(),
         plant_health=internal.plant_health,
@@ -622,6 +662,7 @@ def scan_plant(
         fertilizer_advice=internal.fertilizer_advice.strip(),
         treatment_steps=steps,
         safety_note=safety,
+        citations=citations,
     )
     print(
         f"[scan] model={used_model} lang={lang} health={result.plant_health} conf={conf}%",

@@ -1,13 +1,18 @@
 package com.shivar.krishimitra
 
+import com.shivar.krishimitra.data.model.AskAgronomistResponse
 import com.shivar.krishimitra.data.model.FarmPlot
+import com.shivar.krishimitra.data.model.KnowledgePackResponse
 import com.shivar.krishimitra.data.model.LogKind
+import com.shivar.krishimitra.data.model.MandiHistoryResponse
 import com.shivar.krishimitra.data.model.MandiResponse
 import com.shivar.krishimitra.data.model.PlannerCatalog
 import com.shivar.krishimitra.data.model.PlannerCrop
 import com.shivar.krishimitra.data.model.PlantScanResult
 import com.shivar.krishimitra.data.model.PlotLogEntry
 import com.shivar.krishimitra.data.model.PlotSaleEntry
+import com.shivar.krishimitra.data.model.SchemesResponse
+import com.shivar.krishimitra.data.model.SoilRainfallResponse
 import com.shivar.krishimitra.data.model.WeatherResponse
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -189,5 +194,159 @@ class ShivarModelsTest {
         assertEquals(180_000.0, realized.realizedRevenue, 0.01)
         assertNotNull(realized.netProfit)
         assertEquals(132_000.0, realized.netProfit ?: 0.0, 0.01)
+    }
+
+    @Test
+    fun parsesMandiHistoryAndSparkline() {
+        val raw = """
+            {
+              "crop": "banana",
+              "market": "Yawal",
+              "state": "Maharashtra",
+              "variety": "No. 1",
+              "days": 30,
+              "points": [
+                { "date": "2026-12-20", "label": "20/12", "min": 1000, "modal": 1080, "max": 1250, "arrival": 320.0 },
+                { "date": "2026-12-24", "label": "24/12", "min": 1075, "modal": 1150, "max": 1350, "arrival": 449.0 }
+              ],
+              "min_modal": 1080.0,
+              "max_modal": 1150.0,
+              "avg_modal": 1115.0,
+              "change_pct": 6.5
+            }
+        """.trimIndent()
+        val parsed = json.decodeFromString<MandiHistoryResponse>(raw)
+        assertEquals("Yawal", parsed.market)
+        assertEquals(2, parsed.points.size)
+        assertEquals("20/12", parsed.points[0].label)
+        assertEquals(1115.0, parsed.avgModal ?: 0.0, 0.01)
+        assertEquals(6.5, parsed.changePct ?: 0.0, 0.01)
+
+        val mandiRaw = """
+            {
+              "crop": "banana",
+              "count": 1,
+              "records": [
+                { "market": "Yawal", "market_en": "Yawal", "modal": 1150, "sparkline": [1080.0, 1100.0, 1150.0] }
+              ]
+            }
+        """.trimIndent()
+        val mandi = json.decodeFromString<MandiResponse>(mandiRaw)
+        assertEquals(listOf(1080.0, 1100.0, 1150.0), mandi.records.first().sparkline)
+    }
+
+    @Test
+    fun parsesRagAskCitationsAndKnowledgePack() {
+        val askRaw = """
+            {
+              "question": "केळी सिगाटोका उपाय",
+              "crop": "banana",
+              "lang": "mr",
+              "answer": "ICAR-NRCB नुसार प्रोपिकोनाझोल फवारावे.",
+              "action_steps": ["खालची पाने कापा.", "स्टिकरसह फवारा."],
+              "safety_note": "कृषी सेवा केंद्रात तपासा.",
+              "retrieval_mode": "hybrid",
+              "citations": [
+                {
+                  "doc_id": "banana-sigatoka",
+                  "source_org": "ICAR-NRCB",
+                  "source_title": "Sigatoka Bulletin",
+                  "title": "सिगाटोका करपा",
+                  "crop": "banana",
+                  "topic": "disease",
+                  "snippet": "बुरशीजन्य करपा रोग",
+                  "url": "https://nrcb.icar.gov.in/"
+                }
+              ]
+            }
+        """.trimIndent()
+        val ask = json.decodeFromString<AskAgronomistResponse>(askRaw)
+        assertEquals("hybrid", ask.retrievalMode)
+        assertEquals(1, ask.citations.size)
+        assertEquals("ICAR-NRCB", ask.citations.first().sourceOrg)
+
+        val packRaw = """
+            {
+              "version": "1.0",
+              "corpus_hash": "abc123",
+              "count": 1,
+              "articles": [
+                {
+                  "id": "banana-sigatoka",
+                  "crop": "banana",
+                  "topic": "disease",
+                  "source_org": "ICAR-NRCB",
+                  "title": "सिगाटोका करपा",
+                  "summary": "बुरशीजन्य करपा",
+                  "actions": ["पाने कापा"],
+                  "dosage_note": "प्रमाण तपासा",
+                  "tags": ["banana", "करपा"],
+                  "url": "https://nrcb.icar.gov.in/"
+                }
+              ]
+            }
+        """.trimIndent()
+        val pack = json.decodeFromString<KnowledgePackResponse>(packRaw)
+        assertEquals(1, pack.count)
+        assertEquals("abc123", pack.corpusHash)
+        assertEquals("banana-sigatoka", pack.articles.first().id)
+    }
+
+    @Test
+    fun parsesSchemesAndSoilRainfallResponses() {
+        val schemesRaw = """
+            {
+              "version": "1.0",
+              "count": 1,
+              "schemes": [
+                {
+                  "id": "mahadbt-drip",
+                  "category": "irrigation",
+                  "level": "Maharashtra",
+                  "name": "महाडीबीटी ठिबक",
+                  "benefit_badge": "८०% अनुदान",
+                  "deadline": "सुरू",
+                  "summary": "ठिबक अनुदान",
+                  "eligibility": ["स्वतःची जमीन"],
+                  "documents": ["७/१२"],
+                  "apply_steps": ["अर्ज करा"],
+                  "portal_url": "https://mahadbt.maharashtra.gov.in/",
+                  "helpline": "022-49150800",
+                  "tags": ["drip"]
+                }
+              ]
+            }
+        """.trimIndent()
+        val sr = json.decodeFromString<SchemesResponse>(schemesRaw)
+        assertEquals(1, sr.count)
+        assertEquals("mahadbt-drip", sr.schemes.first().id)
+
+        val soilRaw = """
+            {
+              "region": "Wade",
+              "rain_30d_mm": 12.5,
+              "annual_normal_mm": 680.0,
+              "soil_moisture_pct": 24.2,
+              "soil_temp_c": 20.6,
+              "moisture_status": "optimal",
+              "field_advisory": "Good",
+              "current_month": 12,
+              "soil": {
+                "region": "Chalisgaon",
+                "soil_type": "Vertisol",
+                "ph_range": "7.4 - 8.2",
+                "source": "ICAR-NBSS&LUP",
+                "portal_url": "https://soilhealth.dac.gov.in/",
+                "nutrients": [{ "nutrient": "N", "level": "Low", "status": "low" }],
+                "tips": ["Add FYM"]
+              },
+              "monthly_normals": [{ "month": 7, "label": "Jul", "normal_mm": 198.0, "season": "kharif" }]
+            }
+        """.trimIndent()
+        val soil = json.decodeFromString<SoilRainfallResponse>(soilRaw)
+        assertEquals(680.0, soil.annualNormalMm, 0.01)
+        assertEquals("optimal", soil.moistureStatus)
+        assertEquals(1, soil.monthlyNormals.size)
+        assertEquals(1, soil.soil.nutrients.size)
     }
 }

@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.core.i18n.AppStrings
+import com.shivar.krishimitra.core.voice.VoiceMicButton
+import com.shivar.krishimitra.core.voice.rememberVoiceInputLauncher
 import com.shivar.krishimitra.data.model.LocalizedText
 import com.shivar.krishimitra.data.model.PlannerCrop
 import com.shivar.krishimitra.data.model.formatInr
@@ -105,7 +107,7 @@ fun expenseCategoryIcon(category: ExpenseCategory): ImageVector = when (category
     ExpenseCategory.LABOR -> Icons.Rounded.People
     ExpenseCategory.IRRIGATION -> Icons.Rounded.WaterDrop
     ExpenseCategory.TRANSPORT -> Icons.Rounded.LocalShipping
-    ExpenseCategory.OTHER -> Icons.Rounded.ReceiptLong
+    ExpenseCategory.OTHER -> Icons.AutoMirrored.Rounded.ReceiptLong
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -403,6 +405,13 @@ fun LogExpenseSheet(
                 }
             }
 
+            val startVoiceExpenseNote = rememberVoiceInputLauncher(
+                lang = lang,
+                prompt = strings.logNotePh,
+            ) { spoken ->
+                note = if (note.isBlank()) spoken else "$note, $spoken"
+            }
+
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -411,6 +420,19 @@ fun LogExpenseSheet(
                         text = strings.logNotePh,
                         color = colors.textMuted,
                         fontFamily = fontFamilyFor(lang),
+                    )
+                },
+                trailingIcon = {
+                    VoiceMicButton(
+                        onClick = startVoiceExpenseNote,
+                        contentDescription = when (lang) {
+                            AppLanguage.MR -> "बोलून खर्च नोंदवा"
+                            AppLanguage.HI -> "बोलकर खर्च लिखें"
+                            AppLanguage.EN -> "Voice note"
+                        },
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(36.dp),
                     )
                 },
                 singleLine = true,
@@ -709,6 +731,13 @@ fun AddTaskSheet(
         ) {
             SheetTitleRow(title = strings.addCustomTask, lang = lang, onDismiss = onDismiss)
 
+            val startVoiceTaskTitle = rememberVoiceInputLauncher(
+                lang = lang,
+                prompt = strings.taskTitlePh,
+            ) { spoken ->
+                title = spoken
+            }
+
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
@@ -717,6 +746,19 @@ fun AddTaskSheet(
                         text = strings.taskTitlePh,
                         color = colors.textMuted,
                         fontFamily = fontFamilyFor(lang),
+                    )
+                },
+                trailingIcon = {
+                    VoiceMicButton(
+                        onClick = startVoiceTaskTitle,
+                        contentDescription = when (lang) {
+                            AppLanguage.MR -> "बोलून काम लिहा"
+                            AppLanguage.HI -> "बोलकर काम लिखें"
+                            AppLanguage.EN -> "Voice task"
+                        },
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(36.dp),
                     )
                 },
                 singleLine = true,
