@@ -59,7 +59,7 @@ class MonitoringTests(unittest.TestCase):
                 health = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(health["status"], "ok")
                 self.assertEqual(health["service"], "shivar-krishimitra")
-                self.assertEqual(health["rag_docs"], 39)
+                self.assertEqual(health["rag_docs"], 53)
                 self.assertIn("gemini_configured", health)
                 self.assertIn("uptime_sec", health)
                 self.assertIn("circuits_open", health)

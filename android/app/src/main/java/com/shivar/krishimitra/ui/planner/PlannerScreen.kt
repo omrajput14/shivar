@@ -204,13 +204,13 @@ fun PlannerScreen(
         weather = repo.getWeather(lang).getOrNull()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(plots) {
         val rateMap = mutableMapOf<PlannerCrop, Double>()
-        listOf(
-            CropType.BANANA to PlannerCrop.BANANA,
-            CropType.ONION to PlannerCrop.ONION,
-            CropType.TOMATO to PlannerCrop.TOMATO,
-        ).forEach { (cropType, plannerCrop) ->
+        val targetCrops = plots.map { it.crop }.distinct().ifEmpty {
+            listOf(PlannerCrop.BANANA, PlannerCrop.COTTON, PlannerCrop.ONION)
+        }
+        targetCrops.forEach { plannerCrop ->
+            val cropType = CropType.fromWire(plannerCrop.wireName)
             repo.getMandi(cropType, SortMode.DISTANCE).getOrNull()?.records
                 ?.let { nearestModalRate(it) }
                 ?.let { rateMap[plannerCrop] = it }
@@ -472,6 +472,33 @@ fun PlannerScreen(
                                     updatePlotFilters(plotFilters.copy(goal = plotFilters.goal.next()))
                                 },
                             )
+                        }
+
+                        item(key = "jalgaon-heritage") {
+                            val profile = remember(activePlot.crop) { AgronomySchedules.profileFor(activePlot.crop) }
+                            ShivarCard(cornerRadius = ShivarRadius.card, padding = 14.dp) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = LocalizedText(
+                                            "जळगाव जिल्हा पीक इतिहास व वैशिष्ट्य",
+                                            "जलगांव जिला फसल इतिहास व विशेषता",
+                                            "Jalgaon District Crop Heritage",
+                                        ).get(lang),
+                                        color = colors.accent,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                    )
+                                    Text(
+                                        text = profile.jalgaonHeritage.get(lang),
+                                        color = colors.text,
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 12.5.sp,
+                                        lineHeight = 18.sp,
+                                    )
+                                }
+                            }
                         }
 
                         item(key = "season-checklist") {

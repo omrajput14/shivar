@@ -36,8 +36,8 @@ class RagEngineTests(unittest.TestCase):
     def test_corpus_integrity_and_multilingual_fields(self):
         corpus_hash, docs, chunks, _bm25 = rag._load_corpus()
         self.assertTrue(len(corpus_hash) >= 8)
-        self.assertEqual(len(docs), 39)
-        self.assertGreaterEqual(len(chunks), 39)
+        self.assertEqual(len(docs), 53)
+        self.assertGreaterEqual(len(chunks), 53)
 
         seen_ids = set()
         crop_counts = {}
@@ -56,10 +56,15 @@ class RagEngineTests(unittest.TestCase):
         self.assertEqual(crop_counts["banana"], 7)
         self.assertEqual(crop_counts["onion"], 6)
         self.assertEqual(crop_counts["tomato"], 5)
-        self.assertEqual(crop_counts["cotton"], 5)
+        self.assertEqual(crop_counts["cotton"], 6)
         self.assertEqual(crop_counts["maize"], 3)
-        self.assertEqual(crop_counts["soybean"], 1)
-        self.assertEqual(crop_counts["gram"], 1)
+        self.assertEqual(crop_counts["bajra"], 2)
+        self.assertEqual(crop_counts["jowar"], 2)
+        self.assertEqual(crop_counts["soybean"], 3)
+        self.assertEqual(crop_counts["gram"], 2)
+        self.assertEqual(crop_counts["wheat"], 2)
+        self.assertEqual(crop_counts["tur"], 2)
+        self.assertEqual(crop_counts["brinjal"], 2)
         self.assertEqual(crop_counts["pomegranate"], 1)
         self.assertEqual(crop_counts["general"], 10)
 
@@ -130,8 +135,8 @@ class RagEngineTests(unittest.TestCase):
             ) as resp:
                 self.assertEqual(resp.status, 200)
                 pack = json.loads(resp.read().decode("utf-8"))
-                self.assertEqual(pack["count"], 29)
-                self.assertEqual(len(pack["articles"]), 29)
+                self.assertEqual(pack["count"], 43)
+                self.assertEqual(len(pack["articles"]), 43)
 
             with urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/api/knowledge/pack?lang=en&crop=onion"

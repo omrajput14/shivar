@@ -761,16 +761,6 @@ fun AskAgronomistSheet(
 
 private fun knowledgeCropLabel(cropWire: String, lang: AppLanguage, strings: com.shivar.krishimitra.core.i18n.ShivarStrings): String =
     when (cropWire.lowercase()) {
-        "soybean" -> when (lang) {
-            AppLanguage.MR -> "सोयाबीन"
-            AppLanguage.HI -> "सोयाबीन"
-            AppLanguage.EN -> "Soybean"
-        }
-        "gram" -> when (lang) {
-            AppLanguage.MR -> "हरभरा"
-            AppLanguage.HI -> "चना"
-            AppLanguage.EN -> "Gram"
-        }
         "pomegranate" -> when (lang) {
             AppLanguage.MR -> "डाळिंब"
             AppLanguage.HI -> "अनार"
@@ -788,21 +778,19 @@ private fun CropFilterRow(
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
     val options = remember(lang) {
-        listOf(
-            "all" to when (lang) {
-                AppLanguage.MR -> "सर्व"
-                AppLanguage.HI -> "सभी"
-                AppLanguage.EN -> "All"
-            },
-            "banana" to strings.plannerCropLabel(PlannerCrop.BANANA),
-            "onion" to strings.plannerCropLabel(PlannerCrop.ONION),
-            "tomato" to strings.plannerCropLabel(PlannerCrop.TOMATO),
-            "cotton" to strings.plannerCropLabel(PlannerCrop.COTTON),
-            "maize" to strings.plannerCropLabel(PlannerCrop.MAIZE),
-            "soybean" to knowledgeCropLabel("soybean", lang, strings),
-            "gram" to knowledgeCropLabel("gram", lang, strings),
-            "pomegranate" to knowledgeCropLabel("pomegranate", lang, strings),
-        )
+        buildList {
+            add(
+                "all" to when (lang) {
+                    AppLanguage.MR -> "सर्व"
+                    AppLanguage.HI -> "सभी"
+                    AppLanguage.EN -> "All"
+                },
+            )
+            PlannerCrop.entries.forEach { crop ->
+                add(crop.wireName to strings.plannerCropLabel(crop))
+            }
+            add("pomegranate" to knowledgeCropLabel("pomegranate", lang, strings))
+        }
     }
     Row(
         modifier = Modifier

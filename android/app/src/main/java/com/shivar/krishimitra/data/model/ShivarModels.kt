@@ -10,8 +10,17 @@ import kotlin.math.roundToLong
 
 enum class CropType(val wireName: String) {
     BANANA("banana"),
+    COTTON("cotton"),
+    MAIZE("maize"),
+    BAJRA("bajra"),
+    JOWAR("jowar"),
+    SOYBEAN("soybean"),
+    GRAM("gram"),
+    WHEAT("wheat"),
+    TUR("tur"),
     ONION("onion"),
-    TOMATO("tomato");
+    TOMATO("tomato"),
+    BRINJAL("brinjal");
 
     companion object {
         fun fromWire(value: String?): CropType =
@@ -21,10 +30,17 @@ enum class CropType(val wireName: String) {
 
 enum class PlannerCrop(val wireName: String) {
     BANANA("banana"),
+    COTTON("cotton"),
+    MAIZE("maize"),
+    BAJRA("bajra"),
+    JOWAR("jowar"),
+    SOYBEAN("soybean"),
+    GRAM("gram"),
+    WHEAT("wheat"),
+    TUR("tur"),
     ONION("onion"),
     TOMATO("tomato"),
-    COTTON("cotton"),
-    MAIZE("maize");
+    BRINJAL("brinjal");
 
     companion object {
         fun fromWire(value: String?): PlannerCrop =
@@ -34,10 +50,17 @@ enum class PlannerCrop(val wireName: String) {
             val s = text.lowercase()
             return when {
                 s.contains("banana") || s.contains("केळ") || s.contains("केल") -> BANANA
-                s.contains("onion") || s.contains("कांद") || s.contains("प्याज") -> ONION
-                s.contains("tomato") || s.contains("टोम") || s.contains("टमाट") -> TOMATO
                 s.contains("cotton") || s.contains("काप") || s.contains("कपास") -> COTTON
                 s.contains("maize") || s.contains("corn") || s.contains("मक") -> MAIZE
+                s.contains("bajra") || s.contains("millet") || s.contains("बाजर") -> BAJRA
+                s.contains("jowar") || s.contains("sorghum") || s.contains("dadar") || s.contains("ज्वार") || s.contains("दादर") -> JOWAR
+                s.contains("soybean") || s.contains("soyabean") || s.contains("सोयाबीन") -> SOYBEAN
+                s.contains("gram") || s.contains("chickpea") || s.contains("harbhara") || s.contains("chana") || s.contains("हरभर") || s.contains("चना") -> GRAM
+                s.contains("wheat") || s.contains("lokwan") || s.contains("गहू") || s.contains("गव्हा") || s.contains("गेहूं") -> WHEAT
+                s.contains("tur") || s.contains("arhar") || s.contains("pigeon") || s.contains("तूर") || s.contains("तुरी") || s.contains("तुअर") || s.contains("अरहर") -> TUR
+                s.contains("brinjal") || s.contains("eggplant") || s.contains("bharit") || s.contains("वांग") || s.contains("भरीत") || s.contains("बैंगन") -> BRINJAL
+                s.contains("onion") || s.contains("कांद") || s.contains("प्याज") -> ONION
+                s.contains("tomato") || s.contains("टोम") || s.contains("टमाट") -> TOMATO
                 else -> BANANA
             }
         }

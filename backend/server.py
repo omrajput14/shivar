@@ -590,10 +590,19 @@ class Handler(BaseHTTPRequestHandler):
 
 def warm_cache():
     for lang in names.LANGS:
-        get_weather_cached(places.WADE_LAT, places.WADE_LON, lang)
+        try:
+            get_weather_cached(places.WADE_LAT, places.WADE_LON, lang)
+        except Exception as e:
+            log_event("warn", "warm_cache_skip", target=f"weather:{lang}", error=repr(e))
     for crop in msamb.COMMODITIES:
-        get_mandi_cached(crop)
-    govt_data.get_soil_rainfall(places.WADE_LAT, places.WADE_LON, "mr")
+        try:
+            get_mandi_cached(crop)
+        except Exception as e:
+            log_event("warn", "warm_cache_skip", target=f"mandi:{crop}", error=repr(e))
+    try:
+        govt_data.get_soil_rainfall(places.WADE_LAT, places.WADE_LON, "mr")
+    except Exception as e:
+        log_event("warn", "warm_cache_skip", target="soil_rainfall", error=repr(e))
 
 
 def start_background_sync(interval_minutes: int) -> Optional[threading.Event]:

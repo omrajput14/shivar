@@ -66,6 +66,21 @@ GOLDEN_QUERIES: list[tuple[str, str, str | None, str]] = [
     ("cotton-high-yield-fertigation", "कापसाचा शेंडा खुडणे आणि पातेगळ थांबवण्यासाठी उपाय", "cotton", "mr"),
     ("maize-high-yield-fertigation", "मक्याचे कणीस टोकापर्यंत भरण्यासाठी तुरा येण्यापूर्वी फवारणी", "maize", "mr"),
     ("jalgaon-soil-bio-unlock", "शेणखतात मायकोरायझा PSB KMB जिवाणू खत मुरवणे", None, "mr"),
+    # Jalgaon district expanded crops (14 new docs)
+    ("bajra-downy-mildew-ergot", "बाजरी गोसावी रोग कणसात हिरवी पाने अर्गट उपाय", "bajra", "mr"),
+    ("bajra-jalgaon-agronomy-pest", "चाळीसगाव बाजरी धनशक्ती वाण आणि खत व्यवस्थापन", "bajra", "mr"),
+    ("jowar-shootfly-borer-smut", "ज्वारी खोडमाशी पोंगेमर आणि काणी रोग बीजप्रक्रिया", "jowar", "mr"),
+    ("jowar-khandesh-dadar-agronomy", "खानदेश दादर मालदांडी ज्वारी पाणी व कोळपणी नियोजन", "jowar", "mr"),
+    ("soybean-stemfly-semilooper-mosaic", "सोयाबीन खोडमाशी उंटअळी आणि पिवळा मोझॅक नियंत्रण", "soybean", "mr"),
+    ("soybean-jalgaon-high-yield", "सोयाबीन फुले संगम KDS 726 BBF आणि FIR बीजप्रक्रिया", "soybean", "mr"),
+    ("gram-jalgaon-nipping-fertility", "हरभरा ३५ दिवसांनी शेंडा खुडणे दिग्विजय फुलोरा पाणी नियम", "gram", "mr"),
+    ("wheat-rust-aphid-blight", "गेहूं तांबेरा रतुआ और बाली पर माहू का उपचार", "wheat", "hi"),
+    ("wheat-tapi-girna-agronomy", "गहू २१ दिवसांचे मुकुट मुळे CRI पाणी आणि झिंक सल्फेट", "wheat", "mr"),
+    ("tur-wilt-smd-pod-borer", "तूर वांझपणा मर आणि मारुका शेंगा अळी उपाय", "tur", "mr"),
+    ("tur-khandesh-intercrop-agronomy", "कपास और सोयाबीन में तुअर अंतरफसल और 45 दिन पिंचिंग", "tur", "hi"),
+    ("brinjal-shoot-fruit-borer-little-leaf", "वांगी शेंडा अळी आणि पर्णगुच्छ सापळे नियंत्रण", "brinjal", "mr"),
+    ("brinjal-jalgaon-bharit-gi-agronomy", "Jalgaon GI tagged Bharit brinjal Asoda Bamnod spacing and neem cake", "brinjal", "en"),
+    ("cotton-parawilt-blight-heritage", "कापूस आकस्मिक मर parawilt पावसानंतर कोमेजणे १३:००:४५ आळवणी", "cotton", "mr"),
 ]
 
 OOD_QUERIES: list[tuple[str, str | None, str]] = [

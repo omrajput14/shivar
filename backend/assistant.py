@@ -20,12 +20,13 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import BaseModel, Field, ValidationError
 
+import msamb_fetch as msamb
 import rag
 import scanner
 
 MAX_MESSAGE_CHARS = 800
 MAX_HISTORY_TURNS = 6
-MARKET_CROPS = ("banana", "onion", "tomato")
+MARKET_CROPS = tuple(msamb.COMMODITIES.keys())
 
 ActionType = Literal[
     "add_planner_task",
@@ -141,7 +142,7 @@ class ChatPlantAssessmentInternal(BaseModel):
 class ChatSuggestedActionInternal(BaseModel):
     type: ActionType
     label: str = Field(description="Short 2–4 word button label in the requested language.")
-    crop: str = Field(default="", description="Optional crop wire name: banana, onion, tomato, cotton, maize.")
+    crop: str = Field(default="", description="Optional crop wire name: banana, cotton, maize, bajra, jowar, soybean, gram, wheat, tur, onion, tomato, brinjal.")
     task_title: str = Field(default="", description="For add_planner_task: crisp task title in farmer language.")
     days_offset: int = Field(default=1, ge=0, le=60)
     is_spray: bool = Field(default=False)

@@ -258,6 +258,41 @@ object PlannerFilters {
             "प्रगतिशील टिप: तुरा आने से पहले (45–50 दिन) 00:52:34 (75g) + बोरॉन (20g) / 15 ली. पंप स्प्रे से भुट्टा सिरे तक भरता है।",
             "High-yield tip: pre-tasseling foliar 00:52:34 (75 g) + Boron (20 g) / 15L pump boosts pollination for full tip-filled cobs.",
         ).get(lang)
+        "bj1" -> LocalizedText(
+            "प्रगतशील टीप (गोसावी व अर्गटमुक्त बाजरी): २०% मिठाच्या पाण्यातून खराब बियाणे वेगळे करा व लोह-झिंक समृद्ध 'धनशक्ती' वाण निवडा.",
+            "प्रगतिशील टिप: 20% नमक घोल से अरगट दाने निकालें और आयरन-युक्त 'धनशक्ति' किस्म चुनें।",
+            "High-yield tip: skim Ergot in 20% brine before sowing and pick iron-biofortified Dhanshakti for dryland Jalgaon soils.",
+        ).get(lang)
+        "jw3" -> LocalizedText(
+            "प्रगतशील टीप (दादर ज्वारी): ५५–६० दिवसांचे पोटरी अवस्थेतील एकच संरक्षित पाणी कणसाची लांबी व दाणे सर्वाधिक वाढवते.",
+            "प्रगतिशील टिप: 55–60 दिन पर गभोट अवस्था की एक संरक्षित सिंचाई बाली की लंबाई व दाने सबसे अधिक बढ़ाती है।",
+            "High-yield tip: a single protective irrigation at the 55–60 DAS boot stage delivers the biggest yield jump in Dadar Jowar.",
+        ).get(lang)
+        "sb1" -> LocalizedText(
+            "प्रगतशील टीप (FIR + BBF): प्रथम बुरशीनाशक → कीटकनाशक → शेवटी रायझोबियम+PSB लावा व रुंद वरंबा सरी (BBF) वर पेरणी करून उत्पादन २५% वाढवा.",
+            "प्रगतिशील टिप: FIR बीजोपचार क्रम अपनाएं और BBF चौड़ी मेड़-नाली से बोएं — उपज 25% तक बढ़ती है।",
+            "High-yield tip: strict FIR seed sequence + BBF furrows protect nodulation during monsoon breaks and lift yield up to 25%.",
+        ).get(lang)
+        "gr2" -> LocalizedText(
+            "प्रगतशील टीप (३५ दिवसांनी शेंडा खुडणे): फुले येण्यापूर्वी वरचा २–३ सें.मी. कोवळा शेंडा खुडल्याने फांद्या व घाटे २०–३०% जास्त लागतात!",
+            "प्रगतिशील टिप: 35 दिन पर शीर्ष निपिंग करने से शाखाएं व घेंटे 20–30% अधिक लगते हैं!",
+            "High-yield tip (nipping): pinch top 2–3 cm tender shoots at 30–35 DAS to boost pod-bearing branches by 20–30%.",
+        ).get(lang)
+        "wh2" -> LocalizedText(
+            "प्रगतशील टीप (२१-दिवस CRI पाणी): गव्हाचे मुकुट मुळांचे पाणी अजिबात चुकवू नका — यानंतरच ४५ किलो (१ गोणी) युरिया द्या.",
+            "प्रगतिशील टिप: 21वें दिन की CRI सिंचाई बिल्कुल न चूकें और इसके ठीक बाद 1 बोरी (45kg) यूरिया दें।",
+            "High-yield tip: never delay the 21-DAS Crown Root Initiation irrigation — apply 1 full 45 kg Urea bag right after.",
+        ).get(lang)
+        "tr2" -> LocalizedText(
+            "प्रगतशील टीप (छत्रीसारखी तूर): ४५ व ७५ दिवसांनी मुख्य शेंडा खुडून घ्या — झाडाची उंची न वाढता सर्व बाजूंना भरपूर शेंगा लागतात.",
+            "प्रगतिशील टिप: 45 व 75 दिन पर पिंचिंग से पौधा छतरी जैसा फैलकर दुगनी फलियां देता है।",
+            "High-yield tip: two light pinchings at 45 & 75 DAS turn tall Tur plants into compact, heavy-podded canopies.",
+        ).get(lang)
+        "br3" -> LocalizedText(
+            "प्रगतशील टीप (GI भरीत वांगी): आठवड्यातून दोनदा कोमेजलेले शेंडे कापून गाडून टाकल्यास शेंडा अळीवरील औषधांचा खर्च निम्मा होतो!",
+            "प्रगतिशील टिप: सप्ताह में दो बार मुरझाई टहनियां काटकर दबाने से कीटनाशक खर्च आधा रह जाता है!",
+            "High-yield tip: clipping and burying drooping BSFB shoots twice weekly cuts chemical spray costs in half.",
+        ).get(lang)
         else -> null
     }
 
@@ -372,10 +407,17 @@ object PlannerFilters {
     ): String {
         val cropName = when (plot.crop) {
             PlannerCrop.BANANA -> LocalizedText("केळी (Grand Naine)", "केला (Grand Naine)", "Grand Naine Banana").get(lang)
-            PlannerCrop.ONION -> LocalizedText("कांदा", "प्याज", "Onion").get(lang)
-            PlannerCrop.TOMATO -> LocalizedText("टोमॅटो", "टमाटर", "Tomato").get(lang)
             PlannerCrop.COTTON -> LocalizedText("बीटी कापूस", "बीटी कपास", "Bt Cotton").get(lang)
             PlannerCrop.MAIZE -> LocalizedText("संकरित मका", "हाइब्रिड मक्का", "Hybrid Maize").get(lang)
+            PlannerCrop.BAJRA -> LocalizedText("धनशक्ती बाजरी", "धनशक्ति बाजरा", "Dhanshakti Bajra").get(lang)
+            PlannerCrop.JOWAR -> LocalizedText("खानदेश दादर ज्वारी", "खानदेश दादर ज्वार", "Khandesh Dadar Jowar").get(lang)
+            PlannerCrop.SOYBEAN -> LocalizedText("सोयाबीन (KDS-726)", "सोयाबीन (KDS-726)", "Soybean (KDS-726)").get(lang)
+            PlannerCrop.GRAM -> LocalizedText("हरभरा (दिग्विजय)", "चना (दिग्विजय)", "Rabi Gram (Digvijay)").get(lang)
+            PlannerCrop.WHEAT -> LocalizedText("लोकवन / फुले समाधान गहू", "लोकवन / फुले समाधान गेहूं", "Lok-1 / Phule Samadhan Wheat").get(lang)
+            PlannerCrop.TUR -> LocalizedText("तूर (BDN-716)", "तुअर (BDN-716)", "Tur / Pigeonpea (BDN-716)").get(lang)
+            PlannerCrop.ONION -> LocalizedText("कांदा", "प्याज", "Onion").get(lang)
+            PlannerCrop.TOMATO -> LocalizedText("टोमॅटो", "टमाटर", "Tomato").get(lang)
+            PlannerCrop.BRINJAL -> LocalizedText("GI जळगाव भरीत वांगी", "GI जलगांव भरीत बैंगन", "GI Jalgaon Bharit Brinjal").get(lang)
         }
         val ac = PlannerFinance.formatQty(plot.acres)
         val irr = filters.irrigation.label.get(lang)

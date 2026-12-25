@@ -1665,5 +1665,685 @@
     "dosage_note_mr": "जिवाणू खते मुरवलेल्या शेणखतात रासायनिक बुरशीनाशक कधीही मिसळू नका — किमान ७–१० दिवसांचे अंतर ठेवा.",
     "dosage_note_hi": "जीवाणु खाद से समृद्ध गोबर खाद में रासायनिक फफूंदनाशक बिल्कुल न मिलाएं — 7–10 दिन का अंतर रखें।",
     "body": "Jalgaon and Chalisgaon black cotton Vertisols naturally carry high pH (7.6 to 8.2) and calcium carbonate that chemically lock up applied Phosphorus, Zinc, and Iron. Top progressive growers unlock these trapped nutrients instead of endlessly adding more DAP bags. Shade-enriching 1 ton of damp FYM for 15 days with Trichoderma viride (2 kg), Pseudomonas fluorescens (2 kg), PSB (1 L), and KMB (1 L) multiplies beneficial microbes that solubilize fixed P and K while suppressing wilt fungi. Adding VAM Mycorrhiza (4 to 5 kg/acre) extends root hairs across a much larger soil volume. Pair bio-enrichment with SSP or 12:61:00 rather than excess alkaline mixes, and apply 1 to 2 foliar sprays of Maharashtra Govt approved Chelated Micronutrient Grade-II (2 ml/L) during peak vegetative growth. Keep a 7 to 10 day buffer between live bio-inputs and chemical fungicide drenches."
+  },
+  {
+    "id": "bajra-downy-mildew-ergot",
+    "crop": "bajra",
+    "topic": "disease",
+    "source_org": "ICAR-AICRP Pearl Millet & MPKV Rahuri",
+    "source_title": "Pearl Millet Downy Mildew (Gosavi) & Ergot Management Bulletin",
+    "url": "https://aicpmip.res.in/",
+    "tags": [
+      "bajra",
+      "pearl millet",
+      "downy mildew",
+      "gosavi",
+      "ergot",
+      "rust",
+      "metalaxyl",
+      "बाजरी",
+      "गोसावी",
+      "अर्गट",
+      "बाजरा"
+    ],
+    "title_en": "Bajra Downy Mildew (Gosavi), Ergot & Rust",
+    "title_mr": "बाजरी गोसावी रोग, अर्गट व तांबेरा नियंत्रण",
+    "title_hi": "बाजरा जोगिया (गोसावी), अरगट और रतुआ प्रबंधन",
+    "summary_en": "Gosavi (Downy Mildew) turns earheads into green leafy spikes, while Ergot produces sticky pinkish honeydew that turns toxic black sclerotia.",
+    "summary_mr": "गोसावी रोगात बाजरीच्या कणसात दाण्यांऐवजी हिरवी पाने येतात; अर्गटमध्ये चिकट द्राव व काळे दाणे दिसतात.",
+    "summary_hi": "जोगिया (गोसावी) रोग में सिट्टे पत्ती जैसे हरे हो जाते हैं; अरगट में चिपचिपा स्राव और काले कण बनते हैं।",
+    "actions_en": [
+      "Before sowing, float seed in 20% common salt water (200 g salt/L) to skim off floating Ergot sclerotia; wash clean and shade-dry.",
+      "Dress seed with Metalaxyl 35% WS (6 g/kg seed) to block soil- and seed-borne Gosavi Downy Mildew.",
+      "Rogue out green-ear plants before spores spread; spray Mancozeb 75% WP (2.5 g/L) at boot-leaf stage if humidity stays high.",
+      "For Rust on late foliage, spray Propiconazole 25% EC (1 ml/L) once on a calm morning."
+    ],
+    "actions_mr": [
+      "पेरणीपूर्वी २०% मिठाच्या पाण्यात (१ लि. पाण्यात २०० ग्रॅम मीठ) बियाणे टाकून तरंगणारे अर्गटचे खराब दाणे काढून टाका व स्वच्छ धुवून सावलीत वाळवा.",
+      "गोसावी (केवडा) रोग टाळण्यासाठी पेरणीपूर्वी प्रति किलो बियाण्यास मेटॅलॅक्सिल ३५% WS (६ ग्रॅम/किलो) ची बीजप्रक्रिया करा.",
+      "गोसावीची झाडे दिसताच उपटून नष्ट करा; ढगाळ-ओलसर हवामानात कणीस निघण्यापूर्वी मॅन्कोझेब ७५% WP (२.५ ग्रॅम/लि.) फवारा.",
+      "पानांवर तांबेरा दिसल्यास प्रोपिकोनाझोल २५% EC (१ मि.ली./लि.) ची एक फवारणी शांत सकाळी करा."
+    ],
+    "actions_hi": [
+      "बुवाई से पहले 20% नमक के घोल (200 ग्राम नमक/लीटर) में बीज डुबोकर तैरने वाले अरगट दाने अलग करें और धोकर सुखाएं।",
+      "गोसावी (जोगिया) से बचाव हेतु मेटालेक्सिल 35% WS (6 ग्राम/किलो बीज) से बीजोपचार करें।",
+      "प्रभावित पौधे तुरंत उखाड़कर नष्ट करें; अधिक नमी रहने पर सिट्टा निकलने से पहले मैंकोज़ेब 75% WP (2.5 ग्राम/ली.) स्प्रे करें।",
+      "रतुआ (तांबेरा) दिखने पर प्रोपिकोनाज़ोल 25% EC (1 मि.ली./ली.) का छिड़काव करें।"
+    ],
+    "dosage_note_en": "Never feed Ergot-infected grain or fodder to cattle. Confirm exact dose at KVK Jalgaon or Krishi Seva Kendra.",
+    "dosage_note_mr": "अर्गटग्रस्त कणसे जनावरांना खाऊ घालू नका. अचूक प्रमाणासाठी KVK जळगाव किंवा कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "अरगट प्रभावित दाना या चारा पशुओं को न खिलाएं। सही मात्रा कृषि सेवा केंद्र पर पुष्ट करें।",
+    "body": "Pearl millet (Bajra) grown across Chalisgaon, Amalner, Parola, and Bhadgaon talukas faces Downy Mildew (Gosavi / Sclerospora graminicola), Ergot (Claviceps fusiformis), and Rust. Salt-water floatation removes Ergot sclerotia before sowing. Metalaxyl 35% WS seed treatment at 6 g/kg provides reliable Gosavi protection. Preventive Mancozeb 75% WP (2.5 g/L) at flowering reduces Ergot honeydew spread, and Propiconazole 25% EC (1 ml/L) controls Rust."
+  },
+  {
+    "id": "bajra-jalgaon-agronomy-pest",
+    "crop": "bajra",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri & KVK Jalgaon",
+    "source_title": "Khandesh Biofortified Bajra (Dhanshakti) Cultivation & Pest Guide",
+    "url": "https://mpkv.ac.in/",
+    "tags": [
+      "bajra",
+      "dhanshakti",
+      "adishakti",
+      "chalisgaon",
+      "amalner",
+      "shoot fly",
+      "stem borer",
+      "azospirillum",
+      "बाजरी",
+      "धनशक्ती",
+      "चाळीसगाव",
+      "बाजरा"
+    ],
+    "title_en": "Jalgaon Bajra Heritage (Dhanshakti), Nutrition & Pests",
+    "title_mr": "जळगाव बाजरी इतिहास (धनशक्ती), खत व खोडकिडा व्यवस्थापन",
+    "title_hi": "जलगांव बाजरा परंपरा (धनशक्ति), पोषण व कीट प्रबंधन",
+    "summary_en": "Traditional drought-hardy staple of Chalisgaon, Amalner, and Parola. Biofortified Dhanshakti (high iron/zinc) and Adishakti yield 12–16 qtl/acre with split Urea and Azospirillum.",
+    "summary_mr": "चाळीसगाव, अमळनेर व पारोळा भागातील प्रमुख कोरडवाहू पीक. धनशक्ती (लोह-झिंक समृद्ध) व आदिशक्ती वाणांपासून एकरी १२–१६ क्विंटल उत्पादन मिळते.",
+    "summary_hi": "चालीसगांव, अमलनेर और पारोला का प्रमुख सूखा-सहिष्णु अनाज। धनशक्ति व आदिशक्ति किस्में 12–16 क्विंटल/एकड़ उपज देती हैं।",
+    "actions_en": [
+      "Choose MPKV/ICRISAT varieties suited to Jalgaon: Dhanshakti (iron-rich OPV, 80d), Adishakti, or Phule Mahashakti at 1.5–2 kg seed/acre.",
+      "Inoculate seed with Azospirillum + PSB (25 g/kg seed each) after fungicide dressing to cut chemical fertilizer cost.",
+      "Apply basal DAP (25 kg/acre) + Urea (20 kg/acre) + ZnSO4 (6 kg/acre in alkaline soil); top-dress Urea (22 kg/acre) at 25–30 DAS.",
+      "During dry spells at boot/grain fill, spray 00:52:34 (5 g/L) or 13:00:45 (10 g/L); manage shoot fly deadhearts with early sowing and Neem Oil 1500 PPM (3 ml/L)."
+    ],
+    "actions_mr": [
+      "जळगावसाठी धनशक्ती (लोहयुक्त, ८० दिवस), आदिशक्ती किंवा फुले महाशक्ती वाणांची निवड करा (एकरी १.५–२ किलो बियाणे).",
+      "रासायनिक खत बचतीसाठी बुरशीनाशक प्रक्रियेनंतर प्रति किलो बियाण्यास अ‍ॅझोस्पिरिलम २५ ग्रॅम + PSB २५ ग्रॅम लावा.",
+      "पेरणीवेळी एकरी २५ किलो DAP + २० किलो युरिया + ६ किलो झिंक सल्फेट द्या; २५–३० दिवसांनी २२ किलो युरियाचा हप्ता द्या.",
+      "कणीस भरताना पावसाचा ताण पडल्यास ००:५२:३४ (५ ग्रॅम/लि.) किंवा १३:००:४५ (१० ग्रॅम/लि.) फवारा; खोडमाशीसाठी वेळेवर पेरणी व निंबोळी तेल १५०० PPM (३ मि.ली./लि.) वापरा."
+    ],
+    "actions_hi": [
+      "जलगांव के लिए धनशक्ति (आयरन युक्त, 80 दिन), आदिशक्ति या फुले महाशक्ति चुनें (1.5–2 किलो बीज/एकड़)।",
+      "बीज को एजोस्पिरिलम + PSB (25 ग्राम/किलो प्रत्येक) से उपचारित करें।",
+      "बुवाई पर डीएपी 25 किलो + यूरिया 20 किलो + जिंक सल्फेट 6 किलो/एकड़ और 25–30 दिन पर यूरिया 22 किलो/एकड़ दें।",
+      "सूखे की स्थिति में 00:52:34 (5 ग्राम/ली.) या 13:00:45 (10 ग्राम/ली.) स्प्रे करें; तना मक्खी के लिए नीम तेल 1500 PPM (3 मि.ली./ली.) उपयोग करें।"
+    ],
+    "dosage_note_en": "Keep total seasonal N moderate in light Chalisgaon soils; confirm spray doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "हलक्या जमिनीत युरिया २ हप्त्यांत द्या; फवारणीपूर्वी कृषी सेवा केंद्रात प्रमाण तपासा.",
+    "dosage_note_hi": "हल्की मिट्टी में यूरिया 2 किस्तों में दें; मात्रा कृषि सेवा केंद्र पर पुष्ट करें।",
+    "body": "Bajra (Pearl Millet) has sustained dryland farming in Chalisgaon, Parola, Amalner, and Bhadgaon for generations as both food grain and high-energy cattle fodder. Iron- and zinc-biofortified Dhanshakti and MPKV hybrids Adishakti/Phule Mahashakti thrive on light-to-medium soils in 75–90 days. Critical stages include 25–30 DAS tillering Urea split and 45–55 DAS flowering/grain fill drought rescue using 00:52:34 or 13:00:45 foliar sprays. Shoot fly and stem borer are suppressed by early monsoon sowing and Chlorantraniliprole 18.5% SC (0.3 ml/L) only above threshold."
+  },
+  {
+    "id": "jowar-shootfly-borer-smut",
+    "crop": "jowar",
+    "topic": "pest",
+    "source_org": "ICAR-IIMR & MPKV Rahuri",
+    "source_title": "Sorghum (Jowar) Shoot Fly, Stem Borer & Grain Smut IPM",
+    "url": "https://www.millets.res.in/",
+    "tags": [
+      "jowar",
+      "sorghum",
+      "shoot fly",
+      "stem borer",
+      "smut",
+      "deadheart",
+      "ज्वारी",
+      "खोडमाशी",
+      "काणी",
+      "ज्वार"
+    ],
+    "title_en": "Jowar Shoot Fly, Stem Borer & Grain Smut",
+    "title_mr": "ज्वारी खोडमाशी, खोडकिडा व काणी रोग नियंत्रण",
+    "title_hi": "ज्वार तना मक्खी, तना छेदक व कंडुआ (कानी) रोग",
+    "summary_en": "Shoot fly causes deadhearts in young seedlings (7–28 DAS), stem borer tunnels mid-stage stalks, and seed-borne grain smut turns kernels into black powder.",
+    "summary_mr": "खोडमाशीमुळे रोपांचा मधला कोंब सुकतो (पोंगेमर), खोडकिडा ताट पोखरतो व काणी रोगात दाणे काळ्या भुकटीत बदलतात.",
+    "summary_hi": "तना मक्खी से अंकुर का बीच वाला पत्ता सूखता है, तना छेदक डंठल खोखला करता है और कानी रोग में दाना काला पाउडर बन जाता है।",
+    "actions_en": [
+      "Dress seed with Sulphur 80% WP (4 g/kg seed) or Thiram (3 g/kg) to completely prevent Grain Smut (Kani).",
+      "For Shoot Fly protection in late sowings, treat seed with Imidacloprid 48% FS (10 ml/kg) or sow promptly within the recommended regional window.",
+      "Pull out deadheart plants and increase seed rate by 10% initially, thinning to healthy plants at 18–20 DAS.",
+      "If Stem Borer exceeds 10% leaf damage/pinholes, spray Chlorantraniliprole 18.5% SC (0.3 ml/L) directly into leaf whorls or apply Neem Seed Kernel Extract 5%."
+    ],
+    "actions_mr": [
+      "काणी रोग टाळण्यासाठी पेरणीपूर्वी प्रति किलो बियाण्यास गंधक ८०% WP (४ ग्रॅम/किलो) किंवा थायरम (३ ग्रॅम/किलो) ची बीजप्रक्रिया करा.",
+      "उशिरा पेरणीत खोडमाशी टाळण्यासाठी इमिडाक्लोप्रिड ४८% FS (१० मि.ली./किलो) ची बीजप्रक्रिया किंवा वेळेवर पेरणी करा.",
+      "पोंगेमर झालेली रोपे काढून टाका व १८–२० दिवसांनी निरोगी रोपांची विरळणी करा.",
+      "खोडकिड्याचा प्रादुर्भाव १०% पेक्षा जास्त असल्यास क्लोरॅन्ट्रानिलीप्रोल १८.५% SC (०.३ मि.ली./लि.) पोंग्यात पडेल अशी फवारणी करा."
+    ],
+    "actions_hi": [
+      "कानी रोग रोकने के लिए प्रति किलो बीज को सल्फर 80% WP (4 ग्राम/किलो) या थायरम (3 ग्राम/किलो) से उपचारित करें।",
+      "देर से बुवाई में तना मक्खी से बचाव हेतु इमिडाक्लोप्रिड 48% FS (10 मि.ली./किलो) बीजोपचार करें।",
+      "मृत कोंपले वाले पौधे निकाल दें और 18–20 दिन पर स्वस्थ पौधों की विरलन करें।",
+      "तना छेदक बढ़ने पर क्लोरेंट्रानिलिप्रोल 18.5% SC (0.3 मि.ली./ली.) का पोंगे में छिड़काव करें।"
+    ],
+    "dosage_note_en": "Observe waiting period before harvesting green fodder for livestock; verify dose at KVK Jalgaon.",
+    "dosage_note_mr": "फवारणीनंतर हिरवा चारा जनावरांसाठी कापण्यापूर्वी सुरक्षित कालावधी पाळा; प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "छिड़काव के बाद पशुओं हेतु हरा चारा काटने से पहले प्रतीक्षा अवधि का पालन करें।",
+    "body": "ICAR-IIMR and MPKV Rahuri highlight Shoot Fly (Atherigona soccata), Stem Borer (Chilo partellus), and Grain Smut (Sporisorium sorghi) as major yield reducers in Kharif and Rabi Jowar. Sulphur 80% WP seed dressing (4 g/kg) eliminates seed-borne smut inexpensively. Early sowing combined with Imidacloprid 48% FS seed treatment stops shoot fly deadhearts, while whorl application of Chlorantraniliprole 18.5% SC (0.3 ml/L) controls stem borer."
+  },
+  {
+    "id": "jowar-khandesh-dadar-agronomy",
+    "crop": "jowar",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri & KVK Jalgaon",
+    "source_title": "Khandesh Dadar Rabi Jowar Heritage & Moisture Management",
+    "url": "https://mpkv.ac.in/",
+    "tags": [
+      "jowar",
+      "dadar",
+      "maldandi",
+      "phule vasudha",
+      "phule revati",
+      "rabi sorghum",
+      "दादर",
+      "मालदांडी",
+      "ज्वारी",
+      "ज्वार"
+    ],
+    "title_en": "Khandesh Dadar Jowar Heritage & Protective Watering",
+    "title_mr": "खानदेशची प्रसिद्ध 'दादर' ज्वारी, इतिहास व पाणी-खत नियोजन",
+    "title_hi": "खानदेश की प्रसिद्ध 'दादर' ज्वार, परंपरा व सिंचाई प्रबंधन",
+    "summary_en": "Iconic pearly-white Khandesh Dadar Jowar thrives on residual black cotton soil moisture around Chopda, Amalner, Dharangaon, and Chalisgaon.",
+    "summary_mr": "चोपडा, अमळनेर, धरणगाव व चाळीसगाव पट्ट्यातील प्रसिद्ध 'दादर' ज्वारी काळ्या मातीतील ओलाव्यावर उत्कृष्ट दाणे व पौष्टिक कडबा देते.",
+    "summary_hi": "चोपडा, अमलनेर, धरणगांव और चालीसगांव की प्रसिद्ध मोती जैसी सफेद 'दादर' ज्वार काली मिट्टी की नमी पर उत्तम दाना व चारा देती है।",
+    "actions_en": [
+      "Prefer traditional Dadar selections, Maldandi (M-35-1), Phule Vasudha, or Phule Revati (115–120 days) with 45 x 15 cm spacing.",
+      "Conserve late-monsoon soil moisture using 2–3 timely hoeings (kolpani) to close soil cracks in Vertisol.",
+      "If irrigation is available, give 2 critical protective waterings: at 30–35 DAS (jointing) and 55–60 DAS (boot/panicle initiation).",
+      "Apply basal DAP (35 kg/acre) + Urea (22 kg/acre); spray 00:52:34 (5 g/L) at flowering for bold pearly-white grain filling."
+    ],
+    "actions_mr": [
+      "पारंपरिक दादर, मालदांडी (M-35-1), फुले वसुधा किंवा फुले रेवती वाणांची निवड करा व ४५ × १५ सें.मी. अंतर ठेवा.",
+      "काळ्या मातीतील भेगा बुजवून ओलावा टिकवण्यासाठी वेळेवर २–३ कोळपण्या करा.",
+      "पाण्याची सोय असल्यास ३०–३५ दिवसांनी (वाढीचा टप्पा) आणि ५५–६० दिवसांनी (पोटरी/कणीस अवस्था) २ संरक्षित पाणी नक्की द्या.",
+      "पेरणीवेळी एकरी ३५ किलो DAP + २२ किलो युरिया द्या; चमकदार दाण्यांसाठी फुलोऱ्यात ००:५२:३४ (५ ग्रॅम/लि.) फवारा."
+    ],
+    "actions_hi": [
+      "दादर, मालदांडी (M-35-1), फुले वसुधा या फुले रेवती चुनें और 45 × 15 सेमी दूरी रखें।",
+      "काली मिट्टी की दरारें बंद कर नमी बचाने हेतु 2–3 समय पर गुड़ाई करें।",
+      "संभव हो तो 30–35 दिन (गांठ अवस्था) और 55–60 दिन (गभोट/बाली अवस्था) पर 2 संरक्षित सिंचाई दें।",
+      "बुवाई पर डीएपी 35 किलो + यूरिया 22 किलो/एकड़ दें और दाना भराव पर 00:52:34 (5 ग्राम/ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Dadar Jowar fetches premium Jalgaon APMC rates for bright, clean grain; confirm foliar doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "स्वच्छ व टपोऱ्या दादर ज्वारीला जळगाव/चोपडा बाजारात जास्त भाव मिळतो; प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "चमकदार दादर ज्वार को जलगांव मंडी में अच्छा भाव मिलता है; सही मात्रा केंद्र पर पुष्ट करें।",
+    "body": "Khandesh Dadar Jowar is prized across Maharashtra for sweet rotis and high-value kadba fodder. Grown on conserved moisture of deep black Vertisols in Chopda, Amalner, Dharangaon, Erandol, and Chalisgaon, varieties like local Dadar, M-35-1 (Maldandi), Phule Vasudha, and Phule Revati respond strongly to soil-crack hoeing, 30–35 DAS and 55–60 DAS protective irrigations, basal DAP + Urea, and a single 00:52:34 foliar spray during grain development."
+  },
+  {
+    "id": "soybean-stemfly-semilooper-mosaic",
+    "crop": "soybean",
+    "topic": "pest",
+    "source_org": "ICAR-IISR Indore & KVK Jalgaon",
+    "source_title": "Soybean Stem Fly, Semilooper & Yellow Mosaic Management",
+    "url": "https://iisrindore.icar.gov.in/",
+    "tags": [
+      "soybean",
+      "stem fly",
+      "semilooper",
+      "spodoptera",
+      "yellow mosaic",
+      "whitefly",
+      "सोयाबीन",
+      "खोडमाशी",
+      "उंटअळी",
+      "पिवळा मोझॅक"
+    ],
+    "title_en": "Soybean Stem Fly, Semilooper & Yellow Mosaic",
+    "title_mr": "सोयाबीन खोडमाशी, उंटअळी व पिवळा मोझॅक नियंत्रण",
+    "title_hi": "सोयाबीन तना मक्खी, सेमीलूपर व पीला मोज़ेक रोग",
+    "summary_en": "Early Stem Fly kills seedlings, Green Semilooper/Spodoptera defoliate pods, and whitefly-spread Yellow Mosaic stunts plants into pale yellow patches.",
+    "summary_mr": "सुरुवातीची खोडमाशी रोपे मारते, उंटअळी/स्पोडोप्टेरा पाने व शेंगा खातात व पांढरी माशी पिवळा मोझॅक पसरवते.",
+    "summary_hi": "तना मक्खी शुरुआत में पौधे सुखाती है, सेमीलूपर पत्तियां-फलियां खाती है और सफेद मक्खी पीला मोज़ेक फैलाती है।",
+    "actions_en": [
+      "Treat seed with Thiamethoxam 30% FS (10 ml/kg) or Imidacloprid 48% FS (1.25 ml/kg) for 25–30 days of Stem Fly and whitefly protection.",
+      "Install 10 yellow sticky traps/acre and 4 pheromone traps/acre for Spodoptera; erect bird perches (10/acre).",
+      "For Green Semilooper or pod-eating caterpillars, spray Chlorantraniliprole 18.5% SC (0.3 ml/L) or Emamectin Benzoate 5% SG (0.4 g/L).",
+      "Rogue out Yellow Mosaic-infected yellow plants immediately so whiteflies do not spread the virus."
+    ],
+    "actions_mr": [
+      "खोडमाशी व पांढऱ्या माशीपासून २५–३० दिवस संरक्षणासाठी थायामेथॉक्साम ३०% FS (१० मि.ली./किलो) ची बीजप्रक्रिया करा.",
+      "एकरी १० पिवळे चिकट सापळे, ४ स्पोडोप्टेरा कामगंध सापळे व १० पक्षीथांबे शेतात लावा.",
+      "उंटअळी किंवा शेंगा खाणाऱ्या अळीसाठी क्लोरॅन्ट्रानिलीप्रोल १८.५% SC (०.३ मि.ली./लि.) किंवा इमामेक्टिन बेंझोएट ५% SG (०.४ ग्रॅम/लि.) फवारा.",
+      "पिवळा मोझॅकची (पिवळी पडलेली) झाडे दिसताच उपटून नष्ट करा."
+    ],
+    "actions_hi": [
+      "तना मक्खी और सफेद मक्खी से बचाव हेतु थायमेथोक्साम 30% FS (10 मि.ली./किलो) से बीजोपचार करें।",
+      "प्रति एकड़ 10 पीले चिपचिपे ट्रैप, 4 फेरोमोन ट्रैप और 10 बर्ड पर्च लगाएं।",
+      "सेमीलूपर या फली छेदक के लिए क्लोरेंट्रानिलिप्रोल 18.5% SC (0.3 मि.ली./ली.) या इमामेक्टिन बेंजोएट 5% SG (0.4 ग्राम/ली.) स्प्रे करें।",
+      "पीला मोज़ेक प्रभावित पौधों को तुरंत उखाड़कर नष्ट करें।"
+    ],
+    "dosage_note_en": "Avoid unnecessary sprays during peak honeybee morning pollination; confirm exact dose at Krishi Seva Kendra.",
+    "dosage_note_mr": "मधमाश्यांच्या संचराच्या वेळी (सकाळी) कीटकनाशक फवारणी टाळून संध्याकाळी करा; प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "परागकण समय में सुबह स्प्रे न करें, शाम को करें; सही मात्रा केंद्र पर पुष्ट करें।",
+    "body": "ICAR-IISR Indore recommends preventive seed treatment with Thiamethoxam 30% FS (10 ml/kg) against Stem Fly (Melanagromyza sojae) and whitefly vectors of Yellow Mosaic Virus in soybean. Installing yellow sticky traps, Spodoptera pheromone traps, and bird perches enables low-cost early detection. Above ETL (3–4 larvae/m row), rotate Chlorantraniliprole 18.5% SC (0.3 ml/L) and Emamectin Benzoate 5% SG (0.4 g/L)."
+  },
+  {
+    "id": "soybean-jalgaon-high-yield",
+    "crop": "soybean",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri & KVK Jalgaon",
+    "source_title": "Jalgaon Broad-Bed Furrow (BBF) Soybean High-Yield Protocol",
+    "url": "https://mpkv.ac.in/",
+    "tags": [
+      "soybean",
+      "phule sangam",
+      "kds 726",
+      "js 335",
+      "bbf",
+      "fir",
+      "sulphur",
+      "सोयाबीन",
+      "फुले संगम",
+      "जामनेर",
+      "पाचोरा"
+    ],
+    "title_en": "Jalgaon Soybean (Phule Sangam KDS-726) & BBF High-Yield",
+    "title_mr": "जळगाव सोयाबीन (फुले संगम KDS-726), BBF व FIR पद्धत",
+    "title_hi": "जलगांव सोयाबीन (फुले संगम KDS-726), BBF व FIR तकनीक",
+    "summary_en": "Widely grown across Jamner, Pachora, and Chalisgaon. BBF furrows + FIR seed dressing + Bentonite Sulphur lift protein & grain weight and yield to 10–13 qtl/acre.",
+    "summary_mr": "जामनेर, पाचोरा व चाळीसगाव पट्ट्यात BBF गादीवाफा, FIR बीजप्रक्रिया व गंधक (Sulphur) दिल्याने सोयाबीन उत्पादन एकरी १०–१३ क्विंटल मिळते.",
+    "summary_hi": "जामनेर, पाचोरा व चालीसगांव में BBF बेड, FIR बीजोपचार और सल्फर से सोयाबीन 10–13 क्विंटल/एकड़ उपज देता है।",
+    "actions_en": [
+      "Sow high-yielding varieties suited to Jalgaon: Phule Sangam (KDS-726), Phule Kimaya (KDS-753), or JS-335 using Broad-Bed Furrow (BBF) planter.",
+      "Follow strict FIR seed sequence before sowing: Fungicide (Carboxin+Thiram) → Insecticide (Thiamethoxam) → Rhizobium + PSB (25 g/kg each).",
+      "Apply basal SSP (100 kg/acre) or DAP (40 kg/acre) + Bentonite Sulphur (10 kg/acre) for root nodules and protein & pod fill; avoid late Urea top-dressing.",
+      "Spray 00:52:34 (5 g/L) at pod-initiation (50–55 DAS) and harvest cleanly at ~12–14% grain moisture before shattering."
+    ],
+    "actions_mr": [
+      "जळगावसाठी फुले संगम (KDS-726), फुले किमया (KDS-753) किंवा JS-335 वाणाची BBF (रुंद वरंबा सरी) पद्धतीने पेरणी करा.",
+      "पेरणीपूर्वी FIR क्रमाने बीजप्रक्रिया करा: प्रथम बुरशीनाशक → कीटकनाशक → शेवटी रायझोबियम + PSB (२५ ग्रॅम/किलो).",
+      "बेसल डोसमध्ये एकरी १०० किलो SSP (किंवा ४० किलो DAP) + १० किलो बेन्टोनाईट गंधक द्या; फुलोऱ्यानंतर युरिया अजिबात टाकू नका.",
+      "शेंगा लागताना (५०–५५ दिवस) ००:५२:३४ (५ ग्रॅम/लि.) फवारा व दाणे तडकण्यापूर्वी वेळेत काढणी करा."
+    ],
+    "actions_hi": [
+      "फुले संगम (KDS-726), फुले किमया (KDS-753) या JS-335 की बुवाई BBF (चौड़ी मेड़-नाली) से करें।",
+      "FIR क्रम अपनाएं: फफूंदनाशक → कीटनाशक → अंत में राइजोबियम + PSB (25 ग्राम/किलो)।",
+      "बुवाई पर SSP 100 किलो (या DAP 40 किलो) + सल्फर 10 किलो/एकड़ दें; बाद में यूरिया न डालें।",
+      "फली बनते समय (50–55 दिन) 00:52:34 (5 ग्राम/ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Avoid sowing deeper than 3–4 cm in black soil; verify spray doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "काळ्या मातीत बियाणे ३–४ सें.मी. पेक्षा जास्त खोल पेरू नका; अचूक प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "काली मिट्टी में बीज 3–4 सेमी से अधिक गहरा न बोएं।",
+    "body": "Soybean expanded strongly across Jamner, Pachora, Chalisgaon, and Bhadgaon as a profitable Kharif legume rotation with Rabi Gram or Wheat. BBF furrows conserve rainwater during dry spells and drain excess water during heavy monsoon. Following FIR seed treatment protects nodulation, and Bentonite Sulphur (10 kg/acre) boosts protein and grain density. Excessive Urea inhibits Rhizobium nitrogen fixation."
+  },
+  {
+    "id": "gram-jalgaon-nipping-fertility",
+    "crop": "gram",
+    "topic": "nutrition",
+    "source_org": "ICAR-IIPR & MPKV Rahuri",
+    "source_title": "Rabi Chickpea (Harbhara) Nipping & Water-Nutrient Guide",
+    "url": "https://iipr.icar.gov.in/",
+    "tags": [
+      "gram",
+      "chickpea",
+      "harbhara",
+      "nipping",
+      "phule vikram",
+      "digvijay",
+      "vijay",
+      "हरभरा",
+      "शेंडा खुडणे",
+      "चना",
+      "फुले विक्रम"
+    ],
+    "title_en": "Jalgaon Rabi Gram Heritage (Nipping & Irrigation)",
+    "title_mr": "जळगाव हरभरा व्यवस्थापन: शेंडा खुडणे, वाण व पाणी नियम",
+    "title_hi": "जलगांव चना (हरभरा) प्रबंधन: निपिंग, किस्में व सिंचाई",
+    "summary_en": "Major Jalgaon Rabi crop after Kharif Cotton/Soybean. Phule Vikram & Digvijay with 35-DAS apical nipping and strict no-flood flowering rule deliver 9–12 qtl/acre.",
+    "summary_mr": "कापूस/सोयाबीननंतर घेतले जाणारे प्रमुख रब्बी पीक. फुले विक्रम/दिग्विजय वाणात ३५ दिवसांनी शेंडा खुडल्यास व फुलोऱ्यात जास्त पाणी टाळल्यास एकरी ९–१२ क्विंटल उतारा मिळतो.",
+    "summary_hi": "खरीफ के बाद प्रमुख रबी दलहन। 35 दिन पर शेंडा खुडने (निपिंग) व फूल अवस्था में अधिक पानी न देने से 9–12 क्विंटल/एकड़ उपज मिलती है।",
+    "actions_en": [
+      "Select MPKV varieties Digvijay, Vijay, or machine-harvestable Phule Vikram; treat seed with Trichoderma viride (5 g/kg) + Rhizobium (25 g/kg).",
+      "At 30–35 DAS (before flowering), nip top 2–3 cm tender shoots (Shenda Khudne) to double lateral branches and pod clusters.",
+      "Give irrigation at branching (30–35 DAS) and pod filling (55–60 DAS); AVOID heavy flood irrigation during peak flowering to prevent flower drop and wilt.",
+      "Spray 19:19:19 (5 g/L) at 25–30 DAS and 00:52:34 (5 g/L) at 55 DAS for bold, uniform gram weight."
+    ],
+    "actions_mr": [
+      "जळगावसाठी दिग्विजय, विजय किंवा यांत्रिक काढणीस योग्य फुले विक्रम वाण निवडा व ट्रायकोडर्मा (५ ग्रॅम) + रायझोबियम (२५ ग्रॅम/किलो) बीजप्रक्रिया करा.",
+      "फुले येण्यापूर्वी ३०–३५ दिवसांनी झाडाचा वरचा २–३ सें.मी. कोवळा शेंडा खुडा — यामुळे फांद्या व घाटे दुप्पट लागतात.",
+      "फांद्या फुटताना (३०–३५ दिवस) आणि घाटे भरताना (५५–६० दिवस) पाणी द्या; ऐन फुलोऱ्यात पाणी देणे कटाक्षाने टाळा.",
+      "२५–३० दिवसांनी १९:१९:१९ (५ ग्रॅम/लि.) आणि ५५ दिवसांनी ००:५२:३४ (५ ग्रॅम/लि.) फवारा."
+    ],
+    "actions_hi": [
+      "दिग्विजय, विजय या फुले विक्रम चुनें और ट्राइकोडर्मा (5 ग्राम) + राइजोबियम (25 ग्राम/किलो) से बीजोपचार करें।",
+      "30–35 दिन पर ऊपर की 2–3 सेमी कोमल कोंपल तोड़ें (निपिंग) ताकि शाखाएं व घेंटे बढ़ें।",
+      "शाखा (30–35 दिन) व फली भराव (55–60 दिन) पर सिंचाई दें; पूर्ण फूल अवस्था में पानी न दें।",
+      "25–30 दिन पर 19:19:19 (5 ग्राम/ली.) और 55 दिन पर 00:52:34 (5 ग्राम/ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Combine with pheromone traps (4/acre) for Gram Pod Borer scouting; verify exact doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "घाटे अळी पाहणीसाठी एकरी ४ कामगंध सापळे लावा; अचूक मात्रा कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "फली छेदक निगरानी हेतु 4 फेरोमोन ट्रैप/एकड़ लगाएं।",
+    "body": "Jalgaon district farmers rotate Chickpea (Harbhara) extensively after Kharif Cotton, Soybean, or Maize to restore soil nitrogen naturally. MPKV Rahuri varieties Digvijay, Vijay, and upright Phule Vikram excel on deep black soils. Apical nipping at 30–35 DAS boosts pod-bearing branches by 20–30%, while avoiding flood irrigation during flowering sharply reduces flower shedding and Fusarium wilt."
+  },
+  {
+    "id": "wheat-rust-aphid-blight",
+    "crop": "wheat",
+    "topic": "disease",
+    "source_org": "ICAR-IIWBR & ARS Niphad (MPKV)",
+    "source_title": "Peninsular Wheat Rust, Blight & Aphid Management Advisory",
+    "url": "https://iiwbr.icar.gov.in/",
+    "tags": [
+      "wheat",
+      "rust",
+      "aphid",
+      "blight",
+      "propiconazole",
+      "thiamethoxam",
+      "गहू",
+      "तांबेरा",
+      "मावा",
+      "गेहूं"
+    ],
+    "title_en": "Wheat Rust (Tambera), Leaf Blight & Aphids",
+    "title_mr": "गहू तांबेरा, करपा व मावा नियंत्रण",
+    "title_hi": "गेहूं रतुआ (तांबेरा), झुलसा व माहू नियंत्रण",
+    "summary_en": "Cool morning dew favors orange/brown Rust pustules and Alternaria blight; dense Aphids suck earhead sap during milking stage.",
+    "summary_mr": "थंड दवबिंदूंमुळे पानांवर नारिंगी/तपकिरी तांबेरा व करपा वाढतो आणि दाणे दुधात असताना मावा रस शोषतो.",
+    "summary_hi": "ठंडी ओस से पत्तियों पर रतुआ व झुलसा फैलता है तथा दूध अवस्था में माहू बाली का रस चूसता है।",
+    "actions_en": [
+      "Grow rust-tolerant varieties recommended for Maharashtra: Phule Samadhan, Lok-1, or GW-496.",
+      "At first orange/brown Rust pustules or blight spots, spray Propiconazole 25% EC (1 ml/L) or Mancozeb 75% WP (2.5 g/L).",
+      "When Aphids exceed 10–15 per earhead, spray Thiamethoxam 25% WG (0.2 g/L) or Neem Oil 1500 PPM (3 ml/L) in calm evening air.",
+      "Avoid excess late Urea which makes wheat stems soft, lodging-prone, and attractive to rust/aphids."
+    ],
+    "actions_mr": [
+      "तांबेरा प्रतिकारक फुले समाधान, लोकवन (Lok-1) किंवा GW-496 वाणांची लागवड करा.",
+      "पानांवर तांबेरा (नारिंगी-तपकिरी पूड) किंवा करपा दिसताच प्रोपिकोनाझोल २५% EC (१ मि.ली./लि.) किंवा मॅन्कोझेब ७५% WP (२.५ ग्रॅम/लि.) फवारा.",
+      "ओंबीवर प्रति ओंबी १०–१५ पेक्षा जास्त मावा दिसल्यास थायामेथॉक्साम २५% WG (०.२ ग्रॅम/लि.) किंवा निंबोळी तेल (३ मि.ली./लि.) फवारा.",
+      "उशिरा अतिरिक्त युरिया देऊ नका — त्यामुळे पीक लोळते व रोग-मावा वाढतो."
+    ],
+    "actions_hi": [
+      "रतुआ सहनशील फुले समाधान, लोकवन (Lok-1) या GW-496 चुनें।",
+      "रतुआ के नारंगी-भूरे धब्बे दिखते ही प्रोपिकोनाज़ोल 25% EC (1 मि.ली./ली.) या मैंकोज़ेब 75% WP (2.5 ग्राम/ली.) स्प्रे करें।",
+      "बाली पर माहू बढ़ने पर थायमेथोक्साम 25% WG (0.2 ग्राम/ली.) या नीम तेल 1500 PPM (3 मि.ली./ली.) स्प्रे करें।",
+      "देर से अतिरिक्त यूरिया देने से बचें।"
+    ],
+    "dosage_note_en": "Repeat fungicide after 14 days only if cool, humid dew persists; verify doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "थंड व दमट हवामान कायम राहिल्यासच १४ दिवसांनी दुसरी फवारणी घ्या; प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "नमी व ठंड रहने पर ही 14 दिन बाद दूसरा स्प्रे करें।",
+    "body": "ARS Niphad (MPKV Rahuri) and ICAR-IIWBR advise monitoring Peninsular Zone wheat closely for Stem/Leaf Rust and Alternaria blight in January–February. Propiconazole 25% EC (1 ml/L) halts rust spread rapidly. Earhead aphids during milking stage reduce test weight and are managed economically with Thiamethoxam 25% WG (0.2 g/L) or Neem Oil 1500 PPM."
+  },
+  {
+    "id": "wheat-tapi-girna-agronomy",
+    "crop": "wheat",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri & KVK Jalgaon",
+    "source_title": "Tapi-Girna Basin Rabi Wheat CRI Irrigation & Fertility Guide",
+    "url": "https://mpkv.ac.in/",
+    "tags": [
+      "wheat",
+      "cri",
+      "crown root initiation",
+      "lokwan",
+      "phule samadhan",
+      "zinc",
+      "गहू",
+      "मुकुट मुळे",
+      "लोकवन",
+      "गेहूं"
+    ],
+    "title_en": "Jalgaon Wheat Heritage (CRI 21-Day Water & Split Urea)",
+    "title_mr": "तापी-गिरणा गहू व्यवस्थापन: २१ दिवसांचे मुकुट मुळांचे पाणी",
+    "title_hi": "तापी-गिरना गेहूं प्रबंधन: 21 दिन पर CRI सिंचाई व यूरिया",
+    "summary_en": "Tapi-Girna irrigated Rabi wheat relies on timely Nov 1–20 sowing, mandatory 21-DAS Crown Root Initiation (CRI) watering, and ZnSO4 in alkaline black soil.",
+    "summary_mr": "तापी-गिरणा पट्ट्यातील गव्हासाठी १–२० नोव्हेंबरची पेरणी, २१ दिवसांचे मुकुट मुळांचे (CRI) पाणी व झिंक सल्फेट सर्वाधिक उत्पन्न देते.",
+    "summary_hi": "तापी-गिरना बेल्ट में 1–20 नवंबर की बुवाई, 21 दिन पर पहली (CRI) सिंचाई और जिंक सल्फेट से शानदार उपज मिलती है।",
+    "actions_en": [
+      "Sow Phule Samadhan, Lok-1, or GW-496 between Nov 1 and Nov 20 (seed rate 40 kg/acre) to avoid late February heat stress.",
+      "NEVER miss the 21-DAS Crown Root Initiation (CRI) irrigation — followed by tillering (42d), flowering (65d), and milking (85d) waterings.",
+      "Apply basal DAP (50 kg/acre) + Urea (22 kg/acre) + MOP (25 kg/acre) + ZnSO4 (10 kg/acre) in Jalgaon alkaline Vertisol.",
+      "Top-dress remaining Urea (45 kg/acre = 1 bag) right after the 21-DAS CRI irrigation; spray 00:52:34 (5 g/L) at boot leaf for bold grains."
+    ],
+    "actions_mr": [
+      "फेब्रुवारीच्या उन्हाचा ताण टाळण्यासाठी १ ते २० नोव्हेंबर दरम्यान फुले समाधान, लोकवन (Lok-1) किंवा GW-496 ची पेरणी करा (एकरी ४० किलो बियाणे).",
+      "२१ व्या दिवशीचे मुकुट मुळे (CRI) फुटण्याचे पाणी अजिबात चुकवू नका; पुढे ४२ (फुटवे), ६५ (फुलोरा) व ८५ (दाणे दुधात) दिवसांनी पाणी द्या.",
+      "पेरणीवेळी एकरी ५० किलो DAP + २२ किलो युरिया + २५ किलो MOP + १० किलो झिंक सल्फेट द्या.",
+      "२१ दिवसांच्या पाणीनंतर ४५ किलो (१ गोणी) युरिया द्या व पोटरी अवस्थेत ००:५२:३४ (५ ग्रॅम/लि.) फवारा."
+    ],
+    "actions_hi": [
+      "फरवरी की गर्मी से बचने हेतु 1–20 नवंबर में फुले समाधान, लोकवन या GW-496 बोएं (40 किलो बीज/एकड़)।",
+      "21वें दिन पर मुकुट जड़ (CRI) की पहली सिंचाई बिल्कुल न चूकें; आगे 42, 65 व 85 दिन पर पानी दें।",
+      "बुवाई पर डीएपी 50 किलो + यूरिया 22 किलो + MOP 25 किलो + जिंक सल्फेट 10 किलो/एकड़ दें।",
+      "पहली सिंचाई के बाद 45 किलो (1 बोरी) यूरिया दें और गभोट अवस्था में 00:52:34 (5 ग्राम/ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Avoid sowing past Dec 10 in Jalgaon (yield drops sharply from heat); confirm exact rates at Krishi Seva Kendra.",
+    "dosage_note_mr": "१० डिसेंबरनंतरची उशिरा पेरणी उन्हामुळे उत्पादन घटवते; अचूक मात्रा कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "10 दिसंबर के बाद देर से बुवाई से उपज घटती है।",
+    "body": "Along the Tapi and Girna river irrigation belts of Jalgaon (Bhusawal, Raver, Yawal, Chopda, Chalisgaon), Lok-1 and MPKV's Phule Samadhan yield 16–20 qtl/acre when sown Nov 1–20. The single most critical irrigation is 21 DAS Crown Root Initiation (CRI / Mukut Mule), paired with 1 full 45 kg bag of Urea top-dressing. Alkaline Vertisols respond well to 10 kg/acre basal ZnSO4."
+  },
+  {
+    "id": "tur-wilt-smd-pod-borer",
+    "crop": "tur",
+    "topic": "disease",
+    "source_org": "ICAR-IIPR & ARS Badnapur",
+    "source_title": "Pigeonpea (Tur) Wilt, Sterility Mosaic & Pod Borer IPM",
+    "url": "https://iipr.icar.gov.in/",
+    "tags": [
+      "tur",
+      "pigeon pea",
+      "arhar",
+      "wilt",
+      "sterility mosaic",
+      "maruca",
+      "pod borer",
+      "तूर",
+      "वांझपणा",
+      "मारुका",
+      "तुअर"
+    ],
+    "title_en": "Tur Wilt, Sterility Mosaic (Wanzpana) & Pod Borer",
+    "title_mr": "तूर मर, वांझपणा व शेंगा पोखरणारी अळी (मारुका) नियंत्रण",
+    "title_hi": "तुअर उकठा (मर), बांझपन मोज़ेक व फली छेदक प्रबंधन",
+    "summary_en": "Fusarium Wilt dries plants in patches, eriophyid mites transmit Sterility Mosaic (Wanzpana), and Maruca/Helicoverpa caterpillars destroy buds and pods.",
+    "summary_mr": "मर रोगामुळे झाडे वाळतात, कोळी किडीने वांझपणा (फुले न येणे) पसरतो व मारुका/घाटे अळी शेंगा फस्त करते.",
+    "summary_hi": "उकठा से पौधे सूखते हैं, मकड़ी से बांझपन रोग फैलता है और मारुका/फली छेदक फलियां खाती हैं।",
+    "actions_en": [
+      "Choose wilt & SMD-resistant varieties: BDN-716, BDN-711, or Asha (ICPL-87119); treat seed with Trichoderma viride (10 g/kg seed).",
+      "For Sterility Mosaic (pale bushy plants with no flowers), rogue affected plants early and spray Propargite 57% EC (2 ml/L) if mites appear.",
+      "Install 4 Helicoverpa pheromone traps/acre and 10 bird perches before bud initiation.",
+      "At 50% flowering spray Chlorantraniliprole 18.5% SC (0.3 ml/L); rotate 15 days later with Indoxacarb 14.5% SC (0.8 ml/L) or Emamectin Benzoate 5% SG (0.4 g/L)."
+    ],
+    "actions_mr": [
+      "मर व वांझपणा प्रतिकारक BDN-716, BDN-711 किंवा आशा (ICPL-87119) वाण निवडा व ट्रायकोडर्मा (१० ग्रॅम/किलो) बीजप्रक्रिया करा.",
+      "वांझपणाची (फुले न येणारी झुडूपसदृश) झाडे उपटून नष्ट करा; कोळी दिसल्यास प्रोपरगाईट ५७% EC (२ मि.ली./लि.) फवारा.",
+      "कळ्या लागण्यापूर्वी एकरी ४ कामगंध सापळे व १० पक्षीथांबे लावा.",
+      "५०% फुलोऱ्यात क्लोरॅन्ट्रानिलीप्रोल १८.५% SC (०.३ मि.ली./लि.) व १५ दिवसांनी इंडॉक्साकार्ब १४.५% SC (०.८ मि.ली./लि.) आलटून-पालटून फवारा."
+    ],
+    "actions_hi": [
+      "उकठा व बांझपन रोधी BDN-716, BDN-711 या आशा (ICPL-87119) बोएं; ट्राइकोडर्मा (10 ग्राम/किलो) बीजोपचार करें।",
+      "बांझपन प्रभावित पौधे तुरंत निकाल दें और माइट दिखने पर प्रोपरगाइट 57% EC (2 मि.ली./ली.) स्प्रे करें।",
+      "काली बनने से पहले 4 फेरोमोन ट्रैप व 10 बर्ड पर्च/एकड़ लगाएं।",
+      "50% फूल आने पर क्लोरेंट्रानिलिप्रोल 18.5% SC (0.3 मि.ली./ली.) तथा 15 दिन बाद इंडॉक्साकार्ब 14.5% SC (0.8 मि.ली./ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Do not repeat the same insecticide molecule back-to-back to prevent resistance; confirm doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "कीड प्रतिकारशक्ती टाळण्यासाठी एकाच औषधाची सलग फवारणी करू नका; अचूक प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "कीट प्रतिरोध रोकने हेतु एक ही दवा लगातार न दोहराएं।",
+    "body": "ARS Badnapur and ICAR-IIPR recommend wilt- and SMD-resistant cultivars like BDN-716 and Asha across Marathwada and Khandesh. Trichoderma viride seed coating prevents soil-borne Fusarium wilt. For pod borer complex (Maruca vitrata web-former and Helicoverpa armigera), a timed two-spray rotation starting at 50% flowering protects the most valuable yield stage."
+  },
+  {
+    "id": "tur-khandesh-intercrop-agronomy",
+    "crop": "tur",
+    "topic": "nutrition",
+    "source_org": "MPKV Rahuri & KVK Jalgaon",
+    "source_title": "Khandesh Cotton+Tur / Soybean+Tur Intercropping & Pinching Guide",
+    "url": "https://mpkv.ac.in/",
+    "tags": [
+      "tur",
+      "intercrop",
+      "pinching",
+      "detopping",
+      "bdn 716",
+      "boron",
+      "तूर",
+      "आंतरपीक",
+      "शेंडा खुडणे",
+      "तुअर"
+    ],
+    "title_en": "Khandesh Tur Intercropping & 45/75-Day Pinching",
+    "title_mr": "खानदेश तूर आंतरपीक, शेंडा खुडणे व फुलगळ नियंत्रण",
+    "title_hi": "खानदेश तुअर अंतरफसल, निपिंग व फूल झड़ना रोकथाम",
+    "summary_en": "Classic Jalgaon 6:1 Cotton+Tur or 4:1 Soybean+Tur risk-buffer system. Pinching at 45 & 75 DAS + Boron stops flower drop and maximizes pod load.",
+    "summary_mr": "कापसात ६:१ किंवा सोयाबीनमध्ये ४:१ तूर हे खानदेशचे पारंपरिक विमा-समान आंतरपीक. ४५ व ७५ दिवसांनी शेंडा खुडल्याने व बोरॉन फवारणीने फुलगळ थांबते.",
+    "summary_hi": "कपास में 6:1 या सोयाबीन में 4:1 तुअर खानदेश की सुरक्षा-कवच अंतरफसल है। 45 व 75 दिन पर पिंचिंग और बोरॉन से फूल झड़ना रुकता है।",
+    "actions_en": [
+      "Practice Khandesh strip intercropping (6:1 Cotton+Tur or 4:1 Soybean+Tur) for weather resilience and extra bonus income.",
+      "Perform apical pinching (Shenda Khudne) at 45 DAS and again at 75 DAS (top 4–5 cm) to trigger strong umbrella-like fruiting branches.",
+      "Give 1–2 protective irrigations at bud initiation and pod fill if post-monsoon soil turns dry.",
+      "To minimize flower drop and fill pods evenly, spray 00:52:34 (5 g/L) + Solubor Boron (1 g/L) at flowering."
+    ],
+    "actions_mr": [
+      "हवामानाच्या जोखमीवर मात करण्यासाठी कापसात ६:१ किंवा सोयाबीनमध्ये ४:१ या प्रमाणात तुरीचे आंतरपीक घ्या.",
+      "४५ व्या आणि ७५ व्या दिवशी मुख्य शेंडा (वरचे ४–५ सें.मी.) खुडा — यामुळे झाड छत्रीसारखे पसरून शेंगा दुप्पट लागतात.",
+      "पावसानंतर जमिनीत ताण पडल्यास कळ्या व शेंगा भरताना १–२ संरक्षित पाणी द्या.",
+      "फुलगळ थांबवून टपोरे दाणे भरण्यासाठी फुलोऱ्यात ००:५२:३४ (५ ग्रॅम/लि.) + सोलुबर बोरॉन (१ ग्रॅम/लि.) फवारा."
+    ],
+    "actions_hi": [
+      "कपास में 6:1 या सोयाबीन में 4:1 अनुपात में तुअर अंतरफसल लें।",
+      "45 व 75 दिन पर मुख्य शीर्ष (4–5 सेमी) तोड़ें ताकि पौधा छतरी जैसा फैलकर अधिक फलियां दे।",
+      "सूखा रहने पर कली व फली अवस्था में 1–2 संरक्षित सिंचाई दें।",
+      "फूल झड़ना रोकने हेतु 00:52:34 (5 ग्राम/ली.) + सोलुबोर बोरॉन (1 ग्राम/ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Keep basal DAP at 30–35 kg/acre for sole Tur; confirm foliar doses at Krishi Seva Kendra.",
+    "dosage_note_mr": "सलग तुरीसाठी एकरी ३०–३५ किलो DAP बेसल द्या; फवारणी प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "एकल तुअर हेतु बुवाई पर डीएपी 30–35 किलो/एकड़ दें।",
+    "body": "Pigeonpea (Tur) has long anchored Khandesh dryland resilience as a deep-rooted intercrop alongside Bt Cotton and Soybean. Two light apical pinchings at 45 and 75 DAS transform tall plants into compact, heavy-podded canopies. A single 00:52:34 + Solubor Boron foliar spray at early flowering prevents abscission and supports bold dal-grade grain."
+  },
+  {
+    "id": "brinjal-shoot-fruit-borer-little-leaf",
+    "crop": "brinjal",
+    "topic": "pest",
+    "source_org": "ICAR-IIVR & MPKV Rahuri",
+    "source_title": "Brinjal Shoot & Fruit Borer (BSFB) & Little Leaf IPM",
+    "url": "https://iivr.icar.gov.in/",
+    "tags": [
+      "brinjal",
+      "eggplant",
+      "bharit",
+      "shoot borer",
+      "fruit borer",
+      "little leaf",
+      "leucinodes",
+      "वांगी",
+      "शेंडा अळी",
+      "पर्णगुच्छ",
+      "बैंगन"
+    ],
+    "title_en": "Brinjal Shoot & Fruit Borer & Little Leaf",
+    "title_mr": "वांगी शेंडा व फळ पोखरणारी अळी आणि पर्णगुच्छ नियंत्रण",
+    "title_hi": "बैंगन तना व फल छेदक और लिटिल लीफ प्रबंधन",
+    "summary_en": "BSFB caterpillars wilt tender shoots and tunnel inside prized Bharit fruits; leafhoppers transmit phytoplasma Little Leaf (stunted miniature leaves).",
+    "summary_mr": "शेंडा व फळ पोखरणारी अळी कोवळे शेंडे वाकवते व भरीत वांग्यांना आतून किडवते; तुडतुड्यामुळे पर्णगुच्छ (बारीक पाने) रोग पसरतो.",
+    "summary_hi": "तना व फल छेदक कोमल सिरे सुखाती है और फलों को अंदर से खराब करती है; फुदका कीट लिटिल लीफ रोग फैलाता है।",
+    "actions_en": [
+      "Install 20 Leucilure pheromone traps/acre right after transplanting and change lures every 21 days.",
+      "Twice a week, clip drooping infested shoots and bored fruits immediately and bury them deep — the single highest-impact IPM habit.",
+      "Uproot Little Leaf (stunted miniature-leaf) plants immediately and control leafhopper/whitefly vectors with Neem Oil 1500 PPM (3 ml/L) or yellow sticky traps.",
+      "Rotate safe-interval sprays: Spinosad 45% SC (0.3 ml/L), Emamectin Benzoate 5% SG (0.4 g/L), or Chlorantraniliprole 18.5% SC (0.3 ml/L) strictly respecting harvest waiting days."
+    ],
+    "actions_mr": [
+      "लागवडीनंतर लगेच एकरी २० ल्युसील्युअर कामगंध सापळे लावा व दर २१ दिवसांनी ल्युअर बदला.",
+      "आठवड्यातून दोनदा कोमेजलेले शेंडे व किडलेली फळे कापून जमिनीत खोल गाडून टाका — हा सर्वात प्रभावी उपाय आहे.",
+      "पर्णगुच्छ (खुरटी बारीक पाने) झालेली झाडे त्वरित उपटून टाका व तुडतुड्यांसाठी निंबोळी तेल (३ मि.ली./लि.) व पिवळे सापळे लावा.",
+      "औषधे आलटून-पालटून फवारा: स्पिनोसॅड ४५% SC (०.३ मि.ली./लि.), इमामेक्टिन ५% SG (०.४ ग्रॅम/लि.) किंवा क्लोरॅन्ट्रानिलीप्रोल १८.५% SC (०.३ मि.ली./लि.)."
+    ],
+    "actions_hi": [
+      "रोपाई के तुरंत बाद 20 ल्यूसील्यूर फेरोमोन ट्रैप/एकड़ लगाएं और 21 दिन पर ल्यूर बदलें।",
+      "सप्ताह में दो बार मुरझाई टहनियां व छेदित फल काटकर मिट्टी में दबा दें।",
+      "लिटिल लीफ (छोटी पत्ती) वाले पौधे तुरंत उखाड़ें व नीम तेल 1500 PPM (3 मि.ली./ली.) स्प्रे करें।",
+      "स्पिनोसैड 45% SC (0.3 मि.ली./ली.), इमामेक्टिन 5% SG (0.4 ग्राम/ली.) या क्लोरेंट्रानिलिप्रोल 18.5% SC (0.3 मि.ली./ली.) बारी-बारी से उपयोग करें।"
+    ],
+    "dosage_note_en": "Strictly follow pre-harvest waiting period (3–7 days) before picking fresh Bharit brinjals; verify at Krishi Seva Kendra.",
+    "dosage_note_mr": "तोड्यापूर्वी औषधाचा प्रतीक्षा कालावधी (३–७ दिवस) कटाक्षाने पाळा; प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "तुड़ाई से पहले दवा की प्रतीक्षा अवधि (3–7 दिन) का सख्ती से पालन करें।",
+    "body": "Brinjal Shoot and Fruit Borer (Leucinodes orbonalis) can destroy 40–60% of Jalgaon Bharit brinjal harvests without integrated traps and sanitation. Combining 20 pheromone traps/acre with twice-weekly shoot clipping dramatically lowers pesticide frequency. Rotating Spinosad, Emamectin Benzoate, and Neem Oil prevents resistance while protecting consumers."
+  },
+  {
+    "id": "brinjal-jalgaon-bharit-gi-agronomy",
+    "crop": "brinjal",
+    "topic": "nutrition",
+    "source_org": "GI Registry India & MPKV Rahuri",
+    "source_title": "GI-Tagged Jalgaon Bharit Brinjal (Asoda/Bamnod) Agronomy Guide",
+    "url": "https://mpkv.ac.in/",
+    "tags": [
+      "brinjal",
+      "bharit",
+      "gi jalgaon",
+      "asoda",
+      "bamnod",
+      "nematode",
+      "neem cake",
+      "भरीत वांगी",
+      "आसोदा",
+      "बामणोद",
+      "जळगाव"
+    ],
+    "title_en": "GI-Tagged Jalgaon Bharit Brinjal Heritage & Nutrition",
+    "title_mr": "GI मानांकित जळगाव भरीत वांगी (आसोदा-बामणोद) इतिहास व खत नियोजन",
+    "title_hi": "GI टैग जलगांव भरीत बैंगन परंपरा व पोषण प्रबंधन",
+    "summary_en": "Famous Geographical Indication (GI) crop of Asoda, Bamnod, and Yawal in Jalgaon — prized for large glossy thin-skinned roasting fruits with minimal seeds.",
+    "summary_mr": "जळगाव जिल्ह्यातील आसोदा, बामणोद व यावल भागातील GI मानांकित भरीत वांगी मऊ सालीच्या, कमी बियांच्या व चवदार गर साठी जगप्रसिद्ध आहेत.",
+    "summary_hi": "जलगांव के आसोदा, बामणोद और यावल की GI टैग भरीत बैंगन किस्म पतले छिलके, कम बीज और मीठे गूदे के लिए प्रसिद्ध है।",
+    "actions_en": [
+      "Maintain wide 90 x 75 cm spacing for sturdy Bharit bush plants (approx. 5,900–6,000 plants/acre) so heavy roasting fruits receive airflow and light.",
+      "Apply basal FYM (8 t/acre) enriched with Trichoderma + Neem cake (200 kg/acre) to suppress root-knot nematodes and bacterial wilt.",
+      "Split NPK fertigation: 19:19:19 during vegetative growth (20–45 DAT), 12:61:00 at flowering, and 00:52:34 / 00:00:50 during multi-pick fruiting.",
+      "Spray Calcium Nitrate / Chelated Calcium (3 g/L) + Solubor Boron (1 g/L) separately every 20 days for glossy thin skin and firm fruit pulp."
+    ],
+    "actions_mr": [
+      "मोठ्या भरीत वांग्यांसाठी व हवा खेळती राहण्यासाठी ९० × ७५ सें.मी. अंतर ठेवा (एकरी सुमारे ६,००० रोपे).",
+      "सूत्रकृमी (निमॅटोड) व मर रोग टाळण्यासाठी बेसल डोसमध्ये ट्रायकोडर्मायुक्त शेणखत (८ टन) + निंबोळी पेंड (२०० किलो/एकर) द्या.",
+      "ठिबकने टप्प्यानुसार १९:१९:१९ (वाढीसाठी), १२:६१:०० (फुलोऱ्यासाठी) आणि ००:५२:३४ व ००:००:५० (फळ पोसण्यासाठी) द्या.",
+      "चमकदार मऊ सालीसाठी दर २० दिवसांनी कॅल्शियम (३ ग्रॅम/लि.) व सोलुबर बोरॉन (१ ग्रॅम/लि.) स्वतंत्र फवारा."
+    ],
+    "actions_hi": [
+      "बड़े भरीत फलों और हवा के लिए 90 × 75 सेमी दूरी रखें (लगभग 6,000 पौधे/एकड़)।",
+      "निमेटोड व उकठा से बचाव हेतु ट्राइकोडर्मा युक्त गोबर खाद (8 टन) + नीम खली (200 किलो/एकड़) डालें।",
+      "ड्रिप से 19:19:19, 12:61:00 और फल भराव में 00:52:34 / 00:00:50 दें।",
+      "चमकदार छिलके हेतु हर 20 दिन पर कैल्शियम (3 ग्राम/ली.) + बोरॉन (1 ग्राम/ली.) स्प्रे करें।"
+    ],
+    "dosage_note_en": "Keep Calcium Nitrate separate from phosphate/sulphate tanks; verify exact dose at Krishi Seva Kendra.",
+    "dosage_note_mr": "कॅल्शियम नायट्रेट व फॉस्फेट खते एकाच टाकीत मिसळू नका; प्रमाण कृषी सेवा केंद्रात तपासा.",
+    "dosage_note_hi": "कैल्शियम नाइट्रेट को फॉस्फेट खाद के साथ एक टैंक में न मिलाएं।",
+    "body": "Jalgaon Bharit Brinjal (Bharit Wangi) earned Geographical Indication (GI) status for its heritage cultivation around Asoda, Bamnod, Yawal, and Jalgaon talukas. Rich deep Vertisol soils and dry-warm climate produce large greenish-white to light-purple glossy roasting brinjals low in seeds and high in sweetness. Wide spacing, neem-cake nematode suppression, balanced drip NPK, and calcium-boron sprays sustain 100–130 qtl/acre multi-pick harvests."
+  },
+  {
+    "id": "cotton-parawilt-blight-heritage",
+    "crop": "cotton",
+    "topic": "disease",
+    "source_org": "ICAR-CICR Nagpur & KVK Jalgaon",
+    "source_title": "Khandesh Cotton Parawilt (Sudden Wilt) & Bacterial Blight Emergency Guide",
+    "url": "https://cicr.org.in/",
+    "tags": [
+      "cotton",
+      "parawilt",
+      "sudden wilt",
+      "bacterial blight",
+      "angular leaf spot",
+      "white gold",
+      "कापूस",
+      "आकस्मिक मर",
+      "कोनीय करपा",
+      "कपास"
+    ],
+    "title_en": "Cotton Parawilt (Aakasmik Mar) & Bacterial Blight",
+    "title_mr": "कापूस आकस्मिक मर (Parawilt) व कोनीय करपा तातडीचा उपाय",
+    "title_hi": "कपास आकस्मिक मुरझान (पैराविल्ट) व जीवाणु झुलसा उपचार",
+    "summary_en": "Iconic 'White Gold' cash crop of Jalgaon. Heavy rain after dry heat causes sudden drooping (Parawilt) — rescue within 24–36h with drainage + KNO3 (13:00:45) drench.",
+    "summary_mr": "जळगावचे 'पांढरे सोने' कापूस. कडक उन्हाळ्यानंतर जोरात पाऊस/पाणी पडल्यास झाडे अचानक कोमेजतात (आकस्मिक मर) — २४–३६ तासांत निचरा व १३:००:४५ आळवणीने झाड वाचते.",
+    "summary_hi": "जलगांव का 'सफेद सोना' कपास। सूखे के बाद तेज बारिश से अचानक मुरझाने (पैराविल्ट) पर 24–36 घंटे में जल निकासी व 13:00:45 ड्रेंचिंग करें।",
+    "actions_en": [
+      "For sudden Parawilt drooping after rain/irrigation, IMMEDIATELY open surface drainage furrows to aerate oxygen-starved roots.",
+      "Within 24–36 hours of drooping, drench affected root zones with 13:00:45 Potassium Nitrate (10 g/L) OR Cobalt Chloride (10 mg/L) @ 100–150 ml/plant.",
+      "If angular water-soaked spots (Bacterial Blight / Koniya Karpa) appear, spray Copper Oxychloride 50% WP (2.5 g/L) + Streptocycline (0.1 g/L where permitted/advised by KVK).",
+      "Follow with balanced 00:52:34 foliar spray (5 g/L) once plants recover turgor to protect developing bolls."
+    ],
+    "actions_mr": [
+      "पाऊस किंवा भारी पाण्यानंतर झाडे अचानक कोमेजल्यास (आकस्मिक मर) ताबडतोब सऱ्या फोडून अतिरिक्त पाण्याचा निचरा करा.",
+      "२४–३६ तासांच्या आत प्रभावित झाडांच्या बुडाशी १३:००:४५ पोटॅशियम नायट्रेट (१० ग्रॅम/लि.) ची आळवणी (प्रति झाड १००–१५० मि.ली.) द्या.",
+      "पानांवर कोनीय पाणथळ काळे ठिपके (कोनीय करपा) दिसल्यास कॉपर ऑक्सिक्लोराईड ५०% WP (२.५ ग्रॅम/लि.) ची फवारणी घ्या.",
+      "झाडे पूर्ववत झाल्यावर बोंडे वाचवण्यासाठी ००:५२:३४ (५ ग्रॅम/लि.) फवारा."
+    ],
+    "actions_hi": [
+      "तेज बारिश के बाद अचानक मुरझान दिखते ही तुरंत जल निकासी नालियां खोल दें।",
+      "24–36 घंटे के भीतर प्रभावित जड़ों में 13:00:45 (10 ग्राम/ली.) की ड्रेंचिंग (100–150 मि.ली./पौधा) करें।",
+      "कोणीय जीवाणु धब्बों के लिए कॉपर ऑक्सीक्लोराइड 50% WP (2.5 ग्राम/ली.) स्प्रे करें।",
+      "पौधों के संभलने पर टिंडे बचाने हेतु 00:52:34 (5 ग्राम/ली.) का स्प्रे करें।"
+    ],
+    "dosage_note_en": "Parawilt is physiological (not fungal) — act within 36 hours for recovery. Confirm exact dose at KVK Jalgaon.",
+    "dosage_note_mr": "आकस्मिक मर हा बुरशीजन्य रोग नाही, मुळांना हवा न मिळाल्याने होतो — ३६ तासांत उपाय करा; प्रमाण KVK जळगाव येथे तपासा.",
+    "dosage_note_hi": "पैराविल्ट फफूंद रोग नहीं है — 36 घंटे के भीतर उपचार करने पर पौधे बच जाते हैं।",
+    "body": "Jalgaon and Khandesh have been historic pillars of Maharashtra's 'White Gold' cotton economy centered on markets like Jalgaon, Amalner, Pachora, Parola, and Jamner. Modern heavy-boll Bt cotton frequently suffers Parawilt (physiological sudden wilt) when heavy rain or irrigation hits oxygen-starved roots after bright dry heat. Opening drainage immediately and drenching 13:00:45 (10 g/L) within 24–36 hours saves wilting plants. Bacterial Blight (Xanthomonas citri pv. malvacearum) responds to Copper Oxychloride 50% WP (2.5 g/L)."
   }
 ]

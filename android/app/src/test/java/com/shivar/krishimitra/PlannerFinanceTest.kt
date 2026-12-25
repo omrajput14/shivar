@@ -27,14 +27,17 @@ import org.junit.Test
 class PlannerFinanceTest {
 
     @Test
-    fun allFiveJalgaonCropsHaveCompleteContiguousSchedules() {
-        assertEquals(5, PlannerCrop.entries.size)
+    fun allTwelveJalgaonCropsHaveCompleteContiguousSchedulesAndHeritage() {
+        assertEquals(12, PlannerCrop.entries.size)
         PlannerCrop.entries.forEach { crop ->
             val profile = AgronomySchedules.profileFor(crop)
             assertTrue("Expected 5-6 stages for $crop", profile.stages.size in 5..6)
             assertEquals(0, profile.stages.first().fromDay)
             assertTrue(profile.expectedYieldQtlPerAcre > 0.0)
             assertTrue(profile.baselineRatePerQtl > 0.0)
+            assertTrue("Missing MR heritage for $crop", profile.jalgaonHeritage.mr.isNotBlank())
+            assertTrue("Missing HI heritage for $crop", profile.jalgaonHeritage.hi.isNotBlank())
+            assertTrue("Missing EN heritage for $crop", profile.jalgaonHeritage.en.isNotBlank())
             for (i in 0 until profile.stages.lastIndex) {
                 val curr = profile.stages[i]
                 val next = profile.stages[i + 1]
@@ -51,6 +54,13 @@ class PlannerFinanceTest {
                 assertTrue(stage.detail.en.isNotBlank())
             }
         }
+        assertEquals(PlannerCrop.BAJRA, PlannerCrop.infer("चाळीसगाव बाजरी"))
+        assertEquals(PlannerCrop.JOWAR, PlannerCrop.infer("दादर ज्वारी"))
+        assertEquals(PlannerCrop.SOYBEAN, PlannerCrop.infer("सोयाबीन KDS-726"))
+        assertEquals(PlannerCrop.GRAM, PlannerCrop.infer("हरभरा दिग्विजय"))
+        assertEquals(PlannerCrop.WHEAT, PlannerCrop.infer("लोकवन गहू"))
+        assertEquals(PlannerCrop.TUR, PlannerCrop.infer("तूर BDN-716"))
+        assertEquals(PlannerCrop.BRINJAL, PlannerCrop.infer("जळगाव भरीत वांगी"))
     }
 
     @Test

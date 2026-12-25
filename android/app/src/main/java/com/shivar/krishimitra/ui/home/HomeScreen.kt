@@ -180,7 +180,16 @@ fun HomeScreen(
     suspend fun loadAll(forceRefresh: Boolean) = coroutineScope {
         if (forceRefresh) isRefreshing = true
         val weatherJob = async { repo.getWeather(lang, forceRefresh = forceRefresh) }
-        val mandiJobs = CropType.entries.map { crop ->
+        val priorityCrops = buildList {
+            add(CropType.BANANA)
+            add(CropType.COTTON)
+            add(CropType.ONION)
+            add(CropType.MAIZE)
+            add(CropType.BAJRA)
+            add(CropType.SOYBEAN)
+            activePlot?.crop?.let { add(CropType.fromWire(it.wireName)) }
+        }.distinct()
+        val mandiJobs = priorityCrops.map { crop ->
             async { crop to repo.getMandi(crop, SortMode.DISTANCE, forceRefresh = forceRefresh) }
         }
         val knowledgeJob = async { repo.syncKnowledgePack(lang, forceRefresh = forceRefresh) }
@@ -242,11 +251,8 @@ fun HomeScreen(
     }
 
     val activePlotLiveRate = remember(activePlot?.crop, tickerRecords) {
-        when (activePlot?.crop) {
-            PlannerCrop.BANANA -> tickerRecords[CropType.BANANA]?.modal
-            PlannerCrop.ONION -> tickerRecords[CropType.ONION]?.modal
-            PlannerCrop.TOMATO -> tickerRecords[CropType.TOMATO]?.modal
-            else -> null
+        activePlot?.crop?.let { plotCrop ->
+            tickerRecords[CropType.fromWire(plotCrop.wireName)]?.modal
         }
     }
 

@@ -52,8 +52,13 @@ ALLOWED_CROPS = (
     "tomato",
     "cotton",
     "maize",
+    "bajra",
+    "jowar",
     "soybean",
     "gram",
+    "wheat",
+    "tur",
+    "brinjal",
     "pomegranate",
 )
 
@@ -64,6 +69,8 @@ _TERM_EXPANSIONS: dict[str, list[str]] = {
     "केळी": ["banana", "grand naine"],
     "केली": ["banana"],
     "केला": ["banana"],
+    "केले": ["banana", "grand naine"],
+    "काले धब्बे": ["sigatoka", "leaf spot", "blight"],
     "कांदा": ["onion", "bulb"],
     "कांद": ["onion"],
     "प्याज": ["onion", "bulb"],
@@ -82,6 +89,37 @@ _TERM_EXPANSIONS: dict[str, list[str]] = {
     "चने": ["gram", "chickpea", "chana"],
     "डाळिंब": ["pomegranate"],
     "अनार": ["pomegranate"],
+    "बाजरी": ["bajra", "pearl millet"],
+    "बाजरा": ["bajra", "pearl millet"],
+    "धनशक्ती": ["dhanshakti", "bajra", "biofortified"],
+    "ज्वारी": ["jowar", "sorghum", "dadar"],
+    "ज्वार": ["jowar", "sorghum", "dadar"],
+    "दादर": ["dadar", "jowar", "maldandi", "rabi sorghum"],
+    "मालदांडी": ["maldandi", "jowar"],
+    "गहू": ["wheat", "lokwan"],
+    "गव्हा": ["wheat", "lokwan"],
+    "गेहूं": ["wheat", "lokwan"],
+    "लोकवन": ["lokwan", "wheat"],
+    "तूर": ["tur", "pigeon pea", "arhar"],
+    "तुरी": ["tur", "pigeon pea", "arhar"],
+    "तुअर": ["tur", "pigeon pea", "arhar"],
+    "अरहर": ["tur", "pigeon pea", "arhar"],
+    "वांगी": ["brinjal", "eggplant", "bharit"],
+    "वांगे": ["brinjal", "eggplant", "bharit"],
+    "भरीत": ["bharit", "brinjal", "gi jalgaon"],
+    "बैंगन": ["brinjal", "eggplant", "bharit"],
+    "गोसावी": ["downy mildew", "gosavi", "bajra", "metalaxyl"],
+    "अर्गट": ["ergot", "bajra"],
+    "काणी": ["smut", "grain smut", "jowar"],
+    "पर्णगुच्छ": ["little leaf", "brinjal", "phytoplasma"],
+    "वांझपणा": ["sterility mosaic", "tur", "mite"],
+    "मारुका": ["maruca", "pod borer", "tur"],
+    "आकस्मिक मर": ["parawilt", "cotton", "sudden wilt"],
+    "कोनीय करपा": ["bacterial blight", "angular leaf spot", "cotton"],
+    "मुकुट मुळे": ["cri", "crown root initiation", "wheat", "21 das"],
+    "शेंडा अळी": ["shoot and fruit borer", "leucinodes", "brinjal"],
+    "उंटअळी": ["semilooper", "spodoptera", "soybean"],
+    "पिवळा मोझॅक": ["yellow mosaic", "soybean", "whitefly"],
     # Diseases & symptoms
     "सिगाटोका": ["sigatoka", "leaf spot"],
     "करपा": ["sigatoka", "blight", "purple blotch"],
@@ -749,6 +787,16 @@ def _normalize_crop(crop: Optional[str]) -> Optional[str]:
         return "soybean"
     if any(k in s for k in ("gram", "chickpea", "harbhara", "chana", "हरभर", "चना", "चने")):
         return "gram"
+    if any(k in s for k in ("bajra", "pearl millet", "बाजरी", "बाजरा")):
+        return "bajra"
+    if any(k in s for k in ("jowar", "sorghum", "dadar", "ज्वार", "दादर")):
+        return "jowar"
+    if any(k in s for k in ("wheat", "lokwan", "गहू", "गव्हा", "गेहूं")):
+        return "wheat"
+    if any(k in s for k in ("tur", "arhar", "pigeon pea", "तूर", "तुरी", "तुअर", "अरहर")):
+        return "tur"
+    if any(k in s for k in ("brinjal", "eggplant", "bharit", "वांगी", "वांगे", "भरीत", "बैंगन")):
+        return "brinjal"
     if any(k in s for k in ("pomegranate", "डाळिंब", "अनार")):
         return "pomegranate"
     return None
@@ -790,13 +838,21 @@ def _bm25_and_trigram_scores(
         tf = entry["tf"]
         dl = entry["dl"]
         s = 0.0
+        matched_tokens = 0
         for tok in q_tokens:
             f = tf.get(tok, 0.0)
             if f <= 0.0:
                 continue
+            matched_tokens += 1
             tok_idf = idf.get(tok, 0.0)
             denom = f + k1 * (1.0 - b + b * (dl / avgdl))
             s += tok_idf * ((f * (k1 + 1.0)) / denom)
+
+        # Prevent unrelated multi-word OOD queries from matching on a single generic word (e.g., "oil")
+        if len(q_tokens) >= 4 and matched_tokens < 2 and not (crop_filter and chunk["crop"] == crop_filter):
+            raw_bm25.append(0.0)
+            trigram_bonuses.append(0.0)
+            continue
 
         # Character 3-gram overlap helps Marathi/Hindi inflections (e.g., पानावर vs पाने)
         ctri = entry["trigrams"]

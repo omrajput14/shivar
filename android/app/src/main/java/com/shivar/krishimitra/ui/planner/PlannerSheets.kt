@@ -119,10 +119,17 @@ private data class QuickTaskSuggestion(
 
 fun cropIconFor(crop: PlannerCrop): ImageVector = when (crop) {
     PlannerCrop.BANANA -> Icons.Rounded.Eco
-    PlannerCrop.ONION -> Icons.Rounded.Grain
-    PlannerCrop.TOMATO -> Icons.Rounded.LocalFlorist
     PlannerCrop.COTTON -> Icons.Rounded.Cloud
     PlannerCrop.MAIZE -> Icons.Rounded.Grass
+    PlannerCrop.BAJRA -> Icons.Rounded.Grain
+    PlannerCrop.JOWAR -> Icons.Rounded.Grass
+    PlannerCrop.SOYBEAN -> Icons.Rounded.Spa
+    PlannerCrop.GRAM -> Icons.Rounded.Grain
+    PlannerCrop.WHEAT -> Icons.Rounded.Grass
+    PlannerCrop.TUR -> Icons.Rounded.Eco
+    PlannerCrop.ONION -> Icons.Rounded.Grain
+    PlannerCrop.TOMATO -> Icons.Rounded.LocalFlorist
+    PlannerCrop.BRINJAL -> Icons.Rounded.LocalFlorist
 }
 
 fun reminderKindIcon(kind: ReminderKind): ImageVector = when (kind) {
@@ -178,6 +185,34 @@ private fun quickSuggestionsFor(
         PlannerCrop.MAIZE -> listOf(
             QuickTaskSuggestion(LocalizedText("लष्करी अळी (FAW) पोंग्यात फवारणी", "FAW पोंगे में स्प्रे", "Fall armyworm whorl spray").get(lang), TimeSlot.EVENING_SPRAY),
             QuickTaskSuggestion(LocalizedText("00:52:34 दाणे भरणे फवारणी", "00:52:34 दाना भराव स्प्रे", "00:52:34 grain-fill spray").get(lang), TimeSlot.MORNING_SPRAY),
+        )
+        PlannerCrop.BAJRA -> listOf(
+            QuickTaskSuggestion(LocalizedText("मॅन्कोझेब अर्गट/गोसावी प्रतिबंध", "मैंकोज़ेब अरगट बचाव", "Mancozeb Ergot/Gosavi shield").get(lang), TimeSlot.MORNING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("00:52:34 दाणे भरणे फवारणी", "00:52:34 दाना भराव स्प्रे", "00:52:34 grain-fill spray").get(lang), TimeSlot.MORNING_SPRAY),
+        )
+        PlannerCrop.JOWAR -> listOf(
+            QuickTaskSuggestion(LocalizedText("खोडमाशी/खोडकिडा पोंगा फवारणी", "तना छेदक पोंगा स्प्रे", "Stem borer whorl spray").get(lang), TimeSlot.EVENING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("00:52:34 पोटरी फवारणी", "00:52:34 गभोट स्प्रे", "00:52:34 boot-stage spray").get(lang), TimeSlot.MORNING_SPRAY),
+        )
+        PlannerCrop.SOYBEAN -> listOf(
+            QuickTaskSuggestion(LocalizedText("उंटअळी / खोडमाशी फवारणी", "सेमीलूपर / तना मक्खी स्प्रे", "Semilooper / stem fly spray").get(lang), TimeSlot.EVENING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("तांबेरा फवारणी (टेब्युकोनाझोल)", "रतुआ स्प्रे (टेब्यूकोनाज़ोल)", "Rust spray (Tebuconazole)").get(lang), TimeSlot.MORNING_SPRAY),
+        )
+        PlannerCrop.GRAM -> listOf(
+            QuickTaskSuggestion(LocalizedText("घाटे अळी फवारणी (इमामेक्टिन)", "फली छेदक स्प्रे (इमामेक्टिन)", "Pod borer spray (Emamectin)").get(lang), TimeSlot.EVENING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("00:52:34 घाटे भरणे फवारणी", "00:52:34 फली भराव स्प्रे", "00:52:34 pod-fill spray").get(lang), TimeSlot.MORNING_SPRAY),
+        )
+        PlannerCrop.WHEAT -> listOf(
+            QuickTaskSuggestion(LocalizedText("तांबेरा फवारणी (प्रोपिकोनाझोल)", "रतुआ स्प्रे (प्रोपिकोनाज़ोल)", "Rust spray (Propiconazole)").get(lang), TimeSlot.MORNING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("ओंबी मावा नियंत्रण फवारणी", "माहू नियंत्रण स्प्रे", "Earhead aphid spray").get(lang), TimeSlot.EVENING_SPRAY),
+        )
+        PlannerCrop.TUR -> listOf(
+            QuickTaskSuggestion(LocalizedText("फुलगळ 00:52:34 + बोरॉन फवारणी", "फूल झड़ना रोकथाम स्प्रे", "00:52:34 + Boron bloom spray").get(lang), TimeSlot.MORNING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("मारुका / शेंगा अळी फवारणी", "मारुका / फली छेदक स्प्रे", "Maruca / pod borer spray").get(lang), TimeSlot.EVENING_SPRAY),
+        )
+        PlannerCrop.BRINJAL -> listOf(
+            QuickTaskSuggestion(LocalizedText("शेंडा अळी स्पिनोसॅड फवारणी", "तना छेदक स्पिनोसैड स्प्रे", "BSFB Spinosad spray").get(lang), TimeSlot.EVENING_SPRAY),
+            QuickTaskSuggestion(LocalizedText("कॅल्शियम + बोरॉन भरीत चमक", "कैल्शियम + बोरॉन चमक स्प्रे", "Calcium + Boron fruit gloss").get(lang), TimeSlot.MORNING_SPRAY),
         )
     }
     ReminderKind.FERTILIZER -> when (crop) {

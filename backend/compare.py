@@ -30,7 +30,20 @@ import places  # noqa: E402
 import price_history  # noqa: E402
 
 AGMARKNET_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
-AGMARKNET_NAME = {"banana": "Banana", "onion": "Onion", "tomato": "Tomato"}
+AGMARKNET_NAME = {
+    "banana": "Banana",
+    "cotton": "Cotton",
+    "maize": "Maize",
+    "bajra": "Bajra(Pearl Millet/Cumbu)",
+    "jowar": "Jowar(Sorghum)",
+    "soybean": "Soyabean",
+    "gram": "Bengal Gram(Gram)(Whole)",
+    "wheat": "Wheat",
+    "tur": "Arhar (Tur/Red Gram)(Whole)",
+    "onion": "Onion",
+    "tomato": "Tomato",
+    "brinjal": "Brinjal",
+}
 STALE_DAYS = 3  # older than this => flagged as old data
 
 
