@@ -1,20 +1,30 @@
 """Unit and HTTP tests for backend/monitoring.py and server /health + /metrics."""
+import contextlib
 import gzip
+import io
 import json
+import os
 import sys
+import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent))
+import circuit_breaker  # noqa: E402
+import compare  # noqa: E402
 import monitoring  # noqa: E402
 import server  # noqa: E402
+import weather  # noqa: E402
 
 
 class MonitoringTests(unittest.TestCase):
+    def tearDown(self):
+        circuit_breaker.reset_all()
     def test_record_request_and_prometheus_format(self):
         before = monitoring.get_metrics()["requests_total"]
         monitoring.record_request("GET", "/weather?lang=mr", 200, 12.5)
@@ -51,6 +61,7 @@ class MonitoringTests(unittest.TestCase):
                 self.assertEqual(health["rag_docs"], 33)
                 self.assertIn("gemini_configured", health)
                 self.assertIn("uptime_sec", health)
+                self.assertIn("circuits_open", health)
 
             req_gz = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/knowledge/pack?lang=mr",
@@ -73,6 +84,7 @@ class MonitoringTests(unittest.TestCase):
                 metrics = json.loads(r.read().decode("utf-8"))
                 self.assertIn("requests_total", metrics)
                 self.assertIn("endpoints", metrics)
+                self.assertIn("circuits", metrics)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics?format=prom") as r:
                 self.assertEqual(r.status, 200)
@@ -152,6 +164,104 @@ class MonitoringTests(unittest.TestCase):
             self.assertEqual(s_other, 400)
         finally:
             server.AI_RATE_LIMITER = orig
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_circuit_breaker_lifecycle(self):
+        now = [100.0]
+        cb = circuit_breaker.CircuitBreaker(
+            "test_upstream",
+            failure_threshold=3,
+            recovery_timeout_sec=300.0,
+            time_fn=lambda: now[0],
+        )
+        calls = [0]
+
+        def fail():
+            calls[0] += 1
+            raise RuntimeError("boom")
+
+        def succeed():
+            calls[0] += 1
+            return "ok"
+
+        for _ in range(3):
+            with self.assertRaises(RuntimeError):
+                cb.call(fail)
+        self.assertEqual(calls[0], 3)
+        self.assertEqual(cb.snapshot()["state"], "open")
+
+        # While open, function must NOT be invoked
+        with self.assertRaises(circuit_breaker.CircuitOpenError):
+            cb.call(succeed)
+        self.assertEqual(calls[0], 3)
+
+        # Past recovery timeout -> half_open; probe fails -> re-opens
+        now[0] = 401.0
+        self.assertEqual(cb.snapshot()["state"], "half_open")
+        with self.assertRaises(RuntimeError):
+            cb.call(fail)
+        self.assertEqual(calls[0], 4)
+        self.assertEqual(cb.snapshot()["state"], "open")
+
+        # Past recovery timeout again -> half_open; probe succeeds -> closed
+        now[0] = 702.0
+        self.assertEqual(cb.call(succeed), "ok")
+        self.assertEqual(calls[0], 5)
+        self.assertEqual(cb.snapshot()["state"], "closed")
+        self.assertEqual(cb.snapshot()["failures"], 0)
+
+    def test_weather_stale_cache_when_circuit_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_dir = Path(tmp)
+            cache_file = cache_dir / "weather_20.46_75.01_mr.json"
+            cache_file.write_text(
+                json.dumps({"location": {"lat": 20.46, "lon": 75.01}, "days": [], "fetched_at": 1}),
+                encoding="utf-8",
+            )
+            old_ts = 1000.0
+            os.utime(cache_file, (old_ts, old_ts))
+
+            breaker = circuit_breaker.get_breaker("open_meteo_weather", 3, 300.0)
+            for _ in range(3):
+                breaker.record_failure()
+
+            with patch.object(server, "CACHE_DIR", cache_dir), \
+                 patch.object(weather, "fetch_weather", side_effect=AssertionError("should not call upstream")):
+                result = server.get_weather_cached(20.46, 75.01, "mr")
+
+            self.assertTrue(result["cached"])
+            self.assertTrue(result["stale_cache"])
+
+    def test_mandi_does_not_poison_cache_on_total_upstream_failure(self):
+        with patch.object(compare, "load_key", return_value="dummy-key"), \
+             patch.object(compare, "from_msamb", side_effect=RuntimeError("msamb down")), \
+             patch.object(compare, "from_agmarknet", side_effect=RuntimeError("agmarknet down")):
+            with self.assertRaises(RuntimeError):
+                compare.build("banana")
+
+    def test_structured_json_request_log(self):
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        buf = io.StringIO()
+        try:
+            with patch.dict(os.environ, {"SHIVAR_LOG_FORMAT": "json"}), \
+                 contextlib.redirect_stdout(buf):
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/health?foo=bar") as r:
+                    self.assertEqual(r.status, 200)
+            lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+            self.assertGreaterEqual(len(lines), 1)
+            entry = json.loads(lines[-1])
+            self.assertEqual(entry["event"], "http_request")
+            self.assertEqual(entry["method"], "GET")
+            self.assertEqual(entry["path"], "/health")
+            self.assertEqual(entry["status"], 200)
+            self.assertGreaterEqual(entry["latency_ms"], 0.0)
+            self.assertIn("ts", entry)
+            self.assertIn("level", entry)
+        finally:
             httpd.shutdown()
             httpd.server_close()
 

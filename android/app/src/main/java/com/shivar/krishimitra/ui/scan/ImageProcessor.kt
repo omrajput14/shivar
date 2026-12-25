@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,8 +25,16 @@ data class ProcessedScanImage(
 
 object ScanImageProcessor {
     private const val MAX_DIMENSION_PX = 960
-    private const val JPEG_QUALITY = 78
+    private const val WEBP_QUALITY = 78
     private const val SCANS_DIR_NAME = "scans"
+
+    private fun webpCompressFormat(): Bitmap.CompressFormat =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSY
+        } else {
+            @Suppress("DEPRECATION")
+            Bitmap.CompressFormat.WEBP
+        }
 
     suspend fun processUri(context: Context, uri: Uri): ProcessedScanImage =
         withContext(Dispatchers.IO) {
@@ -119,9 +128,9 @@ object ScanImageProcessor {
 
     private fun compressAndPersist(context: Context, source: Bitmap): ProcessedScanImage {
         val scaled = scaleDownIfNeeded(source, MAX_DIMENSION_PX)
-        val jpegBytes = try {
+        val webpBytes = try {
             ByteArrayOutputStream().use { out ->
-                scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                scaled.compress(webpCompressFormat(), WEBP_QUALITY, out)
                 out.toByteArray()
             }
         } finally {
@@ -131,18 +140,18 @@ object ScanImageProcessor {
         }
 
         val dir = ensureScansDir(context)
-        val savedFile = File(dir, "scan_${System.currentTimeMillis()}.jpg")
+        val savedFile = File(dir, "scan_${System.currentTimeMillis()}.webp")
         FileOutputStream(savedFile).use { fos ->
-            fos.write(jpegBytes)
+            fos.write(webpBytes)
             fos.flush()
         }
 
-        val base64 = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
+        val base64 = Base64.encodeToString(webpBytes, Base64.NO_WRAP)
         return ProcessedScanImage(
             base64 = base64,
             localPath = savedFile.absolutePath,
             file = savedFile,
-            sizeBytes = jpegBytes.size,
+            sizeBytes = webpBytes.size,
         )
     }
 
