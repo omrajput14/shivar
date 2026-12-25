@@ -15,11 +15,19 @@ object OfflineKnowledgeSearch {
         "कपास" to listOf("cotton"),
         "मका" to listOf("maize", "corn"),
         "मक्का" to listOf("maize", "corn"),
+        "सोयाबीन" to listOf("soybean"),
+        "हरभरा" to listOf("gram", "chickpea"),
+        "चना" to listOf("gram", "chickpea"),
+        "डाळिंब" to listOf("pomegranate"),
+        "अनार" to listOf("pomegranate"),
         "करपा" to listOf("sigatoka", "blight", "blotch"),
         "फुलकिडे" to listOf("thrips"),
         "बोंडअळी" to listOf("bollworm"),
         "लष्करी" to listOf("armyworm"),
         "लाल्या" to listOf("reddening", "magnesium"),
+        "तेल्या" to listOf("telya", "bacterial blight"),
+        "तण" to listOf("weed", "herbicide"),
+        "ठिबक" to listOf("drip", "clogging", "emitter"),
     )
 
     fun filterArticles(

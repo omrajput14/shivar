@@ -1,11 +1,14 @@
-"""Grounded Agricultural RAG Engine for KrishiMitra / Shivar.
+"""Grounded Agricultural RAG Engine v2 for KrishiMitra / Shivar.
 
-Provides:
-- Curated ICAR / MPKV Rahuri / KVK Jalgaon advisory corpus (`backend/knowledge/corpus.json`)
-- Deterministic paragraph/sentence chunking
-- Persistent SQLite vector cache powered by `gemini-embedding-001` (output_dimensionality=768)
-- Hybrid multilingual retrieval (Marathi / Hindi / English -> semantic + lexical)
-- Grounded `ask_agronomist()` Q&A with Pydantic structured output & real source citations
+Upgrades from eval-driven RAG engineering:
+- 24 curated ICAR / MPKV Rahuri / KVK Jalgaon advisory docs (`backend/knowledge/corpus.json`)
+- Deterministic sentence-aligned overlapping chunker with precomputed BM25 IDF statistics
+- True Okapi BM25 (k1=1.5, b=0.75) + Devanagari/English character-trigram sparse scoring
+- Asymmetric multilingual Gemini embeddings (`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`,
+  schema `v2-multilingual`, embedding title_en + title_mr + title_hi + tags + text)
+- Thread-safe singleton `genai.Client`, in-memory vector cache, and LRU query-embedding cache
+- Reciprocal Rank Fusion (RRF, k_rrf=30, alpha=0.65) + soft crop alignment + OOD abstention gate
+- Telemetry logging (`[rag] mode=... top1=... score=... latency_ms=... q_cache=...`)
 - Offline `get_knowledge_pack()` bundle for Room SQLite on Android
 """
 from __future__ import annotations
@@ -17,8 +20,11 @@ import re
 import sqlite3
 import struct
 import sys
+import threading
+import time
+from collections import Counter, OrderedDict
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Optional
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -31,12 +37,28 @@ CORPUS_PATH = Path(__file__).parent / "knowledge" / "corpus.json"
 DEFAULT_VECTOR_DB_PATH = Path(__file__).parent / ".cache" / "rag_vectors.db"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
-PACK_VERSION = "1.0"
+EMBEDDING_SCHEMA_VERSION = "v2-multilingual"
+PACK_VERSION = "2.0"
 MAX_QUESTION_CHARS = 500
-ALLOWED_CROPS = ("banana", "onion", "tomato", "cotton", "maize")
+QUERY_CACHE_MAX = 128
+RRF_K = 30
+DEFAULT_ALPHA = 0.65
 
-# Multilingual farming glossary to boost Marathi/Hindi lexical overlap with English chunk bodies
+ALLOWED_CROPS = (
+    "banana",
+    "onion",
+    "tomato",
+    "cotton",
+    "maize",
+    "soybean",
+    "gram",
+    "pomegranate",
+)
+
+# Multilingual farming glossary mapping colloquial Marathi/Hindi symptom & practice phrases
+# to canonical English terms so sparse BM25 stays strong even when embeddings are unavailable.
 _TERM_EXPANSIONS: dict[str, list[str]] = {
+    # Crops
     "केळी": ["banana", "grand naine"],
     "केली": ["banana"],
     "केला": ["banana"],
@@ -51,53 +73,109 @@ _TERM_EXPANSIONS: dict[str, list[str]] = {
     "मका": ["maize", "corn"],
     "मक्या": ["maize", "corn"],
     "मक्का": ["maize", "corn"],
+    "सोयाबीन": ["soybean"],
+    "हरभरा": ["gram", "chickpea", "harbhara"],
+    "हरभऱ्या": ["gram", "chickpea", "harbhara"],
+    "चना": ["gram", "chickpea", "chana"],
+    "चने": ["gram", "chickpea", "chana"],
+    "डाळिंब": ["pomegranate"],
+    "अनार": ["pomegranate"],
+    # Diseases & symptoms
     "सिगाटोका": ["sigatoka", "leaf spot"],
     "करपा": ["sigatoka", "blight", "purple blotch"],
     "झुलसा": ["blight", "sigatoka"],
+    "काळा डाग": ["blossom end rot", "calcium", "black bottom", "sigatoka"],
+    "काळे डाग": ["sigatoka", "blight", "telya"],
+    "खालच्या": ["blossom end rot", "calcium", "bottom"],
+    "खालून काळे": ["blossom end rot", "calcium", "black bottom"],
+    "फळ तडकणे": ["blossom end rot", "calcium", "boron", "cracking"],
+    "गोल तपकिरी": ["early blight", "target", "alternaria"],
+    "जांभळट": ["purple blotch", "stemphylium"],
     "पनामा": ["panama", "wilt", "fusarium"],
     "मर": ["wilt", "fusarium", "damping off"],
+    "मुळकुज": ["damping off", "basal rot", "root rot"],
+    "रोपवाटिका": ["nursery", "damping off", "basal rot"],
+    "कुजून": ["damping off", "basal rot", "rot"],
     "उकटा": ["wilt", "fusarium"],
     "बंची": ["bbtv", "bunchy top"],
+    "आखूड": ["bbtv", "bunchy top", "stunted"],
     "विषाणू": ["virus", "bbtv", "tolcv"],
     "वायरस": ["virus", "bbtv", "tolcv"],
+    "तेल्या": ["telya", "bacterial blight", "oily spot"],
+    "तेलिया": ["telya", "bacterial blight", "oily spot"],
+    "तांबेरा": ["rust", "soybean rust"],
+    "रतुआ": ["rust", "soybean rust"],
+    "चुरडा": ["leaf curl", "tolcv"],
+    "बोकड्या": ["leaf curl", "tolcv"],
+    "सड": ["rot", "damping off", "basal rot"],
+    # Pests
     "फुलकिडे": ["thrips"],
     "थ्रिप्स": ["thrips"],
+    "चंदेरी": ["thrips", "silvery"],
+    "चट्टे": ["thrips", "silvery"],
+    "वाकले": ["thrips", "curling"],
     "बोंडअळी": ["pink bollworm", "bollworm"],
     "डोमकळी": ["rosette", "pink bollworm"],
     "सुंडी": ["bollworm", "borer", "armyworm"],
+    "घाटे अळी": ["pod borer", "helicoverpa", "gram"],
     "अळी": ["borer", "armyworm", "caterpillar"],
     "लष्करी": ["fall armyworm", "armyworm"],
+    "भुसा": ["whorl", "fall armyworm", "sawdust"],
+    "पोंगा": ["whorl", "fall armyworm"],
+    "पोंग्यात": ["whorl", "fall armyworm"],
     "पांढरी माशी": ["whitefly"],
     "सफेद मक्खी": ["whitefly"],
     "तुडतुडे": ["jassid", "leafhopper"],
     "हरा तेला": ["jassid"],
     "मावा": ["aphid"],
     "माहू": ["aphid"],
+    "खोडकीडा": ["weevil", "pseudostem"],
+    "चिकट स्त्राव": ["weevil", "pseudostem", "jelly ooze"],
+    "भुंगा": ["weevil", "girdle beetle"],
+    "चक्रभुंगा": ["girdle beetle", "soybean"],
+    "खोडमाशी": ["stem fly", "soybean"],
+    "गोल छिद्रे": ["fruit borer", "helicoverpa", "borer"],
+    # Nutrition, soil, irrigation, weeds
     "लाल्या": ["reddening", "laleya", "magnesium"],
-    "लाल": ["reddening", "laleya"],
+    "लाल पड़": ["reddening", "laleya", "magnesium"],
+    "लाल पड": ["reddening", "laleya", "magnesium"],
     "पोटॅश": ["potash", "potassium", "00:00:50"],
     "पालाश": ["potash", "potassium", "00:00:50"],
     "पोटाश": ["potash", "potassium"],
     "युरिया": ["urea", "nitrogen"],
     "कॅल्शियम": ["calcium", "blossom end rot"],
     "बोरॉन": ["boron"],
-    "झिंक": ["zinc"],
+    "झिंक": ["zinc", "deficiency"],
+    "पांढरे पट्टे": ["zinc", "deficiency", "yellow bands"],
+    "मध्यशिरे": ["zinc", "midrib"],
     "साठवणूक": ["storage", "curing"],
+    "चाळीत": ["storage", "curing"],
     "चाळ": ["storage", "curing"],
-    "चुरडा": ["leaf curl", "tolcv"],
-    "बोकड्या": ["leaf curl", "tolcv"],
-    "खोडकीडा": ["weevil", "pseudostem"],
-    "सड": ["rot", "damping off", "basal rot"],
+    "ठिबक बंद": ["drip", "clogging", "acid flush", "emitter"],
+    "चोकअप": ["drip", "clogging", "acid flush", "emitter"],
+    "ॲसिड": ["acid flush", "drip", "clogging"],
+    "फिल्टर": ["filter", "drip", "backwash"],
+    "ड्रीपर": ["emitter", "drip", "clogging"],
+    "तण": ["weed", "herbicide", "pendimethalin"],
+    "तणनाशक": ["weed", "herbicide", "pendimethalin"],
+    "गवत": ["weed", "grassy", "herbicide"],
+    "खरपतवार": ["weed", "herbicide", "pendimethalin"],
+    "माती तपासणी": ["soil test", "soil health card", "sample"],
+    "माती नमुना": ["soil test", "soil sample", "soil health card"],
+    "मृदा परीक्षण": ["soil test", "soil health card", "sample"],
     "फवारणी": ["spray", "fungicide", "insecticide"],
     "छिड़काव": ["spray", "fungicide", "insecticide"],
+    "घड": ["bunch", "fertigation"],
 }
 
 _STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
     "have", "has", "not", "but", "into", "your", "what", "how", "why", "can",
     "should", "please", "tell", "give", "about", "crop", "plant", "leaf",
-    "leaves", "काय", "कसे", "कशी", "आहे", "आणि", "वर", "त्या", "माझ्या",
-    "क्या", "कैसे", "है", "और", "पर", "मेरा", "मेरे", "में",
+    "leaves", "does", "turn", "turning", "when", "which", "where",
+    "काय", "कसे", "कशी", "कधी", "आहे", "आणि", "वर", "त्या", "माझ्या", "कोणते", "द्यावे",
+    "करावे", "करावा", "पडलाय", "पडलेत", "झाला", "आला", "आलेत", "येत",
+    "क्या", "कैसे", "कब", "है", "हैं", "और", "पर", "मेरा", "मेरे", "में", "के", "की", "का",
 }
 
 _DEFAULT_ASK_SAFETY = {
@@ -109,7 +187,8 @@ _DEFAULT_ASK_SAFETY = {
 _ASK_SYSTEM_INSTRUCTION = (
     "You are KrishiMitra, an experienced Maharashtra agricultural extension officer. "
     "Answer the farmer's question strictly using ONLY the provided ICAR, MPKV Rahuri, "
-    "ICAR-DOGR, ICAR-IIHR, ICAR-CICR, ICAR-IIMR, and KVK Jalgaon reference passages. "
+    "ICAR-DOGR, ICAR-IIHR, ICAR-CICR, ICAR-IIMR, ICAR-IISR, ICAR-IIPR, ICAR-NRCP, "
+    "and KVK Jalgaon reference passages. "
     "Mention the relevant institute name naturally (for example, 'ICAR-NRCB नुसार...'). "
     "Never invent chemical dosages or claims that are not present in the reference passages. "
     "If the provided references do not adequately cover the question, state that honestly "
@@ -133,20 +212,114 @@ class AskAnswerInternal(BaseModel):
     )
 
 
-_CORPUS_CACHE: tuple[str, list[dict], list[dict]] | None = None
+# Thread-safe in-process caches
+_LOCK = threading.Lock()
+_CORPUS_CACHE: tuple[str, list[dict], list[dict], dict] | None = None
+_VECTOR_MEM_CACHE: dict[tuple[str, str], dict[str, list[float]]] = {}
+_QUERY_VEC_CACHE: OrderedDict[str, list[float]] = OrderedDict()
+_CLIENT_CACHE: tuple[str, genai.Client] | None = None
 
 
-def _load_corpus() -> tuple[str, list[dict], list[dict]]:
-    """Return (corpus_sha256, docs, chunks), cached in-process by file content."""
+def _get_genai_client(api_key: str) -> genai.Client:
+    """Reuse a singleton GenAI client per API key to avoid per-query HTTP/TLS setup."""
+    global _CLIENT_CACHE
+    with _LOCK:
+        if _CLIENT_CACHE is not None and _CLIENT_CACHE[0] == api_key:
+            return _CLIENT_CACHE[1]
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=20_000),
+        )
+        _CLIENT_CACHE = (api_key, client)
+        return client
+
+
+def _tokenize(text: str) -> list[str]:
+    return [
+        tok for tok in re.findall(r"[\w\u0900-\u097F]+", (text or "").lower())
+        if len(tok) >= 2 and tok not in _STOPWORDS
+    ]
+
+
+def _char_trigrams(tokens: list[str]) -> set[str]:
+    grams: set[str] = set()
+    for tok in tokens:
+        if len(tok) < 3:
+            if len(tok) >= 2:
+                grams.add(tok)
+            continue
+        for i in range(len(tok) - 2):
+            grams.add(tok[i : i + 3])
+    return grams
+
+
+def _build_bm25_index(chunks: list[dict]) -> dict:
+    """Precompute weighted term frequencies, doc lengths, IDF, and trigrams for BM25."""
+    doc_freqs: Counter[str] = Counter()
+    chunk_entries: list[dict] = []
+    total_len = 0.0
+
+    for c in chunks:
+        tf: Counter[str] = Counter()
+        tag_toks = _tokenize(" ".join(str(t) for t in c.get("tags", [])))
+        title_toks = _tokenize(
+            f"{c.get('title_en', '')} {c.get('title_mr', '')} {c.get('title_hi', '')}"
+        )
+        sum_toks = _tokenize(
+            f"{c.get('summary_en', '')} {c.get('summary_mr', '')} {c.get('summary_hi', '')}"
+        )
+        body_toks = _tokenize(c.get("text", ""))
+
+        for t in tag_toks:
+            tf[t] += 3.0
+        for t in title_toks:
+            tf[t] += 2.5
+        for t in sum_toks:
+            tf[t] += 1.5
+        for t in body_toks:
+            tf[t] += 1.0
+
+        dl = sum(tf.values())
+        total_len += dl
+        for term in tf:
+            doc_freqs[term] += 1
+
+        # Trigrams over titles + tags + summaries catch Marathi/Hindi inflections
+        trigram_src = tag_toks + title_toks + sum_toks
+        chunk_entries.append({
+            "tf": tf,
+            "dl": dl,
+            "trigrams": _char_trigrams(trigram_src),
+        })
+
+    n_docs = max(1, len(chunks))
+    avgdl = max(1.0, total_len / n_docs)
+    idf: dict[str, float] = {
+        term: math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+        for term, df in doc_freqs.items()
+    }
+    return {
+        "n_docs": n_docs,
+        "avgdl": avgdl,
+        "idf": idf,
+        "entries": chunk_entries,
+    }
+
+
+def _load_corpus() -> tuple[str, list[dict], list[dict], dict]:
+    """Return (corpus_sha256, docs, chunks, bm25_index), cached in-process by file content."""
     global _CORPUS_CACHE
     raw = CORPUS_PATH.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()[:16]
-    if _CORPUS_CACHE is not None and _CORPUS_CACHE[0] == digest:
-        return _CORPUS_CACHE
+    with _LOCK:
+        if _CORPUS_CACHE is not None and _CORPUS_CACHE[0] == digest:
+            return _CORPUS_CACHE
     docs = json.loads(raw.decode("utf-8"))
     chunks = chunk_corpus(docs)
-    _CORPUS_CACHE = (digest, docs, chunks)
-    return _CORPUS_CACHE
+    bm25_idx = _build_bm25_index(chunks)
+    with _LOCK:
+        _CORPUS_CACHE = (digest, docs, chunks, bm25_idx)
+        return _CORPUS_CACHE
 
 
 def chunk_corpus(
@@ -172,7 +345,6 @@ def chunk_corpus(
                 out.append(_make_chunk(doc, chunk_idx, buf))
                 chunk_idx += 1
                 tail = buf[-overlap_chars:].strip() if overlap_chars > 0 else ""
-                # Start overlap at a word boundary
                 if " " in tail:
                     tail = tail.split(" ", 1)[1]
                 buf = f"{tail} {sent}".strip() if tail else sent
@@ -251,17 +423,42 @@ def _connect_vector_db(db_path: Optional[Path] = None) -> sqlite3.Connection:
 def _embed_texts(
     texts: list[str],
     api_key: str,
+    *,
+    task_type: str = "RETRIEVAL_DOCUMENT",
     model: str = EMBEDDING_MODEL,
     dim: int = EMBEDDING_DIM,
 ) -> list[list[float]]:
-    client = genai.Client(
-        api_key=api_key,
-        http_options=types.HttpOptions(timeout=20_000),
-    )
-    cfg = types.EmbedContentConfig(output_dimensionality=dim)
+    client = _get_genai_client(api_key)
+    cfg = types.EmbedContentConfig(output_dimensionality=dim, task_type=task_type)
     resp = client.models.embed_content(model=model, contents=texts, config=cfg)
     embeddings = getattr(resp, "embeddings", None) or []
     return [list(e.values) for e in embeddings]
+
+
+def _embed_query_cached(query_text: str, api_key: str) -> tuple[Optional[list[float]], bool]:
+    """Thread-safe LRU cache for query embeddings. Returns (vector, cache_hit)."""
+    cache_key = f"{EMBEDDING_MODEL}:{EMBEDDING_SCHEMA_VERSION}:{query_text.strip().lower()}"
+    with _LOCK:
+        hit = _QUERY_VEC_CACHE.get(cache_key)
+        if hit is not None:
+            _QUERY_VEC_CACHE.move_to_end(cache_key)
+            return hit, True
+
+    vecs = _embed_texts([query_text], api_key, task_type="RETRIEVAL_QUERY")
+    if not vecs:
+        return None, False
+    vec = vecs[0]
+    with _LOCK:
+        _QUERY_VEC_CACHE[cache_key] = vec
+        _QUERY_VEC_CACHE.move_to_end(cache_key)
+        while len(_QUERY_VEC_CACHE) > QUERY_CACHE_MAX:
+            _QUERY_VEC_CACHE.popitem(last=False)
+    return vec, False
+
+
+def _clear_query_cache() -> None:
+    with _LOCK:
+        _QUERY_VEC_CACHE.clear()
 
 
 def _ensure_chunk_vectors(
@@ -269,33 +466,45 @@ def _ensure_chunk_vectors(
     corpus_hash: str,
     db_path: Optional[Path] = None,
 ) -> dict[str, list[float]]:
-    """Load cached chunk vectors from SQLite, computing via Gemini once per corpus hash."""
+    """Load chunk vectors from memory -> SQLite -> Gemini once per (corpus_hash, schema)."""
+    resolved_path = str(Path(db_path) if db_path is not None else DEFAULT_VECTOR_DB_PATH)
+    mem_key = (resolved_path, f"{corpus_hash}:{EMBEDDING_SCHEMA_VERSION}")
+    with _LOCK:
+        cached_mem = _VECTOR_MEM_CACHE.get(mem_key)
+        if cached_mem is not None and len(cached_mem) == len(chunks):
+            return cached_mem
+
     api_key = scanner.load_gemini_api_key()
     conn = _connect_vector_db(db_path)
     try:
-        meta_row = conn.execute("SELECT value FROM meta WHERE key = 'corpus_hash'").fetchone()
-        model_row = conn.execute("SELECT value FROM meta WHERE key = 'model'").fetchone()
+        meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
         if (
-            meta_row
-            and model_row
-            and meta_row[0] == corpus_hash
-            and model_row[0] == EMBEDDING_MODEL
+            meta.get("corpus_hash") == corpus_hash
+            and meta.get("model") == EMBEDDING_MODEL
+            and meta.get("schema_version") == EMBEDDING_SCHEMA_VERSION
         ):
             rows = conn.execute("SELECT chunk_id, vector FROM chunk_vectors").fetchall()
             if len(rows) == len(chunks):
-                return {cid: _unpack_vector(blob) for cid, blob in rows}
+                loaded = {cid: _unpack_vector(blob) for cid, blob in rows}
+                with _LOCK:
+                    _VECTOR_MEM_CACHE[mem_key] = loaded
+                return loaded
 
         if not api_key:
             return {}
 
+        # Rich multilingual document text improves direct Marathi/Hindi semantic retrieval
         texts = [
-            f"{c['crop']} | {c['title_en']} | {' '.join(c['tags'][:10])} | {c['text']}"
+            f"{c['crop']} | {c['topic']} | {c['title_en']} | {c['title_mr']} | {c['title_hi']} | "
+            f"{' '.join(str(t) for t in c['tags'][:14])} | {c['text']}"
             for c in chunks
         ]
         vectors: list[list[float]] = []
         batch_size = 24
         for i in range(0, len(texts), batch_size):
-            vectors.extend(_embed_texts(texts[i : i + batch_size], api_key))
+            vectors.extend(
+                _embed_texts(texts[i : i + batch_size], api_key, task_type="RETRIEVAL_DOCUMENT")
+            )
 
         if len(vectors) != len(chunks):
             return {}
@@ -316,15 +525,18 @@ def _ensure_chunk_vectors(
                     for c, vec in zip(chunks, vectors)
                 ],
             )
-            conn.execute(
-                "INSERT OR REPLACE INTO meta (key, value) VALUES ('corpus_hash', ?)",
-                (corpus_hash,),
+            conn.executemany(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
+                [
+                    ("corpus_hash", corpus_hash),
+                    ("model", EMBEDDING_MODEL),
+                    ("schema_version", EMBEDDING_SCHEMA_VERSION),
+                ],
             )
-            conn.execute(
-                "INSERT OR REPLACE INTO meta (key, value) VALUES ('model', ?)",
-                (EMBEDDING_MODEL,),
-            )
-        return {c["chunk_id"]: vec for c, vec in zip(chunks, vectors)}
+        loaded = {c["chunk_id"]: vec for c, vec in zip(chunks, vectors)}
+        with _LOCK:
+            _VECTOR_MEM_CACHE[mem_key] = loaded
+        return loaded
     except Exception as e:
         print(f"[rag] embedding cache unavailable, falling back to lexical: {e!r}", file=sys.stderr, flush=True)
         return {}
@@ -340,7 +552,6 @@ def _normalize_crop(crop: Optional[str]) -> Optional[str]:
         return None
     if s in ALLOWED_CROPS:
         return s
-    # Infer from Marathi/Hindi/English crop name
     if any(k in s for k in ("banana", "केळ", "केल")):
         return "banana"
     if any(k in s for k in ("onion", "कांद", "प्याज")):
@@ -351,56 +562,111 @@ def _normalize_crop(crop: Optional[str]) -> Optional[str]:
         return "cotton"
     if any(k in s for k in ("maize", "corn", "मक")):
         return "maize"
+    if any(k in s for k in ("soybean", "सोयाबीन")):
+        return "soybean"
+    if any(k in s for k in ("gram", "chickpea", "harbhara", "chana", "हरभर", "चना", "चने")):
+        return "gram"
+    if any(k in s for k in ("pomegranate", "डाळिंब", "अनार")):
+        return "pomegranate"
     return None
 
 
-def _expand_query_terms(query: str) -> tuple[str, set[str]]:
+def _expand_query_terms(query: str) -> tuple[str, list[str]]:
     q_low = (query or "").strip().lower()
     extras: list[str] = []
     for key, expansions in _TERM_EXPANSIONS.items():
         if key in q_low:
             extras.extend(expansions)
     expanded_text = f"{q_low} {' '.join(extras)}".strip()
-    tokens = {
-        tok for tok in re.findall(r"[\w\u0900-\u097F]+", expanded_text)
-        if len(tok) >= 2 and tok not in _STOPWORDS
-    }
+    tokens = list(dict.fromkeys(_tokenize(expanded_text)))
     return expanded_text, tokens
 
 
-def _lexical_score(chunk: dict, expanded_query: str, q_tokens: set[str], crop_filter: Optional[str]) -> float:
+def _bm25_and_trigram_scores(
+    chunks: list[dict],
+    bm25_idx: dict,
+    q_tokens: list[str],
+    q_trigrams: set[str],
+    crop_filter: Optional[str],
+    k1: float = 1.5,
+    b: float = 0.75,
+) -> list[float]:
+    """Compute normalized Okapi BM25 + Devanagari/English character-trigram overlap scores."""
     if not q_tokens:
-        return 0.0
-    tags_low = " ".join(str(t).lower() for t in chunk.get("tags", []))
-    title_blob = " ".join([
-        str(chunk.get("title_en", "")).lower(),
-        str(chunk.get("title_mr", "")).lower(),
-        str(chunk.get("title_hi", "")).lower(),
-    ])
-    text_low = chunk.get("text", "").lower()
+        return [0.0] * len(chunks)
 
-    score = 0.0
-    for tok in q_tokens:
-        if tok in tags_low:
-            score += 3.0
-        if tok in title_blob:
-            score += 2.5
-        if tok in text_low:
-            score += 1.0
+    idf = bm25_idx["idf"]
+    avgdl = bm25_idx["avgdl"]
+    entries = bm25_idx["entries"]
 
-    # Extra boost for multi-word phrase matches in tags/title
-    for key in _TERM_EXPANSIONS:
-        if len(key) >= 4 and key in expanded_query and key in tags_low:
-            score += 1.5
+    raw_bm25: list[float] = []
+    trigram_bonuses: list[float] = []
 
-    if crop_filter and chunk.get("crop") == crop_filter:
-        score += 2.0
-    elif crop_filter and chunk.get("crop") != crop_filter:
-        score *= 0.45
+    for chunk, entry in zip(chunks, entries):
+        tf = entry["tf"]
+        dl = entry["dl"]
+        s = 0.0
+        for tok in q_tokens:
+            f = tf.get(tok, 0.0)
+            if f <= 0.0:
+                continue
+            tok_idf = idf.get(tok, 0.0)
+            denom = f + k1 * (1.0 - b + b * (dl / avgdl))
+            s += tok_idf * ((f * (k1 + 1.0)) / denom)
 
-    # Normalize into [0, 1]
-    denom = max(6.0, len(q_tokens) * 3.2)
-    return min(1.0, score / denom)
+        # Character 3-gram overlap helps Marathi/Hindi inflections (e.g., पानावर vs पाने)
+        ctri = entry["trigrams"]
+        if q_trigrams and ctri:
+            overlap = len(q_trigrams & ctri)
+            tri_score = min(1.0, overlap / max(4.0, len(q_trigrams) * 0.45))
+        else:
+            tri_score = 0.0
+
+        if crop_filter:
+            if chunk["crop"] == crop_filter:
+                s *= 1.35
+                tri_score *= 1.15
+            else:
+                s *= 0.45
+                tri_score *= 0.55
+
+        raw_bm25.append(s)
+        trigram_bonuses.append(tri_score)
+
+    # Normalize BM25 smoothly so a single weak hit doesn't become 1.0
+    max_possible = max(6.0, sum(idf.get(t, 0.0) for t in q_tokens) * 1.4)
+    return [
+        min(1.0, (bm / max_possible) + 0.22 * tb)
+        for bm, tb in zip(raw_bm25, trigram_bonuses)
+    ]
+
+
+def _rrf_fuse(
+    vec_scores: list[float],
+    sparse_scores: list[float],
+    *,
+    alpha: float = DEFAULT_ALPHA,
+    k_rrf: int = RRF_K,
+) -> list[float]:
+    """Reciprocal Rank Fusion (RRF) of dense vector and sparse BM25 rankings."""
+    n = len(sparse_scores)
+    if n == 0:
+        return []
+    vec_order = sorted(range(n), key=lambda i: vec_scores[i], reverse=True)
+    sparse_order = sorted(range(n), key=lambda i: sparse_scores[i], reverse=True)
+
+    vec_rank = [0] * n
+    sparse_rank = [0] * n
+    for r, idx in enumerate(vec_order, start=1):
+        vec_rank[idx] = r
+    for r, idx in enumerate(sparse_order, start=1):
+        sparse_rank[idx] = r
+
+    max_rrf = 1.0 / (k_rrf + 1.0)
+    return [
+        (alpha / (k_rrf + vec_rank[i]) + (1.0 - alpha) / (k_rrf + sparse_rank[i])) / max_rrf
+        for i in range(n)
+    ]
 
 
 def _format_citation(chunk: dict, lang: str, score: float) -> dict:
@@ -425,23 +691,28 @@ def retrieve(
     lang: str = "mr",
     top_k: int = 3,
     use_embeddings: bool = True,
+    alpha: float = DEFAULT_ALPHA,
     db_path: Optional[Path] = None,
+    log_telemetry: bool = True,
 ) -> tuple[list[dict], str]:
-    """Retrieve top-k deduplicated ICAR/MPKV/KVK citations for a multilingual query.
-
-    Returns (citations, retrieval_mode) where retrieval_mode is "hybrid" or "lexical".
-    """
+    """Retrieve top-k deduplicated ICAR/MPKV/KVK citations via BM25 + Gemini RRF."""
+    t0 = time.perf_counter()
     clean_query = (query or "").strip()
     if not clean_query:
         return [], "lexical"
 
-    corpus_hash, _docs, chunks = _load_corpus()
+    corpus_hash, _docs, chunks, bm25_idx = _load_corpus()
     norm_crop = _normalize_crop(crop) or _normalize_crop(clean_query)
     expanded_text, q_tokens = _expand_query_terms(clean_query)
+    q_trigrams = _char_trigrams(q_tokens)
+
+    sparse_scores = _bm25_and_trigram_scores(
+        chunks, bm25_idx, q_tokens, q_trigrams, norm_crop
+    )
 
     mode = "lexical"
-    chunk_vecs: dict[str, list[float]] = {}
-    q_vec: Optional[list[float]] = None
+    q_cache_hit = False
+    vec_scores: list[float] = [0.0] * len(chunks)
 
     if use_embeddings:
         api_key = scanner.load_gemini_api_key()
@@ -449,43 +720,56 @@ def retrieve(
             chunk_vecs = _ensure_chunk_vectors(chunks, corpus_hash, db_path=db_path)
             if chunk_vecs:
                 try:
-                    q_vecs = _embed_texts([f"{clean_query} ({expanded_text[:200]})"], api_key)
-                    if q_vecs:
-                        q_vec = q_vecs[0]
+                    q_text = f"{clean_query} ({expanded_text[:220]})"
+                    q_vec, q_cache_hit = _embed_query_cached(q_text, api_key)
+                    if q_vec is not None:
+                        vec_scores = []
+                        for c in chunks:
+                            sim = max(0.0, _cosine_similarity(q_vec, chunk_vecs[c["chunk_id"]]))
+                            if norm_crop and c["crop"] != norm_crop:
+                                sim *= 0.78
+                            vec_scores.append(sim)
                         mode = "hybrid"
                 except Exception as e:
                     print(f"[rag] query embedding failed, using lexical: {e!r}", file=sys.stderr, flush=True)
 
-    scored: list[tuple[float, dict]] = []
-    for chunk in chunks:
-        lex = _lexical_score(chunk, expanded_text, q_tokens, norm_crop)
-        if mode == "hybrid" and q_vec is not None and chunk["chunk_id"] in chunk_vecs:
-            vec = max(0.0, _cosine_similarity(q_vec, chunk_vecs[chunk["chunk_id"]]))
-            # Mild crop alignment boost for hybrid ranking
-            crop_bonus = 0.08 if (norm_crop and chunk["crop"] == norm_crop) else 0.0
-            final = min(1.0, 0.65 * vec + 0.35 * lex + crop_bonus)
-            if norm_crop and chunk["crop"] != norm_crop:
-                final *= 0.72
-        else:
-            final = lex
-        scored.append((final, chunk))
+    if mode == "hybrid":
+        fused_scores = _rrf_fuse(vec_scores, sparse_scores, alpha=alpha)
+    else:
+        fused_scores = sparse_scores
 
-    scored.sort(key=lambda item: item[0], reverse=True)
+    ranked_indices = sorted(range(len(chunks)), key=lambda i: fused_scores[i], reverse=True)
 
-    # Deduplicate by doc_id keeping best chunk per document
+    # Deduplicate by doc_id and apply strict out-of-domain abstention gate
     seen_docs: set[str] = set()
     citations: list[dict] = []
-    min_threshold = 0.25 if mode == "hybrid" else 0.14
-    for sc, chunk in scored:
-        if sc < min_threshold:
-            continue
+    for idx in ranked_indices:
+        chunk = chunks[idx]
+        if mode == "hybrid":
+            # Reject unrelated queries where BOTH semantic similarity and BM25 are below calibrated margins
+            if vec_scores[idx] < 0.58 and sparse_scores[idx] < 0.48:
+                continue
+        else:
+            if sparse_scores[idx] < 0.48:
+                continue
         doc_id = chunk["doc_id"]
         if doc_id in seen_docs:
             continue
         seen_docs.add(doc_id)
-        citations.append(_format_citation(chunk, lang, sc))
+        citations.append(_format_citation(chunk, lang, fused_scores[idx]))
         if len(citations) >= top_k:
             break
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    if log_telemetry:
+        top1 = citations[0]["doc_id"] if citations else "none"
+        top_sc = citations[0]["score"] if citations else 0.0
+        print(
+            f"[rag] mode={mode} top1={top1} score={top_sc:.3f} k={len(citations)} "
+            f"latency_ms={elapsed_ms:.1f} q_cache={q_cache_hit}",
+            file=sys.stderr,
+            flush=True,
+        )
 
     return citations, mode
 
@@ -513,17 +797,19 @@ def ask_agronomist(
 
     norm_crop = _normalize_crop(crop)
     should_embed = (client is None) if use_embeddings is None else use_embeddings
+    t_ret = time.perf_counter()
     citations, retrieval_mode = retrieve(
         clean_q, crop=norm_crop, lang=lang, top_k=4, use_embeddings=should_embed
     )
+    retrieval_latency_ms = round((time.perf_counter() - t_ret) * 1000.0, 1)
 
     if client is None:
         api_key = scanner.load_gemini_api_key()
         if not api_key:
             raise scanner.ScanError(503, "missing_api_key", scanner.msg("missing_api_key", lang))
-        client = scanner._create_client(api_key)
+        client = _get_genai_client(api_key)
 
-    _hash, docs, _chunks = _load_corpus()
+    _hash, docs, _chunks, _bm25 = _load_corpus()
     docs_by_id = {d["id"]: d for d in docs}
 
     context_blocks: list[str] = []
@@ -618,7 +904,6 @@ def ask_agronomist(
     except (ValidationError, json.JSONDecodeError, ValueError, TypeError):
         raise scanner.ScanError(502, "upstream_error", scanner.msg("upstream_error", lang))
 
-    # Strip internal chunk_id/score fields cleanly for API consistency
     clean_citations = [
         {
             "doc_id": c["doc_id"],
@@ -642,6 +927,7 @@ def ask_agronomist(
         "safety_note": internal.safety_note.strip() or _DEFAULT_ASK_SAFETY[lang],
         "citations": clean_citations,
         "retrieval_mode": retrieval_mode,
+        "retrieval_latency_ms": retrieval_latency_ms,
     }
 
 
@@ -649,7 +935,7 @@ def get_knowledge_pack(lang: str = "mr", crop: Optional[str] = None) -> dict:
     """Return offline-ready localized ICAR/MPKV/KVK advisory pack."""
     safe_lang = lang if lang in scanner.ALLOWED_LANGS else "mr"
     norm_crop = _normalize_crop(crop)
-    corpus_hash, docs, _chunks = _load_corpus()
+    corpus_hash, docs, _chunks, _bm25 = _load_corpus()
 
     articles: list[dict] = []
     for d in docs:
@@ -678,7 +964,7 @@ def get_knowledge_pack(lang: str = "mr", crop: Optional[str] = None) -> dict:
 
 
 def warm_embeddings() -> int:
-    """Pre-compute and persist Gemini embeddings for all corpus chunks."""
-    corpus_hash, _docs, chunks = _load_corpus()
+    """Pre-compute and persist v2 multilingual Gemini embeddings for all corpus chunks."""
+    corpus_hash, _docs, chunks, _bm25 = _load_corpus()
     vecs = _ensure_chunk_vectors(chunks, corpus_hash)
     return len(vecs)

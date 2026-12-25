@@ -1,4 +1,4 @@
-"""Unit and HTTP integration tests for backend/rag.py, /api/knowledge/pack, and /api/ask."""
+"""Unit, retrieval regression, and HTTP integration tests for backend/rag.py v2."""
 import json
 import sys
 import threading
@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
+import eval_rag  # noqa: E402
 import rag  # noqa: E402
 import server  # noqa: E402
 
@@ -30,10 +31,10 @@ class FakeGenaiClient:
 
 class RagEngineTests(unittest.TestCase):
     def test_corpus_integrity_and_multilingual_fields(self):
-        corpus_hash, docs, chunks = rag._load_corpus()
+        corpus_hash, docs, chunks, _bm25 = rag._load_corpus()
         self.assertTrue(len(corpus_hash) >= 8)
-        self.assertEqual(len(docs), 18)
-        self.assertGreaterEqual(len(chunks), 18)
+        self.assertEqual(len(docs), 24)
+        self.assertGreaterEqual(len(chunks), 24)
 
         seen_ids = set()
         crop_counts = {}
@@ -49,57 +50,45 @@ class RagEngineTests(unittest.TestCase):
             self.assertTrue(d.get("source_org", "").strip())
             self.assertTrue(d.get("url", "").startswith("https://"))
 
-        self.assertEqual(crop_counts["banana"], 5)
-        self.assertEqual(crop_counts["onion"], 4)
+        self.assertEqual(crop_counts["banana"], 6)
+        self.assertEqual(crop_counts["onion"], 5)
         self.assertEqual(crop_counts["tomato"], 4)
-        self.assertEqual(crop_counts["cotton"], 3)
+        self.assertEqual(crop_counts["cotton"], 4)
         self.assertEqual(crop_counts["maize"], 2)
+        self.assertEqual(crop_counts["soybean"], 1)
+        self.assertEqual(crop_counts["gram"], 1)
+        self.assertEqual(crop_counts["pomegranate"], 1)
 
-    def test_multilingual_lexical_retrieval_accuracy(self):
-        # Marathi Banana Sigatoka query
-        cites_mr, mode = rag.retrieve(
-            "केळीच्या पानावर काळे डाग सिगाटोका करपा",
-            crop="banana",
-            lang="mr",
-            top_k=3,
-            use_embeddings=False,
-        )
-        self.assertEqual(mode, "lexical")
-        self.assertTrue(len(cites_mr) >= 1)
-        self.assertEqual(cites_mr[0]["doc_id"], "banana-sigatoka")
-        self.assertEqual(cites_mr[0]["source_org"], "ICAR-NRCB")
+    def test_golden_30_query_lexical_regression(self):
+        res = eval_rag.evaluate(use_embeddings=False)
+        self.assertGreaterEqual(res["recall_at_1"], 0.85, f"Recall@1 regressed: {res['misses']}")
+        self.assertGreaterEqual(res["recall_at_3"], 0.95, f"Recall@3 regressed: {res['misses']}")
+        self.assertGreaterEqual(res["mrr"], 0.90, f"MRR regressed: {res['misses']}")
+        self.assertGreaterEqual(res["ood_abstained"], 2, f"OOD leaks: {res['ood_leaks']}")
 
-        # Marathi Onion Thrips query
-        cites_onion, _ = rag.retrieve(
-            "कांद्यावर फुलकिडे पांढरे चट्टे",
-            crop=None,
-            lang="mr",
-            top_k=3,
-            use_embeddings=False,
-        )
-        self.assertEqual(cites_onion[0]["doc_id"], "onion-thrips")
-        self.assertEqual(cites_onion[0]["source_org"], "ICAR-DOGR")
+    def test_rrf_fusion_and_query_lru_cache(self):
+        # Under symmetric RRF (alpha=0.5, k=30), rank (2,2) beats rank (1,4) and (4,1)
+        vec = [0.95, 0.85, 0.2, 0.1]
+        sparse = [0.1, 0.85, 0.2, 0.95]
+        fused = rag._rrf_fuse(vec, sparse, alpha=0.5, k_rrf=30)
+        self.assertGreater(fused[1], fused[0])
+        self.assertGreater(fused[1], fused[3])
 
-        # Marathi Maize Fall Armyworm query
-        cites_maize, _ = rag.retrieve(
-            "मक्यावर लष्करी अळी उपाय",
-            crop="maize",
-            lang="mr",
-            top_k=3,
-            use_embeddings=False,
-        )
-        self.assertEqual(cites_maize[0]["doc_id"], "maize-fall-armyworm")
-        self.assertEqual(cites_maize[0]["source_org"], "ICAR-IIMR")
+        # Verify query embedding LRU cache avoids repeated API calls
+        rag._clear_query_cache()
+        calls = []
 
-        # Hindi Cotton Laleya query
-        cites_cotton, _ = rag.retrieve(
-            "कपास में पत्तियां लाल हो रही हैं मैग्नीशियम",
-            crop="cotton",
-            lang="hi",
-            top_k=3,
-            use_embeddings=False,
-        )
-        self.assertEqual(cites_cotton[0]["doc_id"], "cotton-reddening")
+        def fake_embed(texts, _key, **_kw):
+            calls.append(texts[0])
+            return [[0.1, 0.2, 0.3]]
+
+        with mock.patch.object(rag, "_embed_texts", side_effect=fake_embed):
+            v1, hit1 = rag._embed_query_cached("banana sigatoka test", "fake-key")
+            v2, hit2 = rag._embed_query_cached("banana sigatoka test", "fake-key")
+        self.assertEqual(v1, v2)
+        self.assertFalse(hit1)
+        self.assertTrue(hit2)
+        self.assertEqual(len(calls), 1)
 
     def test_ask_agronomist_grounded_mocked(self):
         fake_answer = rag.AskAnswerInternal(
@@ -120,6 +109,7 @@ class RagEngineTests(unittest.TestCase):
         self.assertEqual(res["crop"], "banana")
         self.assertEqual(res["lang"], "mr")
         self.assertEqual(res["retrieval_mode"], "lexical")
+        self.assertIn("retrieval_latency_ms", res)
         self.assertIn("ICAR-NRCB", res["answer"])
         self.assertEqual(len(res["action_steps"]), 2)
         self.assertGreaterEqual(len(res["citations"]), 1)
@@ -131,23 +121,20 @@ class RagEngineTests(unittest.TestCase):
         t = threading.Thread(target=httpd.serve_forever, daemon=True)
         t.start()
         try:
-            # Knowledge pack all crops in Marathi
             with urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/api/knowledge/pack?lang=mr"
             ) as resp:
                 self.assertEqual(resp.status, 200)
                 pack = json.loads(resp.read().decode("utf-8"))
-                self.assertEqual(pack["count"], 18)
-                self.assertEqual(len(pack["articles"]), 18)
+                self.assertEqual(pack["count"], 24)
+                self.assertEqual(len(pack["articles"]), 24)
 
-            # Filtered by crop
             with urllib.request.urlopen(
                 f"http://127.0.0.1:{port}/api/knowledge/pack?lang=en&crop=onion"
             ) as resp:
                 pack_onion = json.loads(resp.read().decode("utf-8"))
-                self.assertEqual(pack_onion["count"], 4)
+                self.assertEqual(pack_onion["count"], 5)
 
-            # POST /api/ask empty question -> 400
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/ask",
                 data=json.dumps({"question": "", "lang": "mr"}).encode("utf-8"),
@@ -158,7 +145,6 @@ class RagEngineTests(unittest.TestCase):
                 urllib.request.urlopen(req)
             self.assertEqual(ctx.exception.code, 400)
 
-            # POST /api/ask valid mocked call -> 200
             fake_payload = {
                 "question": "कांदा फुलकिडे उपाय",
                 "crop": "onion",
@@ -168,6 +154,7 @@ class RagEngineTests(unittest.TestCase):
                 "safety_note": "कृषी सेवा केंद्रात तपासा.",
                 "citations": [],
                 "retrieval_mode": "lexical",
+                "retrieval_latency_ms": 1.2,
             }
             with mock.patch.object(rag, "ask_agronomist", return_value=fake_payload):
                 req_ok = urllib.request.Request(

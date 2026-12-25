@@ -759,6 +759,26 @@ fun AskAgronomistSheet(
     }
 }
 
+private fun knowledgeCropLabel(cropWire: String, lang: AppLanguage, strings: com.shivar.krishimitra.core.i18n.ShivarStrings): String =
+    when (cropWire.lowercase()) {
+        "soybean" -> when (lang) {
+            AppLanguage.MR -> "सोयाबीन"
+            AppLanguage.HI -> "सोयाबीन"
+            AppLanguage.EN -> "Soybean"
+        }
+        "gram" -> when (lang) {
+            AppLanguage.MR -> "हरभरा"
+            AppLanguage.HI -> "चना"
+            AppLanguage.EN -> "Gram"
+        }
+        "pomegranate" -> when (lang) {
+            AppLanguage.MR -> "डाळिंब"
+            AppLanguage.HI -> "अनार"
+            AppLanguage.EN -> "Pomegranate"
+        }
+        else -> strings.plannerCropLabel(PlannerCrop.fromWire(cropWire))
+    }
+
 @Composable
 private fun CropFilterRow(
     selected: String,
@@ -779,6 +799,9 @@ private fun CropFilterRow(
             "tomato" to strings.plannerCropLabel(PlannerCrop.TOMATO),
             "cotton" to strings.plannerCropLabel(PlannerCrop.COTTON),
             "maize" to strings.plannerCropLabel(PlannerCrop.MAIZE),
+            "soybean" to knowledgeCropLabel("soybean", lang, strings),
+            "gram" to knowledgeCropLabel("gram", lang, strings),
+            "pomegranate" to knowledgeCropLabel("pomegranate", lang, strings),
         )
     }
     Row(
@@ -1064,7 +1087,7 @@ private fun KnowledgeArticleCard(
 ) {
     val colors = LocalShivarColors.current
     val strings = AppStrings.forLang(lang)
-    val cropLabel = strings.plannerCropLabel(PlannerCrop.fromWire(article.crop))
+    val cropLabel = knowledgeCropLabel(article.crop, lang, strings)
 
     Surface(
         modifier = Modifier

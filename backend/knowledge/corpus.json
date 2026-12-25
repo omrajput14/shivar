@@ -664,5 +664,227 @@
     "dosage_note_mr": "पाने करपू नयेत म्हणून झिंक सल्फेट फवारणीत त्याच्या अर्ध्या प्रमाणात विरघळलेला चुना नक्की मिसळा.",
     "dosage_note_hi": "पत्ती जलने से बचाने के लिए जिंक सल्फेट घोल में आधा चूना जरूर मिलाएं।",
     "body": "Maize yield depends heavily on avoiding moisture stress during flowering (tasseling and silking) and early grain filling. Even a few days of wilting during silking disrupts pollination and causes barren cob tips. Split nitrogen fertilizer evenly between basal, knee-high (30–35 days), and pre-tasseling stages. Maharashtra black soils frequently show Zinc deficiency visible as broad pale-yellow to white bands on both sides of the midrib of emerging leaves. Correct with soil application of Zinc Sulphate 21% (10 kg/acre) or a foliar spray of Zinc Sulphate (5 g/L) neutralized with slaked lime (2.5 g/L). Conversely, ensure quick drainage because maize tolerates neither drought nor prolonged waterlogging."
+  },
+  {
+    "id": "banana-drip-maintenance",
+    "crop": "banana",
+    "topic": "irrigation",
+    "source_org": "MPKV Rahuri",
+    "source_title": "MPKV Rahuri Guide: Drip Irrigation Filter Cleaning & Acid Flush",
+    "url": "https://mpkv.ac.in/",
+    "tags": ["banana", "drip", "clogging", "chokup", "emitter", "acid flush", "filter", "hard water", "fertigation", "ठिबक", "ठिबक बंद", "चोकअप", "फिल्टर", "ॲसिड", "क्षार", "ड्रिप", "फिल्टर सफाई", "एसिड ट्रीटमेंट"],
+    "title_en": "Drip Emitter Maintenance & Acid Flush for Hard Water",
+    "title_mr": "ठिबक सिंचन फिल्टर स्वच्छता व ॲसिड ट्रीटमेंट",
+    "title_hi": "ड्रिप सिंचाई फिल्टर सफाई व एसिड फ्लश प्रबंधन",
+    "summary_en": "Jalgaon borewell water deposits calcium salts and algae that clog drip emitters, causing uneven banana growth. Routine flushing and acid treatment restore flow.",
+    "summary_mr": "जळगावच्या क्षारयुक्त बोअरवेल पाण्यामुळे ठिबकचे ड्रीपर चोकअप होतात आणि झाडांना समान पाणी मिळत नाही. नियमित फ्लशिंग व ॲसिड ट्रीटमेंटने प्रवाह सुरळीत राहतो.",
+    "summary_hi": "कठोर बोरवेल पानी से ड्रिप एमिटर में क्षार और काई जम जाती है, जिससे पौधों को समान पानी नहीं मिलता। नियमित फ्लशिंग व एसिड उपचार से बहाव सुधरता है।",
+    "actions_en": [
+      "Backwash sand/hydrocyclone and screen/disc filters weekly during peak irrigation and flush lateral end-caps every 15 days.",
+      "For calcium carbonate salt clogging, run controlled Phosphoric Acid or Hydrochloric Acid flush (bring outlet pH to ~4.0–4.5), hold 30 minutes, then flush with clean water.",
+      "For algae or bacterial slime inside laterals, perform periodic chlorination (10–15 ppm) away from crop root stress periods.",
+      "Never mix Calcium Nitrate with Sulphate or Phosphate fertilizers in the same venturi tank — precipitate plugs emitters immediately."
+    ],
+    "actions_mr": [
+      "वाळू व स्क्रीन/डिस्क फिल्टर आठवड्यातून एकदा बॅकवॉश करा आणि दर १५ दिवसांनी लॅटरलचे एंड-कॅप उघडून फ्लश करा.",
+      "क्षारांमुळे ड्रीपर बंद पडल्यास नियंत्रित ॲसिड ट्रीटमेंट (फॉस्फरिक किंवा हायड्रोक्लोरिक ॲसिड, पाण्याचा pH ~४.०–४.५) करून ३० मिनिटांनी स्वच्छ पाण्याने धुवा.",
+      "शेवाळ किंवा चिकट घाण साचल्यास तज्ज्ञांच्या सल्ल्याने क्लोरीनेशन (१०–१५ ppm) करा.",
+      "कॅल्शियम नायट्रेट कधीही सल्फेट किंवा फॉस्फेट खतांसोबत एकाच टाकीत मिसळू नका — त्यामुळे गाळ तयार होऊन ड्रीपर लगेच बंद पडतात."
+    ],
+    "actions_hi": [
+      "रेत व स्क्रीन/डिस्क फिल्टर हर सप्ताह बैकवॉश करें और हर 15 दिन में लैटरल एंड-कैप खोलकर फ्लश करें।",
+      "क्षार से एमिटर बंद होने पर नियंत्रित एसिड फ्लश (pH ~4.0–4.5) कर 30 मिनट बाद साफ पानी से धो दें।",
+      "काई या जीवाणु परत के लिए विशेषज्ञ सलाह से क्लोरीनेशन (10–15 ppm) करें।",
+      "कैल्शियम नाइट्रेट को सल्फेट या फॉस्फेट उर्वरक के साथ कभी एक टैंक में न मिलाएं।"
+    ],
+    "dosage_note_en": "Wear acid-resistant gloves and eye protection; always add acid slowly into water, never water into acid.",
+    "dosage_note_mr": "ॲसिड वापरताना हातमोजे व चष्मा वापरा; नेहमी पाण्यात ॲसिड हळूहळू मिसळा, ॲसिडमध्ये पाणी कधीही ओतू नका.",
+    "dosage_note_hi": "एसिड उपचार में दस्ताने व चश्मा पहनें; हमेशा पानी में धीरे-धीरे एसिड मिलाएं।",
+    "body": "High-EC borewell water in Jalgaon and Chalisgaon causes calcium carbonate and magnesium salt scaling inside drip emitters, while open farm ponds introduce algae and bacterial slime. Clogged drip lines create dry stressed patches alongside over-watered rows, cutting Grand Naine banana uniformity and bunch yield. Backwash sand and disc filters weekly and flush sub-main and lateral end-caps every 15 days. Once per season or when discharge drops more than 10 percent, execute an acid flush using Phosphoric Acid or diluted commercial Hydrochloric Acid to lower emitter water pH temporarily to 4.0–4.5 for 30 minutes, followed by thorough clean-water flushing. Always add acid slowly to water using protective gear, and never mix incompatible calcium and phosphate or sulphate fertilizers in the same fertigation tank."
+  },
+  {
+    "id": "cotton-weed-management",
+    "crop": "cotton",
+    "topic": "weed",
+    "source_org": "MPKV Rahuri",
+    "source_title": "MPKV Rahuri Advisory: Integrated Weed Management in Cotton",
+    "url": "https://mpkv.ac.in/",
+    "tags": ["cotton", "weed", "herbicide", "pendimethalin", "pyrithiobac", "intercultivation", "grass", "कापूस", "तण", "तणनाशक", "गवत", "कोळपणी", "खुरपणी", "कपास", "खरपतवार", "घास", "निराई"],
+    "title_en": "Integrated Weed Management in Cotton",
+    "title_mr": "कापूस एकात्मिक तण व्यवस्थापन व तणनाशक वापर",
+    "title_hi": "कपास में एकीकृत खरपतवार प्रबंधन",
+    "summary_en": "The first 45–60 days are critical — unchecked weeds steal moisture and nitrogen, cutting Jalgaon cotton yields by 30–40%.",
+    "summary_mr": "सुरुवातीचे ४५–६० दिवस अत्यंत महत्त्वाचे आहेत — तणांमुळे जमिनीतील ओलावा व खत वाया जाऊन कापूस उत्पादन ३०–४०% घटते.",
+    "summary_hi": "बुवाई के पहले 45–60 दिन बेहद जरूरी हैं — खरपतवार नमी और खाद खींचकर कपास की उपज 30–40% घटा देते हैं।",
+    "actions_en": [
+      "Pre-emergence (within 24–48 hours of sowing on moist soil): spray Pendimethalin 30% EC (1.0–1.5 L/acre) to stop early annual weeds.",
+      "Keep rows weed-free between 20 and 60 DAS via 2 shallow inter-cultivations (kolpani) and 1–2 hand weedings.",
+      "For post-emergence grassy + broadleaf weeds (2–4 leaf stage): apply Quizalofop-ethyl (grassy) or Pyrithiobac-sodium (broadleaf) using a flat-fan nozzle and protective hood.",
+      "Use straw or plastic mulching on drip beds to block sunlight and suppress repeat flushes."
+    ],
+    "actions_mr": [
+      "पेरणीपूर्वी किंवा पेरणीनंतर २४–४८ तासांत ओल्या जमिनीवर पेंडीमेथॅलिन ३०% ईसी (Pendimethalin — १–१.५ लिटर/एकर) तणनाशक फवारा.",
+      "लागवडीनंतर २० ते ६० दिवसांपर्यंत २ कोळपण्या आणि १–२ खुरपण्या करून शेत स्वच्छ ठेवा.",
+      "उगवणीनंतरच्या तणांसाठी (२–४ पानांवर) फ्लॅट-फॅन नोझल व हूड वापरून क्विझालोफॉफ-इथिल (गवतवर्गीय) किंवा पायरीथिओबॅक-सोडियम (रुंद पानांचे) फवारा.",
+      "तण पुन्हा उगवू नये म्हणून ठिबक सरीत आच्छादन किंवा मल्चिंग पेपर वापरा."
+    ],
+    "actions_hi": [
+      "बुवाई के 24–48 घंटे के भीतर नम मिट्टी पर पेंडीमेथालिन 30% ईसी (1.0–1.5 लीटर/एकड़) का छिड़काव करें।",
+      "20 से 60 दिन के बीच 2 हल्की गुड़ाई और 1–2 निराई से खेत साफ रखें।",
+      "उगने के बाद (2–4 पत्ती अवस्था) फ्लैट-फैन नोजल व हुड लगाकर क्विज़ालोफॉफ-एथिल या पायरीथियोबैक-सोडियम छिड़कें।",
+      "खरपतवार दोबारा रोकने हेतु मल्चिंग का उपयोग करें।"
+    ],
+    "dosage_note_en": "Never spray herbicides on windy days or with the same unwashed sprayer used for growth tonics; always use a dedicated flat-fan nozzle.",
+    "dosage_note_mr": "वाऱ्याच्या वेळी तणनाशक फवारू नका आणि तणनाशकासाठी वेगळा पंप व फ्लॅट-फॅन नोझल वापरा.",
+    "dosage_note_hi": "तेज हवा में खरपतवारनाशक न छिड़कें और इसके लिए अलग पंप व फ्लैट-फैन नोजल रखें।",
+    "body": "Weeds compete aggressively with young Bt cotton during the critical first 45 to 60 days after sowing, reducing boll count and lint yield by 30 to 40 percent in Jalgaon black soils. An integrated weed management plan combines clean pre-sowing tillage, pre-emergence herbicide Pendimethalin 30% EC sprayed within 24 to 48 hours of sowing onto moist seedbeds, and timely shallow inter-cultivation (kolpani) plus hand weeding. If wet monsoon conditions block weeding, directed post-emergence sprays such as Quizalofop-ethyl for grassy weeds or Pyrithiobac-sodium for broadleaf weeds at the 2 to 4 leaf weed stage can be used with a flat-fan nozzle and protective spray hood to avoid crop drift. Never mix herbicides with insecticides or spray with a contaminated fungicide pump."
+  },
+  {
+    "id": "onion-soil-testing",
+    "crop": "onion",
+    "topic": "soil",
+    "source_org": "KVK Jalgaon",
+    "source_title": "KVK Jalgaon Guide: How to Collect Soil Sample & Read Soil Health Card",
+    "url": "https://soilhealth.dac.gov.in/",
+    "tags": ["soil test", "soil sample", "soil health card", "ph", "ec", "npk", "organic carbon", "vertisol", "माती तपासणी", "माती नमुना", "मृदा आरोग्य पत्रिका", "सामू", "क्षारता", "मिट्टी जांच", "मृदा परीक्षण", "मिट्टी नमूना"],
+    "title_en": "How to Collect Soil Sample & Read Your Soil Health Card",
+    "title_mr": "मातीचा नमुना कसा घ्यावा व अहवाल कसा वाचावा",
+    "title_hi": "मिट्टी का नमूना कैसे लें और जांच रिपोर्ट कैसे पढ़ें",
+    "summary_en": "A proper soil test every 2–3 years prevents wasting money on excess Urea or DAP and spots alkaline pH, salinity, Zinc, and Iron shortages early.",
+    "summary_mr": "दर २–३ वर्षांनी योग्य माती परीक्षण केल्यास अनावश्यक युरिया व डीएपीवरील खर्च वाचतो आणि pH, क्षारता तसेच झिंक/लोह कमतरता अचूक कळते.",
+    "summary_hi": "हर 2–3 साल में सही मिट्टी जांच से अतिरिक्त यूरिया/डीएपी का खर्च बचता है और पीएच, लवणता व जिंक की कमी पता चलती है।",
+    "actions_en": [
+      "Collect 8–10 V-shaped sub-samples (15 cm deep for onion/cotton, 30 cm for banana) in a zig-zag path across the plot — avoid bunds, manure heaps, and wet patches.",
+      "Mix sub-samples cleanly in a plastic bucket, remove stones, quarter down to ~500 g, air-dry in shade, and pack in a labeled cloth bag.",
+      "Submit to your Taluka Agriculture Office or KVK Jalgaon lab for NPK, pH, EC, Organic Carbon, Sulphur, Zinc, and Iron analysis.",
+      "On black Vertisols (pH 7.4–8.2), cut excess Phosphorus if medium-high and prioritize FYM/compost plus micronutrients where flagged Low."
+    ],
+    "actions_mr": [
+      "शेतात नागमोडी पद्धतीने फिरून ८–१० ठिकाणी 'V' आकाराचा खड्डा करून (कांदा/कापसासाठी १५ सेमी, केळीसाठी ३० सेमी खोलीवरून) माती घ्या; बांध व शेणखताच्या ढिगाजवळून घेऊ नका.",
+      "सर्व माती प्लॅस्टिक बादलीत एकत्र मिसळून, खडे काढून चार भाग करा व फक्त ~५०० ग्रॅम माती सावलीत वाळवून पिशवीत भरा.",
+      "पिशवीवर शेतकरी नाव, गट नं., मागील व पुढील पीक लिहून KVK जळगाव किंवा तालुका प्रयोगशाळेत तपासणीसाठी द्या.",
+      "अहवालात सेंद्रिय कर्ब (OC) किंवा झिंक/लोह कमी आल्यास शेणखत, सेंद्रिय खते व शिफारशीनुसार सूक्ष्म अन्नद्रव्ये वापरा."
+    ],
+    "actions_hi": [
+      "खेत में टेढ़े-मेढ़े चलकर 8–10 जगहों से 'V' आकार का गड्ढा (प्याज/कपास 15 सेमी, केला 30 सेमी) कर मिट्टी लें; मेड़ या खाद के ढेर से नमूना न लें।",
+      "नमूनों को प्लास्टिक बाल्टी में मिलाकर ~500 ग्राम मिट्टी छाया में सुखाकर नाम, खसरा नंबर व फसल लिखकर थैली में भरें।",
+      "KVK जलगांव या तालुका प्रयोगशाला में NPK, pH, EC, जैविक कार्बन, सल्फर व जिंक की जांच कराएं।",
+      "रिपोर्ट में जो तत्व कम हों केवल वही खाद व सूक्ष्म पोषक तत्व संतुलित मात्रा में डालें।"
+    ],
+    "dosage_note_en": "Collect samples BEFORE applying basal fertilizers or manure, and dry samples in shade — never in direct sun or ovens.",
+    "dosage_note_mr": "खत किंवा शेणखत टाकण्यापूर्वीच नमुना घ्या आणि माती कधीही उन्हात किंवा चुलीवर वाळवू नका.",
+    "dosage_note_hi": "खाद डालने से पहले ही नमूना लें और मिट्टी को धूप में न सुखाकर छाया में ही सुखाएं।",
+    "body": "Jalgaon black cotton soils (Vertisols) are typically alkaline (pH 7.4 to 8.2), rich in Potash, and low in Organic Carbon, Nitrogen, Zinc, and available Iron. Guessing fertilizer doses leads to wasted input spend and nutrient lock-up. Collect a representative composite soil sample every 2 to 3 years after harvest and before adding basal fertilizer or manure. Walk the plot in a zig-zag pattern taking 8 to 10 V-shaped slices (15 cm deep for seasonal crops like onion, tomato, cotton, and maize; 30 cm for banana orchards). Avoid bunds, pathways, old manure piles, and waterlogged corners. Mix thoroughly in a clean plastic bucket, shade-dry to ~500 g, label clearly, and submit to KVK Jalgaon or the Soil Health Card laboratory. Check pH (>8.0 limits Zinc/Iron availability), EC (>1.0 dS/m signals salt buildup), and Organic Carbon (<0.5% requires FYM/green manuring)."
+  },
+  {
+    "id": "soybean-girdle-beetle-rust",
+    "crop": "soybean",
+    "topic": "pest",
+    "source_org": "ICAR-IISR",
+    "source_title": "ICAR-IISR Advisory: Soybean Girdle Beetle, Stem Fly & Rust IPM",
+    "url": "https://iisr.icar.gov.in/",
+    "tags": ["soybean", "girdle beetle", "stem fly", "rust", "yellowing", "ring cut", "thiamethoxam", "triazophos", "tebuconazole", "सोयाबीन", "चक्रभुंगा", "खोडमाशी", "तांबेरा", "पिवळी पाने", "रिंग कट", "सोयाबीन कीट", "गर्डल बीटल", "रतुआ"],
+    "title_en": "Soybean Girdle Beetle, Stem Fly & Rust Control",
+    "title_mr": "सोयाबीनवरील चक्रभुंगा, खोडमाशी व तांबेरा नियंत्रण",
+    "title_hi": "सोयाबीन में गर्डल बीटल, तना मक्खी व रतुआ प्रबंधन",
+    "summary_en": "Two parallel ring cuts on a soybean stem signal Girdle Beetle; reddish-brown powdery pustules underneath leaves signal Soybean Rust.",
+    "summary_mr": "सोयाबीनच्या फांदीवर दोन समांतर खाचा दिसल्यास चक्रभुंगा व पानांच्या खाली तांबूस ठिपके दिसल्यास तांबेरा रोग समजावा.",
+    "summary_hi": "तने पर दो समानांतर कट गर्डल बीटल की पहचान हैं और पत्ती के नीचे लाल-भूरे दाने रतुआ रोग दर्शाते हैं।",
+    "actions_en": [
+      "Prevent early stem fly attack with recommended seed treatment (Thiamethoxam 30% FS) at sowing.",
+      "Scout weekly at 30–50 DAS; clip and destroy wilted girdle-beetle-cut twigs showing twin ring marks immediately.",
+      "For active girdle beetle/stem fly, spray Thiamethoxam + Lambda-Cyhalothrin (0.5 ml/L) or Profenofos 50% EC (2 ml/L).",
+      "For soybean rust (reddish-brown leaf underside pustules in humid weather), spray Tebuconazole 25.9% EC (1 ml/L) or Hexaconazole 5% EC."
+    ],
+    "actions_mr": [
+      "सुरुवातीच्या खोडमाशीपासून बचावासाठी पेरणीपूर्वी थायामेथॉक्झाम ३०% एफएस ची बीजप्रक्रिया करा.",
+      "पेरणीनंतर ३०–५० दिवसांत दर आठवड्याला तपासणी करून दोन खाचा असलेल्या व सुकलेल्या फांद्या खुडून नष्ट करा.",
+      "चक्रभुंगा व खोडमाशीच्या नियंत्रणासाठी थायामेथॉक्झाम + लॅम्बडा सायहॅलोथ्रिन (०.५ मिली/लिटर) किंवा प्रोफेनोफॉस ५०% ईसी (२ मिली/लिटर) फवारा.",
+      "पानांच्या खाली तांबूस भुकटी (तांबेरा) दिसताच टेब्युकोनाझोल २५.९% ईसी (१ मिली/लिटर) किंवा हेक्साकोनाझोल फवारा."
+    ],
+    "actions_hi": [
+      "शुरुआती तना मक्खी से बचाव हेतु बुवाई के समय थायमेथोक्सम 30% एफएस से बीज उपचार करें।",
+      "30–50 दिन में नियमित निगरानी कर दो रिंग कट वाली मुरझाई टहनियों को तोड़कर नष्ट करें।",
+      "गर्डल बीटल व तना मक्खी के लिए थायमेथोक्सम + लैम्ब्डा सायहैलोथ्रिन (0.5 मि.ली./लीटर) या प्रोफेनोफॉस छिड़कें।",
+      "पत्ती के नीचे लाल-भूरे रतुआ दाने दिखने पर टेब्यूकोनाजोल 25.9% ईसी (1 मि.ली./लीटर) छिड़कें।"
+    ],
+    "dosage_note_en": "Avoid spraying broad-spectrum insecticides during active honeybee flowering hours; confirm dose at Krishi Seva Kendra.",
+    "dosage_note_mr": "फुलोऱ्याच्या काळात मधमाश्या वाचवण्यासाठी सकाळी लवकर किंवा संध्याकाळी फवारणी करा व अचूक प्रमाण तपासा.",
+    "dosage_note_hi": "फूल अवस्था में शाम को छिड़काव करें और सही मात्रा कृषि सेवा केंद्र से पुष्ट करें।",
+    "body": "Girdle beetle (Obereopsis brevis), stem fly (Melanagromyza sojae), and Asian soybean rust (Phakopsora pachyrhizi) are major yield reducers in Khandesh kharif soybean. Girdle beetle adults make two characteristic parallel ring cuts on petioles or main stems, causing upper leaflets to droop and dry while grubs tunnel downward inside the stem pith. Clipping and destroying freshly girdled shoots early sharply reduces next-season carryover. Seed treatment with Thiamethoxam 30% FS protects seedlings from early stem fly tunneling. At economic threshold, apply Profenofos 50% EC (2 ml/L) or Thiamethoxam + Lambda-Cyhalothrin (0.5 ml/L). When humid cloudy August weather triggers reddish-brown powdery rust pustules on lower leaves, spray Tebuconazole 25.9% EC (1 ml/L) promptly."
+  },
+  {
+    "id": "gram-wilt-pod-borer",
+    "crop": "gram",
+    "topic": "disease",
+    "source_org": "ICAR-IIPR",
+    "source_title": "ICAR-IIPR Advisory: Chickpea (Harbhara) Fusarium Wilt & Pod Borer IPM",
+    "url": "https://iipr.icar.gov.in/",
+    "tags": ["gram", "chickpea", "harbhara", "chana", "wilt", "mar", "pod borer", "ghate ali", "trichoderma", "emamectin", "pheromone trap", "हरभरा", "मर रोग", "घाटे अळी", "ट्रायकोडर्मा", "चना", "उकटा", "फली छेदक"],
+    "title_en": "Chickpea (Harbhara) Wilt & Pod Borer IPM",
+    "title_mr": "हरभरा मर रोग व घाटे अळी एकात्मिक नियंत्रण",
+    "title_hi": "चना (हरभरा) उकटा रोग व फली छेदक नियंत्रण",
+    "summary_en": "Scattered drooping dried plants in rabi chickpea indicate Fusarium wilt; hollow bored pods with green caterpillars indicate Helicoverpa pod borer.",
+    "summary_mr": "रब्बी हरभऱ्यात जागोजागी झाडे सुकणे म्हणजे मर रोग, आणि घाट्याला छिद्र पडून आतील दाणे खाणारी हिरवी अळी म्हणजे घाटे अळी.",
+    "summary_hi": "रबी चने में जगह-जगह सूखे पौधे उकटा रोग हैं और फलियों में गोल छेद फली छेदक इल्ली का प्रकोप है।",
+    "actions_en": [
+      "Sow wilt-tolerant varieties and treat seed with Trichoderma viride (5 g/kg) mixed with Rhizobium before sowing.",
+      "Install 4–5 pheromone traps/acre and T-shaped bird perches (20/acre) to invite natural insect-eating birds.",
+      "Avoid heavy late flood irrigation that aggravates root rot and Fusarium wilt in heavy black soil.",
+      "When pod borer exceeds 1–2 larvae per meter row, spray Emamectin Benzoate 5% SG (0.4 g/L) or Chlorantraniliprole 18.5% SC (0.3 ml/L) in late evening."
+    ],
+    "actions_mr": [
+      "मर रोग प्रतिबंधक वाण निवडा आणि पेरणीपूर्वी बियाणास ट्रायकोडर्मा व्हिरीडी (५ ग्रॅम/किलो) ची बीजप्रक्रिया करा.",
+      "पिकात एकरी ४–५ कामगंध सापळे व २० पक्षी थांबे (T-shaped perches) उभारा.",
+      "भारी काळ्या जमिनीत जास्त पाणी देऊ नका — त्यामुळे मर आणि मूळकुज वाढते.",
+      "घाटे अळीचा प्रादुर्भाव दिसताच संध्याकाळी इमामेक्टिन बेंझोएट ५% एसजी (०.४ ग्रॅम/लिटर) किंवा क्लोरँट्रानिलीप्रोल (०.३ मिली/लिटर) फवारा."
+    ],
+    "actions_hi": [
+      "उकटा सहनशील किस्में बोएं और बुवाई से पहले ट्राइकोडर्मा विरिडी (5 ग्राम/किग्रा) से बीज उपचार करें।",
+      "प्रति एकड़ 4–5 फेरोमोन ट्रैप और 20 पक्षी पर्च (T-आकार) लगाएं।",
+      "भारी काली मिट्टी में अधिक सिंचाई से बचें इससे उकटा व जड़ सड़न बढ़ती है।",
+      "फली छेदक दिखने पर शाम को इमामेक्टिन बेंजोएट 5% एसजी (0.4 ग्राम/लीटर) या क्लोरएन्ट्रानिलीप्रोल छिड़कें।"
+    ],
+    "dosage_note_en": "Choose Neem Oil / HaNPV during early light larval load before stepping up to chemical sprays.",
+    "dosage_note_mr": "कमी प्रादुर्भावात प्रथम निंबोळी अर्क / HaNPV वापरा, गरजेनुसारच रासायनिक फवारणी घ्या.",
+    "dosage_note_hi": "हल्के प्रकोप में पहले नीम अर्क या HaNPV अपनाएं।",
+    "body": "Fusarium wilt (Fusarium oxysporum f. sp. ciceris) and Helicoverpa pod borer ('ghate ali') account for the largest yield losses in rabi chickpea (harbhara/chana) across Jalgaon district. Wilt causes scattered plants to droop, turn dull green-yellow, and dry completely while showing dark brown internal discoloration when the taproot is split. Seed treatment with Trichoderma viride (5 g/kg), wilt-resistant varieties, crop rotation, and avoiding over-irrigation are the primary defenses since standing wilt cannot be cured later. For pod borer management, install 4 to 5 pheromone traps and 20 T-shaped bird perches per acre, use Neem Oil / HaNPV at early egg-laying, and spray Emamectin Benzoate 5% SG (0.4 g/L) or Chlorantraniliprole 18.5% SC (0.3 ml/L) selectively in cool evening hours when economic thresholds are crossed."
+  },
+  {
+    "id": "pomegranate-telya-blight",
+    "crop": "pomegranate",
+    "topic": "disease",
+    "source_org": "ICAR-NRCP",
+    "source_title": "ICAR-NRCP Solapur Advisory: Bacterial Blight (Telya) Management in Pomegranate",
+    "url": "https://nrcp.icar.gov.in/",
+    "tags": ["pomegranate", "telya", "bacterial blight", "oily spot", "cracking fruit", "copper", "streptocycline", "bordeaux", "डाळिंब", "तेल्या", "तेल्या रोग", "बॅक्टेरियल ब्लाईट", "बोर्डो", "अनार", "तेलिया", "जीवाणु झुलसा"],
+    "title_en": "Pomegranate Bacterial Blight (Telya) Management",
+    "title_mr": "डाळिंबावरील तेल्या रोग (Bacterial Blight) नियंत्रण",
+    "title_hi": "अनार में तेलिया रोग (बैक्टीरियल ब्लाइट) प्रबंधन",
+    "summary_en": "Water-soaked oily dark spots on leaves and cracked blackened fruits caused by bacterial blight. Strict pruning hygiene and copper sprays contain spread.",
+    "summary_mr": "पानांवर तेलकट काळे डाग आणि फळांवर काळ्या भेगा पडणे म्हणजे तेल्या रोग. छाटणीतील स्वच्छता आणि कॉपर फवारण्यांनी प्रसार थांबतो.",
+    "summary_hi": "पत्तियों पर तेल जैसे काले धब्बे और फलों में काली दरारें तेलिया रोग हैं। स्वच्छ छंटाई व कॉपर छिड़काव से रोकथाम होती है।",
+    "actions_en": [
+      "Prefer Hasta or Ambia bahar timing away from peak monsoon rain splash when Telya spreads fastest.",
+      "Prune infected twigs 5 cm below lesions, seal cut ends with Bordeaux paste (10%), and sterilize secateurs after every tree.",
+      "Spray Copper Oxychloride (2.5–3 g/L) or Bordeaux mixture (0.5–1%) alternating with approved bactericides on strict 10-day cycles during risk periods.",
+      "Collect fallen infected fruits/leaves daily and keep orchard airflow open with balanced nutrition (Calcium + Boron + Potash)."
+    ],
+    "actions_mr": [
+      "तेल्या रोग टाळण्यासाठी अति पावसाच्या काळाला बगल देत योग्य बहार (हस्त/आंबिया) धरा.",
+      "रोगट फांद्या डागाच्या ५ सेमी खालून कापून कापलेल्या भागावर १०% बोर्डो पेस्ट लावा व प्रत्येक झाडानंतर कात्री निर्जंतुक करा.",
+      "धोक्याच्या काळात दर १० दिवसांनी कॉपर ऑक्सिक्लोराइड (२.५–३ ग्रॅम/लिटर) किंवा बोर्डो मिश्रण (०.५–१%) आलटून पालटून फवारा.",
+      "गळलेली रोगट फळे व पाने रोज गोळा करून नष्ट करा व झाडाला संतुलित कॅल्शियम, बोरॉन व पालाश द्या."
+    ],
+    "actions_hi": [
+      "तेलिया से बचने के लिए भारी बारिश के दौर से हटकर उचित बहार (हस्त/अंबिया) चुनें।",
+      "संक्रमित टहनियां दाग से 5 सेमी नीचे से काटकर 10% बोर्डो पेस्ट लगाएं और हर पेड़ के बाद कैंची साफ करें।",
+      "जोखिम के समय हर 10 दिन में कॉपर ऑक्सीक्लोराइड (2.5–3 ग्राम/लीटर) या बोर्डो मिश्रण (0.5–1%) बदलकर छिड़कें।",
+      "गिरे हुए संक्रमित फल व पत्ते रोज़ हटाएं और संतुलित कैल्शियम, बोरॉन व पोटाश दें।"
+    ],
+    "dosage_note_en": "Confirm current approved bactericide/antibiotic rules and safe waiting periods with ICAR-NRCP / KVK Jalgaon.",
+    "dosage_note_mr": "मंजूर जीवाणूनाशकाचे नियम आणि काढणीपूर्वीचा कालावधी ICAR-NRCP किंवा KVK जळगाव येथे तपासून घ्या.",
+    "dosage_note_hi": "स्वीकृत जीवाणुनाशक व प्रतीक्षा अवधि ICAR-NRCP या KVK जलगांव से जांच लें।",
+    "body": "Bacterial blight, locally known as Telya (Xanthomonas axonopodis pv. punicae), is the most damaging disease of pomegranate orchards in Maharashtra. Symptoms begin as tiny dark water-soaked 'oily' spots surrounded by yellow halos on leaves, progressing to sunken black lesions and deep cracks on developing fruits that make them unmarketable. Rain splash, wind, and unsterilized pruning tools drive rapid orchard spread. ICAR-NRCP recommends strict sanitation: prune infected twigs 5 cm below visible lesions, paint cuts with 10 percent Bordeaux paste, disinfect secateurs with sodium hypochlorite between trees, and bury fallen diseased fruit daily. Alternate protectant sprays of Copper Oxychloride (2.5 to 3 g/L) and Bordeaux mixture (0.5 to 1 percent) every 10 days during humid periods, and avoid excess nitrogen while maintaining Calcium, Boron, and Potash balance."
   }
 ]
