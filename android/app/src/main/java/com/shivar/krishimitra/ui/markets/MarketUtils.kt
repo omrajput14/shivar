@@ -113,6 +113,43 @@ fun matchesSearchQuery(record: MandiRecord, rawQuery: String): Boolean {
     return hay.contains(q)
 }
 
+data class TransportNetEstimate(
+    val loadQtl: Int,
+    val grossTotalInr: Double,
+    val transportCostInr: Double,
+    val transportPerQtlInr: Double,
+    val netPerQtlInr: Double,
+    val netTotalInr: Double,
+)
+
+/**
+ * Estimates net take-home rate after round-trip tempo transport from Wade village.
+ * Defaults to ₹22/km (typical Jalgaon light commercial tempo rate).
+ */
+fun estimateTransportNetRate(
+    modalInrPerQtl: Double,
+    distanceKm: Double,
+    loadQtl: Int,
+    ratePerKmInr: Double = 22.0,
+): TransportNetEstimate {
+    val safeLoad = loadQtl.coerceAtLeast(1)
+    val safeDist = distanceKm.coerceAtLeast(0.0)
+    val safeRate = ratePerKmInr.coerceAtLeast(0.0)
+    val roundTripCost = safeDist * 2.0 * safeRate
+    val perQtlTransport = roundTripCost / safeLoad
+    val grossTotal = modalInrPerQtl.coerceAtLeast(0.0) * safeLoad
+    val netPerQtl = (modalInrPerQtl - perQtlTransport).coerceAtLeast(0.0)
+    val netTotal = (grossTotal - roundTripCost).coerceAtLeast(0.0)
+    return TransportNetEstimate(
+        loadQtl = safeLoad,
+        grossTotalInr = grossTotal,
+        transportCostInr = roundTripCost,
+        transportPerQtlInr = perQtlTransport,
+        netPerQtlInr = netPerQtl,
+        netTotalInr = netTotal,
+    )
+}
+
 fun formatTrendBadge(value: Double): String {
     val rounded = if (abs(value - value.roundToInt()) < 0.05) {
         value.roundToInt().toString()

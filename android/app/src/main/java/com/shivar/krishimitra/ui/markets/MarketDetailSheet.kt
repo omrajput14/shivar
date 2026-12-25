@@ -69,6 +69,7 @@ import com.shivar.krishimitra.data.model.MandiRecord
 import com.shivar.krishimitra.data.model.PriceAlert
 import com.shivar.krishimitra.data.model.formatInr
 import com.shivar.krishimitra.data.repository.ShivarRepository
+import com.shivar.krishimitra.ui.components.ActionChip
 import com.shivar.krishimitra.ui.components.PriceHistoryChartCard
 import com.shivar.krishimitra.ui.components.PriceRangeBar
 import com.shivar.krishimitra.ui.theme.LexendFontFamily
@@ -325,6 +326,143 @@ fun MarketDetailSheet(
                 tintColor = colors.accent,
                 modifier = Modifier.padding(vertical = 2.dp),
             )
+
+            // Transport-Adjusted Net Take-Home Estimator (round-trip tempo freight from Wade)
+            val distKm = record.distanceKm
+            if (distKm != null && distKm > 0.0) {
+                var selectedLoad by remember(record.marketEn) { mutableIntStateOf(10) }
+                val estimate = remember(record.modal, distKm, selectedLoad) {
+                    estimateTransportNetRate(
+                        modalInrPerQtl = record.modal,
+                        distanceKm = distKm,
+                        loadQtl = selectedLoad,
+                    )
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(ShivarRadius.card),
+                    color = colors.surfaceSubtle,
+                    border = BorderStroke(1.dp, colors.border),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = when (lang) {
+                                        AppLanguage.MR -> "वाहतूक वजा निव्वळ भाव"
+                                        AppLanguage.HI -> "भाड़ा घटाकर शुद्ध भाव"
+                                        AppLanguage.EN -> "Net After Transport"
+                                    },
+                                    color = colors.text,
+                                    fontFamily = fontFamilyFor(lang),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                )
+                                Text(
+                                    text = when (lang) {
+                                        AppLanguage.MR -> "जाऊन-येऊन ${distKm.roundToInt()}×2 किमी · ₹22/किमी अंदाज"
+                                        AppLanguage.HI -> "आना-जाना ${distKm.roundToInt()}×2 किमी · ₹22/किमी अनुमान"
+                                        AppLanguage.EN -> "Round trip ${distKm.roundToInt()}×2 km · ₹22/km est."
+                                    },
+                                    color = colors.textMuted,
+                                    style = TextStyle(
+                                        fontFamily = fontFamilyFor(lang),
+                                        fontSize = 11.5.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(5, 10, 20).forEach { qtl ->
+                                ActionChip(
+                                    label = "$qtl ${strings.qtl}",
+                                    selected = selectedLoad == qtl,
+                                    lang = lang,
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedLoad = qtl
+                                    },
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = colors.border, thickness = 1.dp)
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = when (lang) {
+                                        AppLanguage.MR -> "अंदाजित भाडे"
+                                        AppLanguage.HI -> "अनुमानित भाड़ा"
+                                        AppLanguage.EN -> "Est. Freight"
+                                    },
+                                    color = colors.textMuted,
+                                    fontFamily = fontFamilyFor(lang),
+                                    fontSize = 11.5.sp,
+                                )
+                                Text(
+                                    text = "−${formatInr(estimate.transportCostInr)} (${formatInr(estimate.transportPerQtlInr)}/${strings.qtl})",
+                                    color = colors.neg,
+                                    style = TextStyle(
+                                        fontFamily = LexendFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.5.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = when (lang) {
+                                        AppLanguage.MR -> "हातात मिळेल"
+                                        AppLanguage.HI -> "हाथ में मिलेगा"
+                                        AppLanguage.EN -> "Net Take-Home"
+                                    },
+                                    color = colors.textMuted,
+                                    fontFamily = fontFamilyFor(lang),
+                                    fontSize = 11.5.sp,
+                                )
+                                Text(
+                                    text = "${formatInr(estimate.netPerQtlInr)}/${strings.qtl}",
+                                    color = colors.positive,
+                                    style = TextStyle(
+                                        fontFamily = LexendFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 16.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                                Text(
+                                    text = "${when (lang) { AppLanguage.MR -> "एकूण"; AppLanguage.HI -> "कुल"; AppLanguage.EN -> "Total" }} ${formatInr(estimate.netTotalInr)}",
+                                    color = colors.text,
+                                    style = TextStyle(
+                                        fontFamily = LexendFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             // Price History Chart (7D / 30D interactive)
             PriceHistoryChartCard(
