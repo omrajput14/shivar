@@ -32,11 +32,11 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Icon
@@ -279,7 +279,7 @@ fun ScanResultCard(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         Icon(
-                            imageVector = if (isSpeakingHere) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                            imageVector = if (isSpeakingHere) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = if (isSpeakingHere) strings.stopReading else strings.readAloud,
                             tint = if (isSpeakingHere) Color.White else colors.onBrightAccent,
                             modifier = Modifier.size(17.dp),
@@ -689,7 +689,7 @@ fun ScanResultCard(
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.MenuBook,
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                             contentDescription = null,
                             tint = colors.accent,
                             modifier = Modifier.size(17.dp),

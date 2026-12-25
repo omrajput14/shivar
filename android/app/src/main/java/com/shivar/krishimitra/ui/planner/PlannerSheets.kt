@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -107,7 +107,7 @@ fun expenseCategoryIcon(category: ExpenseCategory): ImageVector = when (category
     ExpenseCategory.LABOR -> Icons.Rounded.People
     ExpenseCategory.IRRIGATION -> Icons.Rounded.WaterDrop
     ExpenseCategory.TRANSPORT -> Icons.Rounded.LocalShipping
-    ExpenseCategory.OTHER -> Icons.Rounded.ReceiptLong
+    ExpenseCategory.OTHER -> Icons.AutoMirrored.Rounded.ReceiptLong
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

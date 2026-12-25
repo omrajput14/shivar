@@ -35,13 +35,13 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -328,7 +328,7 @@ fun AskAgronomistSheet(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                listOf(askTabLabel to Icons.Rounded.AutoAwesome, guidesTabLabel to Icons.Rounded.MenuBook)
+                listOf(askTabLabel to Icons.Rounded.AutoAwesome, guidesTabLabel to Icons.AutoMirrored.Rounded.MenuBook)
                     .forEachIndexed { idx, (label, icon) ->
                         val active = activeTab == idx
                         Surface(
@@ -910,7 +910,7 @@ private fun AskAnswerCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                            imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = null,
                             tint = colors.accent,
                             modifier = Modifier.size(15.dp),
@@ -1229,7 +1229,7 @@ private fun KnowledgeArticleCard(
                                 horizontalArrangement = Arrangement.Center,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.VolumeUp,
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                     contentDescription = null,
                                     tint = colors.accent,
                                     modifier = Modifier.size(16.dp),

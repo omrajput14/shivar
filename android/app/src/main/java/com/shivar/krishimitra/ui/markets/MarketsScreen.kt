@@ -46,8 +46,8 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -991,7 +991,7 @@ private fun SortTogglePill(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Icon(
-                imageVector = if (sortMode == SortMode.DISTANCE) Icons.Rounded.LocationOn else Icons.Rounded.TrendingUp,
+                imageVector = if (sortMode == SortMode.DISTANCE) Icons.Rounded.LocationOn else Icons.AutoMirrored.Rounded.TrendingUp,
                 contentDescription = null,
                 tint = colors.goldBright,
                 modifier = Modifier.size(16.dp),
@@ -1228,7 +1228,7 @@ private fun BestMarketHeroCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = if (isSpeaking) strings.stopReading else strings.listen,
                         tint = Color.White,
                         modifier = Modifier.size(19.dp),

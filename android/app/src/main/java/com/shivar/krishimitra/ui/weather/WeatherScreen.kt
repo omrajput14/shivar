@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbCloudy
@@ -426,7 +426,7 @@ private fun WeatherHeroCard(
                 ) {
                     AnimatedStateIcon(targetState = isSpeaking, label = "weatherSpeakIcon") { speaking ->
                         Icon(
-                            imageVector = if (speaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                            imageVector = if (speaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = if (speaking) strings.stopReading else strings.readAloud,
                             tint = if (speaking) Color.White else colors.onBrightAccent,
                             modifier = Modifier.size(20.dp),

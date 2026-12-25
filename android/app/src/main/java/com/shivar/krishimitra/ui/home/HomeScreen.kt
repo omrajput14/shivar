@@ -44,11 +44,11 @@ import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Thunderstorm
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -683,7 +683,7 @@ private fun KrishiMitraHeroCard(
                     modifier = Modifier.weight(1f),
                 )
                 HeroActionChip(
-                    icon = Icons.Rounded.MenuBook,
+                    icon = Icons.AutoMirrored.Rounded.MenuBook,
                     label = guidesLabel,
                     lang = lang,
                     isPrimary = false,
@@ -900,7 +900,7 @@ private fun FieldBriefingHeroCard(
                         ) {
                             AnimatedStateIcon(targetState = isSpeaking, label = "homeSpeakIcon") { speaking ->
                                 Icon(
-                                    imageVector = if (speaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                                    imageVector = if (speaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                                     contentDescription = if (speaking) strings.stopReading else strings.readAloud,
                                     tint = Color.White,
                                     modifier = Modifier.size(20.dp),

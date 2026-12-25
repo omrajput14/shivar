@@ -42,15 +42,15 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Umbrella
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -1181,7 +1181,7 @@ private fun PlotFlightTrackerHero(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
-                        imageVector = if (profitPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
+                        imageVector = if (profitPositive) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown,
                         contentDescription = null,
                         tint = if (profitPositive) colors.dockActiveDot else Color(0xFFFCA5A5),
                         modifier = Modifier.size(13.dp),
@@ -1273,7 +1273,7 @@ private fun PlotFlightTrackerHero(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = null,
                         tint = colors.obsidianText,
                         modifier = Modifier.size(16.dp),
@@ -1924,7 +1924,7 @@ private fun logKindIcon(kind: LogKind): ImageVector = when (kind) {
     LogKind.FERTILIZER -> Icons.Rounded.Science
     LogKind.SPRAY -> Icons.Rounded.BugReport
     LogKind.LABOR -> Icons.Rounded.People
-    LogKind.OTHER -> Icons.Rounded.ReceiptLong
+    LogKind.OTHER -> Icons.AutoMirrored.Rounded.ReceiptLong
 }
 
 private fun nearestModalRate(records: List<MandiRecord>): Double? {
