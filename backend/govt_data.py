@@ -10,6 +10,7 @@ Combines:
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -20,7 +21,7 @@ from typing import Optional
 import places
 
 SCHEMES_PATH = Path(__file__).parent / "knowledge" / "schemes.json"
-CACHE_DIR = Path(__file__).parent / ".cache"
+CACHE_DIR = Path(os.environ.get("SHIVAR_CACHE_DIR") or (Path(__file__).parent / ".cache"))
 SOIL_RAIN_TTL = 3 * 3600  # 3 hours
 ALLOWED_LANGS = ("mr", "hi", "en")
 SCHEME_CATEGORIES = ("income", "irrigation", "insurance", "machinery", "horticulture")

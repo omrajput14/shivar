@@ -19,16 +19,21 @@ Run:
 """
 import argparse
 import json
+import os
+import signal
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 import assistant  # noqa: E402
 import compare  # noqa: E402
 import govt_data  # noqa: E402
+import monitoring  # noqa: E402
 import msamb_fetch as msamb  # noqa: E402
 import names  # noqa: E402
 import places  # noqa: E402
@@ -37,7 +42,7 @@ import rag  # noqa: E402
 import scanner  # noqa: E402
 import weather  # noqa: E402
 
-CACHE_DIR = Path(__file__).parent / ".cache"
+CACHE_DIR = Path(os.environ.get("SHIVAR_CACHE_DIR") or (Path(__file__).parent / ".cache"))
 WEATHER_TTL = 3 * 3600   # 3 hours
 MANDI_TTL = 6 * 3600     # 6 hours
 
@@ -149,20 +154,28 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
-    def _send(self, code: int, payload):
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    def _send_raw(self, code: int, body: bytes, content_type: str):
         self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self._send_cors_headers()
         self.end_headers()
         self.wfile.write(body)
+        elapsed_ms = (time.perf_counter() - getattr(self, "_req_t0", time.perf_counter())) * 1000.0
+        monitoring.record_request(self.command or "GET", self.path or "/", code, elapsed_ms)
+
+    def _send(self, code: int, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send_raw(code, body, "application/json; charset=utf-8")
 
     def do_OPTIONS(self):
+        self._req_t0 = time.perf_counter()
         self.send_response(204)
         self._send_cors_headers()
         self.send_header("Content-Length", "0")
         self.end_headers()
+        elapsed_ms = (time.perf_counter() - self._req_t0) * 1000.0
+        monitoring.record_request("OPTIONS", self.path or "/", 204, elapsed_ms)
 
     def _read_request_body(self, max_bytes: int) -> bytes:
         transfer_encoding = (self.headers.get("Transfer-Encoding") or "").lower()
@@ -237,6 +250,7 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_POST(self):
+        self._req_t0 = time.perf_counter()
         u = urlparse(self.path)
         if u.path == "/api/chat":
             try:
@@ -314,11 +328,24 @@ class Handler(BaseHTTPRequestHandler):
             )
 
     def do_GET(self):
+        self._req_t0 = time.perf_counter()
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
             if u.path == "/health":
-                self._send(200, {"status": "ok"})
+                try:
+                    _h, docs, _ch, _bm = rag._load_corpus()
+                    rag_count = len(docs)
+                except Exception:
+                    rag_count = 0
+                self._send(200, monitoring.get_health(rag_doc_count=rag_count, cache_dir=CACHE_DIR))
+            elif u.path == "/metrics":
+                accept = (self.headers.get("Accept") or "").lower()
+                if q.get("format") == "prom" or "text/plain" in accept:
+                    prom = monitoring.format_prometheus().encode("utf-8")
+                    self._send_raw(200, prom, "text/plain; version=0.0.4; charset=utf-8")
+                else:
+                    self._send(200, monitoring.get_metrics())
             elif u.path == "/weather":
                 lat = float(q.get("lat", places.WADE_LAT))
                 lon = float(q.get("lon", places.WADE_LON))
@@ -402,17 +429,64 @@ def warm_cache():
         get_weather_cached(places.WADE_LAT, places.WADE_LON, lang)
     for crop in msamb.COMMODITIES:
         get_mandi_cached(crop)
+    govt_data.get_soil_rainfall(places.WADE_LAT, places.WADE_LON, "mr")
+
+
+def start_background_sync(interval_minutes: int) -> Optional[threading.Event]:
+    """Periodically warm weather, mandi, and soil caches without blocking requests."""
+    if interval_minutes <= 0:
+        return None
+    stop_event = threading.Event()
+    interval_sec = max(60, int(interval_minutes) * 60)
+
+    def _loop():
+        while not stop_event.is_set():
+            try:
+                warm_cache()
+                monitoring.record_sync(True, "ok")
+                print("[sync] background cache warm succeeded", file=sys.stderr, flush=True)
+            except Exception as e:
+                monitoring.record_sync(False, str(e))
+                print(f"[sync] background cache warm failed: {e!r}", file=sys.stderr, flush=True)
+            stop_event.wait(interval_sec)
+
+    thread = threading.Thread(target=_loop, name="shivar-bg-sync", daemon=True)
+    thread.start()
+    return stop_event
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="0.0.0.0")
-    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
+    ap.add_argument(
+        "--sync-interval-min",
+        type=int,
+        default=int(os.environ.get("SHIVAR_SYNC_INTERVAL_MIN", "0")),
+        help="Background cache refresh interval in minutes (0 disables)",
+    )
     ap.add_argument("--warm", action="store_true", help="Pre-populate cache and exit")
     a = ap.parse_args()
     if a.warm:
         warm_cache()
         print("Cache warmed in", CACHE_DIR)
     else:
-        print(f"KrishiMitra API listening on http://{a.host}:{a.port}")
-        ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()
+        httpd = ThreadingHTTPServer((a.host, a.port), Handler)
+        stop_sync = start_background_sync(a.sync_interval_min)
+
+        def _handle_shutdown(signum, _frame):
+            print(f"[server] received signal {signum}, shutting down cleanly", file=sys.stderr, flush=True)
+            if stop_sync is not None:
+                stop_sync.set()
+            threading.Thread(target=httpd.shutdown, daemon=True).start()
+
+        signal.signal(signal.SIGTERM, _handle_shutdown)
+        signal.signal(signal.SIGINT, _handle_shutdown)
+
+        print(f"KrishiMitra API listening on http://{a.host}:{a.port} (sync={a.sync_interval_min}m, cache={CACHE_DIR})", flush=True)
+        try:
+            httpd.serve_forever()
+        finally:
+            if stop_sync is not None:
+                stop_sync.set()
+            httpd.server_close()

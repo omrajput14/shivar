@@ -1,5 +1,6 @@
 package com.shivar.krishimitra.data.remote
 
+import com.shivar.krishimitra.BuildConfig
 import com.shivar.krishimitra.core.i18n.AppLanguage
 import com.shivar.krishimitra.data.model.ApiErrorPayload
 import com.shivar.krishimitra.data.model.AskAgronomistResponse
@@ -211,7 +212,12 @@ class ShivarApiClient(
         client: OkHttpClient,
         requestFactory: (String) -> Request,
     ): String {
-        val bases = listOf(primaryBaseUrl, fallbackBaseUrl).distinct()
+        val useFallback = BuildConfig.DEBUG || primaryBaseUrl.contains("127.0.0.1")
+        val bases = if (useFallback) {
+            listOf(primaryBaseUrl, fallbackBaseUrl).distinct()
+        } else {
+            listOf(primaryBaseUrl)
+        }
         var lastError: Exception? = null
         for ((index, base) in bases.withIndex()) {
             try {
@@ -250,7 +256,7 @@ class ShivarApiClient(
     }
 
     companion object {
-        const val PRIMARY_BASE_URL = "http://127.0.0.1:8080"
+        val PRIMARY_BASE_URL: String = BuildConfig.API_BASE_URL.trimEnd('/')
         const val FALLBACK_BASE_URL = "http://10.0.2.2:8080"
     }
 }

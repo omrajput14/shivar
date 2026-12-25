@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: shivar-krishimitra-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: starter
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: shivar-cache
+      mountPath: /data/cache
+      sizeGB: 1
+    envVars:
+      - key: SHIVAR_CACHE_DIR
+        value: /data/cache
+      - key: SHIVAR_SYNC_INTERVAL_MIN
+        value: "180"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATA_GOV_IN_KEY
+        sync: false
+      - key: GEMINI_SCAN_MODEL
+        value: gemini-3.5-flash-lite

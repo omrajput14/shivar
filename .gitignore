@@ -4,3 +4,13 @@ backend/.cache/
 backend/.venv/
 .DS_Store
 *.pyc
+*.jks
+*.keystore
+keystore.properties
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+*.apk
+*.aab

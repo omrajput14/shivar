@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import sqlite3
 import struct
@@ -35,7 +36,7 @@ import scanner
 
 CORPUS_PATH = Path(__file__).parent / "knowledge" / "corpus.json"
 SCHEMES_PATH = Path(__file__).parent / "knowledge" / "schemes.json"
-DEFAULT_VECTOR_DB_PATH = Path(__file__).parent / ".cache" / "rag_vectors.db"
+DEFAULT_VECTOR_DB_PATH = Path(os.environ.get("SHIVAR_CACHE_DIR") or (Path(__file__).parent / ".cache")) / "rag_vectors.db"
 EMBEDDING_MODEL = "gemini-embedding-001"
 EMBEDDING_DIM = 768
 EMBEDDING_SCHEMA_VERSION = "v3-unified"

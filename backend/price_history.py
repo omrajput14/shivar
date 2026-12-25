@@ -5,6 +5,7 @@ under `backend/.cache/mandi_history.db` (already gitignored).
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 import time
 from collections import defaultdict
@@ -14,7 +15,7 @@ from typing import Optional
 
 import names
 
-DEFAULT_DB_PATH = Path(__file__).parent / ".cache" / "mandi_history.db"
+DEFAULT_DB_PATH = Path(os.environ.get("SHIVAR_CACHE_DIR") or (Path(__file__).parent / ".cache")) / "mandi_history.db"
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS mandi_prices (

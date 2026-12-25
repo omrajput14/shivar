@@ -142,7 +142,8 @@ class ScanEndpointTests(unittest.TestCase):
     def test_health_and_cors_options(self):
         status, headers, data = self._request("GET", "/health")
         self.assertEqual(status, 200)
-        self.assertEqual(data, {"status": "ok"})
+        self.assertEqual(data.get("status"), "ok")
+        self.assertEqual(data.get("service"), "shivar-krishimitra")
         self.assertEqual(headers.get("Access-Control-Allow-Origin"), "*")
 
         status, headers, _ = self._request("OPTIONS", "/api/scan")
