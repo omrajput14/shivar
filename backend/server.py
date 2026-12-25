@@ -18,6 +18,7 @@ Run:
     backend/.venv/bin/python backend/server.py --warm   # pre-populate cache without starting server
 """
 import argparse
+import gzip
 import json
 import os
 import signal
@@ -154,19 +155,27 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
-    def _send_raw(self, code: int, body: bytes, content_type: str):
+    def _send_raw(self, code: int, body: bytes, content_type: str, cache_control: Optional[str] = None):
+        accept_enc = (self.headers.get("Accept-Encoding") or "").lower()
+        use_gzip = code == 200 and len(body) >= 512 and "gzip" in accept_enc
+        wire_body = gzip.compress(body, compresslevel=6) if use_gzip else body
         self.send_response(code)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", cache_control or "no-store")
+        self.send_header("Content-Length", str(len(wire_body)))
         self._send_cors_headers()
         self.end_headers()
-        self.wfile.write(body)
+        self.wfile.write(wire_body)
         elapsed_ms = (time.perf_counter() - getattr(self, "_req_t0", time.perf_counter())) * 1000.0
         monitoring.record_request(self.command or "GET", self.path or "/", code, elapsed_ms)
 
-    def _send(self, code: int, payload):
+    def _send(self, code: int, payload, cache_control: Optional[str] = None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self._send_raw(code, body, "application/json; charset=utf-8")
+        self._send_raw(code, body, "application/json; charset=utf-8", cache_control=cache_control)
 
     def do_OPTIONS(self):
         self._req_t0 = time.perf_counter()
@@ -352,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
                 lang = q.get("lang", "en")
                 if lang not in names.LANGS:
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
-                self._send(200, get_weather_cached(lat, lon, lang))
+                self._send(200, get_weather_cached(lat, lon, lang), cache_control="public, max-age=300")
             elif u.path == "/mandi":
                 crop = q.get("crop", "banana")
                 if crop not in msamb.COMMODITIES:
@@ -362,10 +371,14 @@ class Handler(BaseHTTPRequestHandler):
                 sort_by = q.get("sort", "price")
                 if sort_by not in ("price", "distance"):
                     sort_by = "price"
-                self._send(200, get_mandi_cached(
-                    crop, search=q.get("search"), state=q.get("state"),
-                    lat=lat, lon=lon, sort_by=sort_by,
-                ))
+                self._send(
+                    200,
+                    get_mandi_cached(
+                        crop, search=q.get("search"), state=q.get("state"),
+                        lat=lat, lon=lon, sort_by=sort_by,
+                    ),
+                    cache_control="public, max-age=300",
+                )
             elif u.path == "/mandi/history":
                 crop = q.get("crop", "banana")
                 if crop not in msamb.COMMODITIES:
@@ -398,26 +411,26 @@ class Handler(BaseHTTPRequestHandler):
                         )
                     except Exception:
                         pass
-                self._send(200, hist)
+                self._send(200, hist, cache_control="public, max-age=300")
             elif u.path == "/api/knowledge/pack":
                 lang = q.get("lang", "mr")
                 if lang not in names.LANGS:
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
                 crop = q.get("crop")
-                self._send(200, rag.get_knowledge_pack(lang=lang, crop=crop))
+                self._send(200, rag.get_knowledge_pack(lang=lang, crop=crop), cache_control="public, max-age=300")
             elif u.path == "/api/schemes":
                 lang = q.get("lang", "mr")
                 if lang not in names.LANGS:
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
                 category = q.get("category")
-                self._send(200, govt_data.get_schemes(lang=lang, category=category))
+                self._send(200, govt_data.get_schemes(lang=lang, category=category), cache_control="public, max-age=300")
             elif u.path == "/api/soil-rainfall":
                 lang = q.get("lang", "mr")
                 if lang not in names.LANGS:
                     return self._send(400, {"error": "lang must be en, hi, or mr"})
                 lat = float(q.get("lat", places.WADE_LAT))
                 lon = float(q.get("lon", places.WADE_LON))
-                self._send(200, govt_data.get_soil_rainfall(lat=lat, lon=lon, lang=lang))
+                self._send(200, govt_data.get_soil_rainfall(lat=lat, lon=lon, lang=lang), cache_control="public, max-age=300")
             else:
                 self._send(404, {"error": "not found"})
         except Exception as e:

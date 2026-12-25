@@ -1,4 +1,5 @@
 """Unit and HTTP tests for backend/monitoring.py and server /health + /metrics."""
+import gzip
 import json
 import sys
 import threading
@@ -41,12 +42,30 @@ class MonitoringTests(unittest.TestCase):
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/health") as r:
                 self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+                self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
                 health = json.loads(r.read().decode("utf-8"))
                 self.assertEqual(health["status"], "ok")
                 self.assertEqual(health["service"], "shivar-krishimitra")
                 self.assertEqual(health["rag_docs"], 33)
                 self.assertIn("gemini_configured", health)
                 self.assertIn("uptime_sec", health)
+
+            req_gz = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/knowledge/pack?lang=mr",
+                headers={"Accept-Encoding": "gzip"},
+            )
+            with urllib.request.urlopen(req_gz) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("Content-Encoding"), "gzip")
+                self.assertEqual(r.headers.get("Vary"), "Accept-Encoding")
+                self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(r.headers.get("Cache-Control"), "public, max-age=300")
+                raw_gz = r.read()
+                decompressed = gzip.decompress(raw_gz)
+                self.assertLess(len(raw_gz), len(decompressed) * 0.5)
+                pack = json.loads(decompressed.decode("utf-8"))
+                self.assertGreater(len(pack.get("articles", [])), 0)
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics") as r:
                 self.assertEqual(r.status, 200)
